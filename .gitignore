@@ -6,3 +6,5 @@ server/data
 .env
 .DS_Store
 e2e/shots
+desktop/build
+desktop/out

@@ -1,13 +1,19 @@
 {
   "name": "surge",
   "private": true,
-  "workspaces": ["server", "web", "e2e"],
+  "workspaces": [
+    "server",
+    "web",
+    "e2e",
+    "desktop"
+  ],
   "scripts": {
     "dev": "npm run dev -w server & npm run dev -w web",
     "build": "npm run build -w web",
     "start": "npm run start -w server",
     "seed": "npm run seed -w server",
     "test": "npm test -w server",
-    "e2e": "npm test -w e2e"
+    "e2e": "npm test -w e2e",
+    "desktop": "npm run build && npm start -w desktop"
   }
 }

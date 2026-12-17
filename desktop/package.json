@@ -1,0 +1,16 @@
+{
+  "name": "surge-desktop",
+  "productName": "Surge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "bundle": "node bundle.mjs",
+    "start": "npm run bundle && electron ."
+  },
+  "devDependencies": {
+    "electron": "^41.10.7",
+    "esbuild": "^0.28.2"
+  }
+}

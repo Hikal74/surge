@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+    <title>Server</title>
+    <style>
+      body { margin: 0; padding: 22px; font: 14px/1.5 system-ui, sans-serif; background: #08090a; color: #f3f4f5; }
+      h1 { font-size: 17px; margin: 0 0 4px; }
+      p { color: #8b8f97; margin: 0 0 16px; font-size: 13px; }
+      label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); margin-bottom: 8px; cursor: pointer; }
+      label b { display: block; }
+      label span { color: #8b8f97; font-size: 12.5px; }
+      input[type=url] { width: 100%; box-sizing: border-box; margin-top: 8px; height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: #121316; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); font: inherit; }
+      button { margin-top: 12px; height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: #c8f542; color: #0b0d00; font-weight: 650; cursor: pointer; }
+      #err { color: #ff6b6b; font-size: 12.5px; min-height: 18px; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Where your data lives</h1>
+    <p>Surge can keep everything on this computer, or connect to a Surge server your team shares.</p>
+    <label><input type="radio" name="mode" value="local" /><div><b>This computer</b><span>Works offline. Data stays in your user folder.</span></div></label>
+    <label><input type="radio" name="mode" value="remote" /><div><b>A Surge server</b><span>Same data as the website. Use the https address.</span><input id="url" type="url" placeholder="https://surge.example.com" /></div></label>
+    <button id="save">Save and restart</button>
+    <div id="err"></div>
+    <script src="settings.js"></script>
+  </body>
+</html>
