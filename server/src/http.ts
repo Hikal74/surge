@@ -1,6 +1,8 @@
 import type { ErrorRequestHandler, Request } from 'express';
 import { z, ZodError } from 'zod';
 
+z.config({ customError: (iss) => (iss.code === 'invalid_type' && (iss.input === undefined || iss.input === null) ? 'Required' : undefined) });
+
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
