@@ -1,0 +1,79 @@
+# Surge
+
+Surge is a workspace for people who are starting a company.
+
+If you've ever tried to start something, you know how scattered it gets. Interview notes sit in a phone, the numbers live in a spreadsheet nobody updates, the pitch is a slide deck from two months ago, and the actual plan is mostly in someone's head. So we built one place for all of it, where the pieces know about each other. Log an interview and it sits next to the hypothesis it was testing. Add an expense and your runway changes on the home screen.
+
+You can use it in the browser or install it on Mac and Windows. The desktop version works with no internet at all, and it keeps your data encrypted on your own computer.
+
+## What you can do with it
+
+- Write down ideas and score them, then work one out on a lean canvas
+- Keep track of the customers you talk to, your interviews and the hypotheses you're testing
+- Run experiments and record whether they worked
+- Plan milestones and move tasks across a board, with a calendar next to it
+- Follow a few key metrics, your cash and burn rate, and how many months of runway are left
+- Manage investor conversations and build the pitch section by section
+- Follow step-by-step playbooks, for example validating a problem or registering an LLP in Kazakhstan
+- Open several of these side by side on the Desk, snap them into halves and keep separate spaces for different work
+- Invite co-founders as owners, editors or viewers, share a read-only link, and subscribe to the calendar from your phone
+
+Every part of the app lets you create, view, edit, delete and list what's in it. You can export a whole workspace as a backup file or individual tables as CSV, and import the backup into any other copy of Surge.
+
+## Download
+
+Installers for macOS (Apple Silicon and Intel) and Windows are on the [Releases page](https://github.com/Hikal74/surge/releases/latest).
+
+They aren't signed with a paid developer certificate yet, so the first launch shows a warning. On a Mac, right-click Surge in Applications and choose Open. On Windows, click "More info" and then "Run anyway". You can compare the file you downloaded with `SHA256SUMS.txt` on the same page if you want to be sure it's ours.
+
+## Running it from the source code
+
+You'll need Node.js 22.13 or newer. We use Node 24. Nothing else has to be installed, because the database is the SQLite that ships with Node.
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+Then open http://localhost:4000 and create an account.
+
+Some other commands that might be useful:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the server and the website with live reload |
+| `npm run seed` | Fills the database with a demo startup and prints the login |
+| `npm test` | Runs the API tests |
+| `npm run e2e` | Clicks through the real app in Chrome (set `CHROME_PATH` if Chrome isn't in the usual place) |
+| `npm run desktop` | Opens the desktop app |
+| `npm run installers` | Builds the Mac and Windows installers into `desktop/out` |
+
+The server reads a few environment variables. `PORT` defaults to 4000 and `DB_PATH` to `server/data/surge.db`. `NODE_ENV=production` turns on secure cookies for HTTPS. If you set `DATA_KEY` to 64 hex characters, the database is stored encrypted on disk. You can make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, and you should keep it somewhere safe, because without it the data can't be read.
+
+## How it's put together
+
+The code is split into four folders:
+
+- `server` is the API, written in TypeScript with Express 5 and zod. It uses Node's built-in `node:sqlite` with plain SQL migrations, and it's tested with vitest and supertest.
+- `web` is the interface, built with React 19, Vite, React Router, TanStack Query, Motion, cmdk and Phosphor icons. It works offline as a PWA.
+- `desktop` is the Electron app. It runs the same server inside the app, bound to your computer only, and opens the same interface.
+- `e2e` holds the browser tests, which drive Chrome through puppeteer-core.
+
+## Security
+
+We took this part seriously, because a lot of small apps have been broken into lately.
+
+- Passwords are hashed with scrypt.
+- Sessions live in an HttpOnly, SameSite=Strict cookie, and we only store a hash of them.
+- Logins and sign-ups are rate limited.
+- Every request is checked against the workspace it belongs to, and a strict Content Security Policy is in place.
+- The desktop app encrypts its database with AES-256-GCM, using a key kept in the system keychain.
+- The desktop app checks its own files on every start and refuses to run if they've been changed.
+- Nobody can attach a debugger to the installed app.
+
+If you find a problem, please open an issue.
+
+## Privacy
+
+Signing up asks for your consent, and you can export or delete your account at any time from Settings. The full notice is on the `/privacy` page of the app.

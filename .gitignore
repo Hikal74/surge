@@ -3,8 +3,9 @@ dist
 server/data
 *.db
 *.db-*
-.env
+.env*
 .DS_Store
 e2e/shots
 desktop/build
 desktop/out
+.vercel

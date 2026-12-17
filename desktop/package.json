@@ -73,7 +73,7 @@
       "entitlementsInherit": "entitlements.plist"
     },
     "dmg": {
-      "artifactName": "Surge-${version}-mac-${arch}.dmg"
+      "artifactName": "Surge-mac-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -90,7 +90,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Surge-${version}-windows-setup.exe",
+      "artifactName": "Surge-windows-setup.${ext}",
       "deleteAppDataOnUninstall": false
     },
     "publish": null
