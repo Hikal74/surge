@@ -1,0 +1,335 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'motion/react';
+import { CalendarBlank, Copy, DownloadSimple, Globe, LinkSimple, Trash } from '@phosphor-icons/react';
+import { api } from '../lib/api';
+import { useInvalidate } from '../lib/data';
+import { useMe, useWs, type User, type Workspace } from '../lib/session';
+import { ago, date } from '../lib/format';
+import { opts, ROLE, STAGE } from '../lib/meta';
+import { Fields, type F } from '../entity';
+import type { Member } from './Roadmap';
+import { Avatar, Badge, ConfirmButton, ErrorLine, Field, fieldErrors, Page, Tabs, useToast } from '../ui';
+
+const WS_FIELDS: F[] = [
+  { name: 'name', label: 'Startup name' },
+  { name: 'tagline', label: 'One-line pitch' },
+  { name: 'stage', label: 'Stage', type: 'select', options: opts(STAGE), half: true },
+  { name: 'currency', label: 'Currency', type: 'select', options: ['KZT', 'USD', 'EUR', 'RUB', 'UZS', 'KGS', 'GBP'].map((c) => [c, c]), half: true },
+  { name: 'cash', label: 'Bank balance', type: 'number', half: true, hint: 'Cash on hand on the date to the right' },
+  { name: 'cash_on', label: 'As of', type: 'date', half: true },
+];
+
+function Section({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
+  return (
+    <motion.section className="card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 280px) 1fr', gap: 24 }}>
+      <div>
+        <h3 style={{ margin: 0 }}>{title}</h3>
+        {sub && <p className="small muted" style={{ marginTop: 6 }}>{sub}</p>}
+      </div>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </motion.section>
+  );
+}
+
+function copy(text: string, toast: (m: string) => void) {
+  navigator.clipboard?.writeText(text).then(
+    () => toast('Copied'),
+    () => toast('Select the link and copy it'),
+  );
+}
+
+function General() {
+  const { ws, base, canEdit } = useWs();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [v, setV] = useState<Record<string, unknown>>({});
+  useEffect(() => setV({ name: ws.name, tagline: ws.tagline ?? '', stage: ws.stage, currency: ws.currency, cash: ws.cash, cash_on: ws.cash_on ?? '' }), [ws]);
+  const m = useMutation({
+    mutationFn: () => api.patch<Workspace>(base, { ...v, cash: Number(v.cash) || 0, cash_on: v.cash_on || null, tagline: v.tagline || null }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [ws.id] });
+      qc.invalidateQueries({ queryKey: ['workspaces'] });
+      toast('Saved');
+    },
+  });
+  return (
+    <Section title="Workspace" sub="Runway is calculated from the bank balance plus every transaction after its date.">
+      <form onSubmit={(e) => (e.preventDefault(), m.mutate())} className="col gap-16" noValidate>
+        <Fields fields={WS_FIELDS} values={v} set={(k, x) => setV((s) => ({ ...s, [k]: x }))} errors={fieldErrors(m.error)} disabled={!canEdit} />
+        <ErrorLine error={Object.keys(fieldErrors(m.error)).length ? null : m.error} />
+        {canEdit && (
+          <div>
+            <button className="btn btn-primary" disabled={m.isPending}>
+              Save
+            </button>
+          </div>
+        )}
+      </form>
+    </Section>
+  );
+}
+
+function Profile() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [pw, setPw] = useState({ current: '', password: '' });
+  useEffect(() => setName(me.data?.name ?? ''), [me.data?.name]);
+  const save = useMutation({
+    mutationFn: (body: object) => api.patch<User>('/auth/me', body),
+    onSuccess: (u, body) => {
+      qc.setQueryData(['me'], u);
+      qc.invalidateQueries();
+      toast('password' in body ? 'Password changed. Other devices were signed out.' : 'Saved');
+      setPw({ current: '', password: '' });
+    },
+  });
+  const errs = fieldErrors(save.error);
+  return (
+    <Section title="Your profile" sub={me.data?.email}>
+      <div className="col gap-24">
+        <form className="row" onSubmit={(e) => (e.preventDefault(), save.mutate({ name }))}>
+          <input className="input grow" value={name} onChange={(e) => setName(e.target.value)} aria-label="Your name" />
+          <button className="btn">Save name</button>
+        </form>
+        <form className="col gap-12" onSubmit={(e) => (e.preventDefault(), save.mutate(pw))} noValidate>
+          <div className="form-2">
+            <Field label="Current password" htmlFor="pw-cur" error={errs.current}>
+              <input id="pw-cur" className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            </Field>
+            <Field label="New password" htmlFor="pw-new" error={errs.password} hint="At least 10 characters">
+              <input id="pw-new" className="input" type="password" autoComplete="new-password" value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} />
+            </Field>
+          </div>
+          <ErrorLine error={Object.keys(errs).length ? null : save.error} />
+          <div>
+            <button className="btn" disabled={!pw.current || !pw.password}>
+              Change password
+            </button>
+          </div>
+        </form>
+      </div>
+    </Section>
+  );
+}
+
+function Team() {
+  const { ws, base, isOwner } = useWs();
+  const me = useMe();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  const toast = useToast();
+  const members = useQuery({ queryKey: [ws.id, 'members'], queryFn: () => api.get<(Member & { joined_at: string })[]>(`${base}/members`) });
+  const invites = useQuery({ queryKey: [ws.id, 'invites'], queryFn: () => api.get<{ id: number; role: string; expires_at: string; created_at: string }[]>(`${base}/invites`), enabled: isOwner });
+  const [link, setLink] = useState<string | null>(null);
+  const [role, setRole] = useState('editor');
+  const invite = useMutation({
+    mutationFn: () => api.post<{ token: string }>(`${base}/invites`, { role }),
+    onSuccess: (r) => (setLink(`${location.origin}/join/${r.token}`), invalidate('invites')),
+  });
+  const revoke = useMutation({ mutationFn: (id: number) => api.del(`${base}/invites/${id}`), onSuccess: () => invalidate('invites') });
+  const setMemberRole = useMutation({ mutationFn: (v: { id: number; role: string }) => api.patch(`${base}/members/${v.id}`, { role: v.role }), onSuccess: () => (invalidate('members'), toast('Role changed')) });
+  const remove = useMutation({
+    mutationFn: (id: number) => api.del(`${base}/members/${id}`),
+    onSuccess: (_r, id) => {
+      if (id === me.data?.id) {
+        qc.invalidateQueries({ queryKey: ['workspaces'] });
+        nav('/w');
+      } else invalidate('members', 'tasks');
+    },
+  });
+  return (
+    <Section title="Team" sub="Editors can change everything except team and sharing. Viewers can only look. Mentors and investors make good viewers.">
+      <div className="col" style={{ gap: 0 }}>
+        <AnimatePresence initial={false}>
+          {members.data?.map((m) => (
+            <motion.div key={m.id} layout exit={{ opacity: 0, height: 0 }} className="row" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
+              <Avatar name={m.name} size={30} />
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 550 }}>
+                  {m.name} {m.id === me.data?.id && <span className="faint small">(you)</span>}
+                </div>
+                <div className="tiny faint truncate">
+                  {m.email} · joined {date(m.joined_at)}
+                </div>
+              </div>
+              {isOwner && m.id !== me.data?.id ? (
+                <select className="select" style={{ width: 120 }} value={m.role} onChange={(e) => setMemberRole.mutate({ id: m.id, role: e.target.value })} aria-label={`Role of ${m.name}`}>
+                  {Object.entries(ROLE).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Badge tone={m.role === 'owner' ? 'volt' : 'grey'}>{ROLE[m.role]}</Badge>
+              )}
+              {(isOwner || m.id === me.data?.id) && <ConfirmButton label={m.id === me.data?.id ? 'Leave' : 'Remove'} onConfirm={() => remove.mutate(m.id)} />}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <ErrorLine error={remove.error ?? setMemberRole.error} />
+        {isOwner && (
+          <div className="col gap-12" style={{ marginTop: 18 }}>
+            <div className="row wrap">
+              <select className="select" style={{ width: 130 }} value={role} onChange={(e) => setRole(e.target.value)} aria-label="Invite role">
+                <option value="editor">Editor</option>
+                <option value="viewer">Viewer</option>
+              </select>
+              <button className="btn btn-primary" onClick={() => invite.mutate()} disabled={invite.isPending}>
+                <LinkSimple size={14} /> Create invite link
+              </button>
+            </div>
+            <AnimatePresence>
+              {link && (
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="card-flat col gap-4" style={{ padding: 12, borderRadius: 10, background: 'var(--active)' }}>
+                  <span className="tiny muted">Shown once. Works for one person, for 7 days.</span>
+                  <div className="row">
+                    <input className="input mono small grow" readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Invite link" />
+                    <button className="btn btn-icon" onClick={() => copy(link, toast)} aria-label="Copy">
+                      <Copy size={14} />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {invites.data?.map((i) => (
+              <div key={i.id} className="row small">
+                <Badge plain>{ROLE[i.role]}</Badge>
+                <span className="grow muted">
+                  Pending invite · created {ago(i.created_at)} ago · expires {date(i.expires_at)}
+                </span>
+                <button className="btn btn-ghost btn-sm" onClick={() => revoke.mutate(i.id)}>
+                  Revoke
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function Links() {
+  const { ws, base } = useWs();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const tokens = useQuery({ queryKey: [ws.id, 'tokens'], queryFn: () => api.get<{ share: string | null; ics: string | null }>(`${base}/tokens`) });
+  const set = useMutation({
+    mutationFn: (v: { kind: 'share' | 'ics'; enabled: boolean }) => api.post(`${base}/tokens/${v.kind}`, { enabled: v.enabled }),
+    onSuccess: () => (tokens.refetch(), qc.invalidateQueries({ queryKey: [ws.id, 'workspace'] })),
+  });
+  const rows: ['share' | 'ics', ReactNode, string, string, string | null][] = [
+    ['share', <Globe size={16} />, 'Public one-pager', 'A read-only page with your pitch, metrics and evidence. Send it to investors and mentors.', tokens.data?.share ? `${location.origin}/s/${tokens.data.share}` : null],
+    ['ics', <CalendarBlank size={16} />, 'Calendar feed', 'Subscribe in Google, Apple or Outlook Calendar to see events, deadlines and follow-ups.', tokens.data?.ics ? `${location.origin}/api/public/calendar/${tokens.data.ics}.ics` : null],
+  ];
+  return (
+    <Section title="Sharing" sub="Anyone with a link can see it. Turning a link off and on again makes a new one.">
+      <div className="col gap-16">
+        {rows.map(([kind, icon, title, text, url]) => (
+          <div key={kind} className="col gap-12">
+            <div className="row" style={{ alignItems: 'flex-start' }}>
+              <span className="faint" style={{ marginTop: 2 }}>
+                {icon}
+              </span>
+              <div className="grow">
+                <div style={{ fontWeight: 600 }}>{title}</div>
+                <div className="small muted">{text}</div>
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={!!url} onChange={(e) => set.mutate({ kind, enabled: e.target.checked })} />
+                {url ? 'On' : 'Off'}
+              </label>
+            </div>
+            {url && (
+              <div className="row">
+                <input className="input mono small grow" readOnly value={url} onFocus={(e) => e.target.select()} aria-label={`${title} link`} />
+                <button className="btn btn-icon" onClick={() => copy(url, toast)} aria-label="Copy">
+                  <Copy size={14} />
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function Data() {
+  const { ws, base, isOwner } = useWs();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [confirm, setConfirm] = useState('');
+  const del = useMutation({
+    mutationFn: () => api.del(base, { confirm }),
+    onSuccess: () => (qc.invalidateQueries({ queryKey: ['workspaces'] }), nav('/w')),
+  });
+  const tables = ['ideas', 'contacts', 'interviews', 'hypotheses', 'experiments', 'tasks', 'transactions', 'investors'];
+  return (
+    <>
+      <Section title="Your data" sub="Everything is yours. Export a full backup and import it into any Surge, or open tables in Excel.">
+        <div className="col gap-16">
+          <a className="btn btn-primary" style={{ alignSelf: 'flex-start' }} href={`/api${base}/export.json`} download>
+            <DownloadSimple size={14} /> Full backup (.surge.json)
+          </a>
+          <div className="row wrap gap-4">
+            {tables.map((t) => (
+              <a key={t} className="btn btn-sm" href={`/api${base}/export/${t}.csv`} download>
+                {t}.csv
+              </a>
+            ))}
+          </div>
+        </div>
+      </Section>
+      {isOwner && (
+        <Section title="Danger zone" sub="Deleting removes every idea, interview, task, number and doc. This cannot be undone. Download a backup first.">
+          <form className="col gap-12" onSubmit={(e) => (e.preventDefault(), del.mutate())}>
+            <Field label={`Type “${ws.name}” to confirm`} htmlFor="del-confirm">
+              <input id="del-confirm" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+            </Field>
+            <ErrorLine error={del.error} />
+            <div>
+              <button className="btn btn-danger" disabled={confirm !== ws.name || del.isPending}>
+                <Trash size={14} /> Delete workspace forever
+              </button>
+            </div>
+          </form>
+        </Section>
+      )}
+    </>
+  );
+}
+
+export function Settings() {
+  const { isOwner } = useWs();
+  const [tab, setTab] = useState('general');
+  const tabs: [string, string][] = [
+    ['general', 'General'],
+    ['team', 'Team'],
+    ...(isOwner ? ([['sharing', 'Sharing']] as [string, string][]) : []),
+    ['data', 'Data'],
+  ];
+  return (
+    <Page title="Team & settings">
+      <Tabs value={tab} onChange={setTab} options={tabs} />
+      <div className="col gap-16 settings">
+        {tab === 'general' && (
+          <>
+            <General />
+            <Profile />
+          </>
+        )}
+        {tab === 'team' && <Team />}
+        {tab === 'sharing' && <Links />}
+        {tab === 'data' && <Data />}
+      </div>
+      <style>{`@media (max-width: 820px){.settings section.card{grid-template-columns:1fr !important;gap:12px !important}}`}</style>
+    </Page>
+  );
+}
