@@ -1,0 +1,125 @@
+import crypto from 'node:crypto';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
+import type { DB } from './db';
+import { HttpError } from './http';
+import { limiter } from './limit';
+
+export type Role = 'owner' | 'editor' | 'viewer';
+type User = { id: number; email: string; name: string };
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: User;
+      ws?: { id: number; role: Role };
+    }
+  }
+}
+
+const COOKIE = 'surge_session';
+const SESSION_DAYS = 30;
+const SCRYPT = { N: 16384, r: 8, p: 1 };
+
+export function hashPassword(password: string) {
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(password, salt, 64, SCRYPT);
+  return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`;
+}
+
+function verifyPassword(password: string, stored: string) {
+  const [algo, salt, key] = stored.split('$');
+  if (algo !== 'scrypt' || !salt || !key) return false;
+  const expected = Buffer.from(key, 'base64');
+  return crypto.timingSafeEqual(expected, crypto.scryptSync(password, Buffer.from(salt, 'base64'), expected.length, SCRYPT));
+}
+
+export const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+export const token = () => crypto.randomBytes(32).toString('base64url');
+
+export function sessionMiddleware(db: DB) {
+  const find = db.prepare(`
+    SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.id = ? AND s.expires_at > datetime('now')`);
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const t = req.cookies?.[COOKIE];
+    if (typeof t === 'string' && t.length === 43) req.user = find.get(sha256(t)) as User | undefined;
+    next();
+  };
+}
+
+export const requireAuth = (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.user) return next(new HttpError(401, 'Sign in required'));
+  next();
+};
+
+export const password = z.string().min(10, 'At least 10 characters').max(200);
+const email = z.email('Enter a valid email').max(200).transform((v) => v.toLowerCase());
+
+export function authRouter(db: DB, secure: boolean) {
+  const r = Router();
+  const failures = limiter(db, 'login', 5, 5 * 60_000, 'Too many attempts. Try again in a few minutes.');
+  const signups = limiter(db, 'signup', 5, 60 * 60_000, 'Too many accounts from this device. Try later.');
+  const dummy = hashPassword(token());
+  const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
+
+  const startSession = (res: Response, userId: number) => {
+    const t = token();
+    db.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at <= datetime('now')").run(userId);
+    db.prepare(`INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, datetime('now', '+${SESSION_DAYS} days'))`).run(sha256(t), userId);
+    res.cookie(COOKIE, t, { httpOnly: true, sameSite: 'strict', secure, maxAge: SESSION_DAYS * 86_400_000, path: '/' });
+  };
+
+  r.post('/register', (req, res) => {
+    const ip = req.ip ?? '?';
+    signups.check(ip);
+    const b = z.object({ name: z.string().trim().min(1, 'Required').max(80), email, password }).parse(req.body);
+    if (byEmail.get(b.email)) throw new HttpError(409, 'An account with this email exists');
+    const id = Number(db.prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)').run(b.email, b.name, hashPassword(b.password)).lastInsertRowid);
+    signups.hit(ip);
+    startSession(res, id);
+    res.status(201).json({ id, email: b.email, name: b.name });
+  });
+
+  r.post('/login', (req, res) => {
+    const b = z.object({ email, password: z.string().min(1).max(200) }).parse(req.body);
+    const key = `${req.ip}:${b.email}`;
+    failures.check(key);
+    const user = byEmail.get(b.email) as any;
+    const ok = verifyPassword(b.password, user?.password_hash ?? dummy);
+    if (!user || !ok) {
+      failures.hit(key);
+      throw new HttpError(401, 'Wrong email or password');
+    }
+    failures.clear(key);
+    startSession(res, user.id);
+    res.json({ id: user.id, email: user.email, name: user.name });
+  });
+
+  r.post('/logout', (req, res) => {
+    const t = req.cookies?.[COOKIE];
+    if (typeof t === 'string') db.prepare('DELETE FROM sessions WHERE id = ?').run(sha256(t));
+    res.clearCookie(COOKIE, { path: '/' });
+    res.status(204).end();
+  });
+
+  r.get('/me', requireAuth, (req, res) => res.json(req.user));
+
+  r.patch('/me', requireAuth, (req, res) => {
+    const b = z
+      .object({ name: z.string().trim().min(1).max(80).optional(), current: z.string().max(200).optional(), password: password.optional() })
+      .parse(req.body);
+    const me = req.user!;
+    if (b.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(b.name, me.id);
+    if (b.password) {
+      const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(me.id) as any;
+      if (!b.current || !verifyPassword(b.current, row.password_hash)) throw new HttpError(400, 'Current password is wrong');
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(b.password), me.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(me.id);
+      startSession(res, me.id);
+    }
+    res.json(db.prepare('SELECT id, email, name FROM users WHERE id = ?').get(me.id));
+  });
+
+  return r;
+}
