@@ -1,0 +1,161 @@
+import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const port = 4300 + Math.floor(Math.random() * 500);
+const base = `http://localhost:${port}`;
+const dir = mkdtempSync(path.join(tmpdir(), 'surge-e2e-'));
+const shots = path.join(root, 'e2e', 'shots');
+mkdirSync(shots, { recursive: true });
+const chrome =
+  process.env.CHROME_PATH ??
+  { darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }[process.platform] ??
+  '/usr/bin/google-chrome';
+
+const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, 'e2e.db') }, stdio: 'ignore' });
+const stop = () => {
+  server.kill();
+  rmSync(dir, { recursive: true, force: true });
+};
+
+for (let i = 0; i < 60; i++) {
+  try {
+    if ((await fetch(`${base}/api/health`)).ok) break;
+  } catch {}
+  await new Promise((r) => setTimeout(r, 250));
+}
+
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+const page = await browser.newPage();
+await page.setViewport({ width: 1366, height: 860 });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const pause = (ms = 500) => new Promise((r) => setTimeout(r, ms));
+const text = () => page.evaluate(() => document.body.innerText);
+let step = 0;
+const check = async (name, fn) => {
+  await fn();
+  await page.screenshot({ path: path.join(shots, `${String(++step).padStart(2, '0')}-${name}.png`) });
+  console.log(`ok  ${name}`);
+};
+
+try {
+  await check('register', async () => {
+    await page.goto(`${base}/register`, { waitUntil: 'networkidle0' });
+    await page.type('#name', 'Dana Test');
+    await page.type('#email', `dana-${Date.now()}@example.test`);
+    await page.type('#password', 'correct-horse-battery');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button.btn-primary')]);
+    assert.match(page.url(), /\/w$/);
+  });
+
+  await check('create-workspace', async () => {
+    await page.click('.btn-primary');
+    await page.waitForSelector('#ws-name');
+    await page.type('#ws-name', 'Orbit');
+    await page.type('#ws-tag', 'Bikes for couriers');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.dialog button.btn-primary')]);
+    await pause(700);
+    assert.match(await text(), /Orbit/);
+  });
+
+  const wid = page.url().match(/\/w\/(\d+)/)[1];
+  const go = async (p) => {
+    await page.goto(`${base}/w/${wid}/${p}`, { waitUntil: 'networkidle0' });
+    await pause(500);
+  };
+
+  await check('idea-required', async () => {
+    await go('ideas?new=1');
+    await page.click('button[form="form-ideas"]');
+    await pause(500);
+    assert.match(await text(), /Required/);
+  });
+
+  await check('idea-create', async () => {
+    await page.type('#f-title', 'Courier bike rental');
+    await page.click('button[form="form-ideas"]');
+    await pause(800);
+    assert.match(await text(), /Courier bike rental/);
+  });
+
+  await check('idea-update', async () => {
+    await page.click('.card-link');
+    await page.waitForSelector('#f-title');
+    await page.click('#f-title', { clickCount: 3 });
+    await page.type('#f-title', 'Courier e-bike rental');
+    await page.click('button[form="form-ideas"]');
+    await pause(800);
+    assert.match(await text(), /Courier e-bike rental/);
+  });
+
+  await check('idea-delete', async () => {
+    await page.click('.card-link');
+    await page.waitForSelector('.sheet-foot .btn-danger');
+    await page.click('.sheet-foot .btn-danger');
+    await pause(150);
+    await page.click('.sheet-foot .btn-danger');
+    await pause(800);
+    assert.doesNotMatch(await text(), /Courier e-bike rental/);
+  });
+
+  await check('task-board', async () => {
+    await go('roadmap?new=1');
+    await page.type('#f-title', 'Call 10 couriers');
+    await page.click('button[form="form-tasks"]');
+    await pause(800);
+    assert.match(await text(), /Call 10 couriers/);
+  });
+
+  await check('transaction-runway', async () => {
+    await go('finance?new=1');
+    await page.type('#f-amount', '250000');
+    await page.type('#f-category', 'Bikes');
+    await page.click('button[form="form-transactions"]');
+    await pause(900);
+    assert.match(await text(), /Bikes/);
+  });
+
+  await check('palette-search', async () => {
+    await go('');
+    await page.keyboard.down('Meta');
+    await page.keyboard.press('k');
+    await page.keyboard.up('Meta');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('k');
+    await page.keyboard.up('Control');
+    await pause(300);
+    if (!(await page.$('[cmdk-input]'))) await page.click('.search-trigger');
+    await page.waitForSelector('[cmdk-input]');
+    await page.keyboard.type('couriers');
+    await pause(900);
+    assert.match(await text(), /Call 10 couriers/);
+    await page.keyboard.press('Escape');
+  });
+
+  await check('isolation', async () => {
+    const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
+    assert.equal(res, 404);
+  });
+
+  await check('mobile', async () => {
+    await page.setViewport({ width: 390, height: 844 });
+    await go('');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  });
+
+  assert.deepEqual(errors, []);
+  console.log(`\n${step} checks passed`);
+} catch (e) {
+  await page.screenshot({ path: path.join(shots, 'failed.png') }).catch(() => {});
+  console.error(e);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  stop();
+}
