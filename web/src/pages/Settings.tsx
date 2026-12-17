@@ -9,6 +9,7 @@ import { useMe, useWs, type User, type Workspace } from '../lib/session';
 import { ago, date } from '../lib/format';
 import { opts, ROLE, STAGE } from '../lib/meta';
 import { Fields, type F } from '../entity';
+import { announce, desktop } from '../lib/sync';
 import type { Member } from './Roadmap';
 import { Avatar, Badge, ConfirmButton, ErrorLine, Field, fieldErrors, Page, Tabs, useToast } from '../ui';
 
@@ -51,6 +52,7 @@ function General() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [ws.id] });
       qc.invalidateQueries({ queryKey: ['workspaces'] });
+      announce(ws.id, ['workspace']);
       toast('Saved');
     },
   });
@@ -111,6 +113,33 @@ function Profile() {
             </button>
           </div>
         </form>
+      </div>
+    </Section>
+  );
+}
+
+function Reminders() {
+  const supported = typeof Notification !== 'undefined';
+  const [perm, setPerm] = useState(supported ? Notification.permission : 'denied');
+  return (
+    <Section title="Reminders" sub="A desktop notification 10 minutes before each event, and when a focus timer ends.">
+      <div className="col gap-12">
+        {!supported ? (
+          <p className="small muted">This browser can't show notifications.</p>
+        ) : perm === 'granted' ? (
+          <p className="small up">On for this {desktop ? 'app' : 'browser'}.</p>
+        ) : perm === 'denied' ? (
+          <p className="small muted">Blocked. Allow notifications for this site in the browser settings.</p>
+        ) : (
+          <div>
+            <button className="btn" onClick={() => Notification.requestPermission().then(setPerm)}>
+              Turn on reminders
+            </button>
+          </div>
+        )}
+        <p className="tiny faint">
+          Quick capture: open <a href="/quick" target="_blank" rel="noopener">/quick</a> {desktop ? 'or press ⌥ Space anywhere' : 'and keep it pinned, or use the desktop app for ⌥ Space from anywhere'}.
+        </p>
       </div>
     </Section>
   );
@@ -323,6 +352,7 @@ export function Settings() {
           <>
             <General />
             <Profile />
+            <Reminders />
           </>
         )}
         {tab === 'team' && <Team />}

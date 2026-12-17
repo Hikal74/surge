@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AppWindow,
   CalendarBlank,
   CaretUpDown,
   ChartLineUp,
@@ -30,11 +31,19 @@ import {
 import { api, wipeOffline } from './lib/api';
 import { useMe, WsProvider, type Workspace } from './lib/session';
 import { Avatar, Dialog, Skeleton, spring } from './ui';
+import { embedded, tellParent } from './lib/sync';
+import { useReminders } from './lib/reminders';
 
 type Nav = { to: string; label: string; icon: typeof House; key?: string };
 
 const NAV: [string | null, Nav[]][] = [
-  [null, [{ to: '', label: 'Home', icon: House, key: 'h' }]],
+  [
+    null,
+    [
+      { to: '', label: 'Home', icon: House, key: 'h' },
+      { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
+    ],
+  ],
   [
     'Build',
     [
@@ -193,6 +202,15 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
   const [switcher, setSwitcher] = useState(false);
 
   useEffect(() => setMenu(false), [loc.pathname]);
+  useReminders(ws.id);
+  useEffect(() => {
+    const h = (e: MessageEvent) => {
+      if (e.origin !== location.origin || !e.data?.surge) return;
+      if (e.data.type === 'palette') setPalette(true);
+    };
+    window.addEventListener('message', h);
+    return () => window.removeEventListener('message', h);
+  }, []);
   useEffect(() => {
     let g = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -304,12 +322,34 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
         <button className="btn btn-icon mobile-only" style={{ position: 'fixed', top: 12, right: 12, zIndex: 30 }} onClick={() => setMenu(true)} aria-label="Open menu">
           <List size={16} />
         </button>
-        <AnimatePresence mode="wait">
-          <motion.div key={loc.pathname.split('/').slice(0, 4).join('/')}>{children}</motion.div>
-        </AnimatePresence>
+        {children}
       </main>
       <Palette open={palette} onClose={() => setPalette(false)} ws={ws} />
     </div>
+  );
+}
+
+function Embedded() {
+  const loc = useLocation();
+  const { wid } = useParams();
+  useEffect(() => {
+    const rest = loc.pathname.replace(`/w/${wid}`, '').replace(/^\//, '');
+    tellParent({ type: 'path', path: `${rest || 'home'}${loc.search.replace(/[?&]solo=1/, '')}` });
+  }, [loc.pathname, loc.search, wid]);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        tellParent({ type: 'palette' });
+      }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  return (
+    <main className="main embedded">
+      <Outlet />
+    </main>
   );
 }
 
@@ -322,6 +362,12 @@ export function WorkspaceLayout() {
   useEffect(() => {
     if (ws.isError) nav('/w', { replace: true });
   }, [ws.isError, nav]);
+  if (ready && embedded)
+    return (
+      <WsProvider ws={ws.data!}>
+        <Embedded />
+      </WsProvider>
+    );
   if (!ready)
     return (
       <div className="page">

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, qs, type Page } from './api';
 import { useWs } from './session';
 import { useToast } from '../ui';
+import { announce } from './sync';
 
 export function useList<T>(module: string, params: Record<string, string | number | undefined> = {}) {
   const { ws, base } = useWs();
@@ -22,7 +23,9 @@ export function useInvalidate() {
   const { ws } = useWs();
   const qc = useQueryClient();
   return (...modules: string[]) => {
-    for (const m of [...modules, 'home', 'activity', 'search']) qc.invalidateQueries({ queryKey: [ws.id, m] });
+    const all = [...modules, 'home', 'activity', 'search'];
+    for (const m of all) qc.invalidateQueries({ queryKey: [ws.id, m] });
+    announce(ws.id, all);
   };
 }
 

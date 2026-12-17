@@ -138,6 +138,18 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await check('desk', async () => {
+    await go('desk');
+    await pause(1500);
+    const before = await page.$$eval('.win', (w) => w.length);
+    const dock = await page.$$('.dock-item');
+    await dock[1].click();
+    await pause(1800);
+    assert.equal(await page.$$eval('.win', (w) => w.length), before + 1);
+    const saved = await page.evaluate(async (wid) => (await (await fetch(`/api/workspaces/${wid}/desk`)).json()), wid);
+    assert.ok(saved.spaces[0].windows.some((w) => w.app === 'ideas'));
+  });
+
   await check('isolation', async () => {
     const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
     assert.equal(res, 404);

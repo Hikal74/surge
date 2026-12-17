@@ -6,6 +6,7 @@ import { MotionConfig } from 'motion/react';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import { ApiError } from './lib/api';
+import { listen } from './lib/sync';
 import { ToastProvider } from './ui';
 import { WorkspaceLayout } from './Layout';
 import { Join, Login, Register, RequireAuth, Workspaces } from './pages/Auth';
@@ -25,6 +26,8 @@ import { Docs } from './pages/Docs';
 import { Activity } from './pages/Activity';
 import { Settings } from './pages/Settings';
 import { Shared } from './pages/Shared';
+import { Desk } from './pages/Desk';
+import { Quick } from './pages/Quick';
 
 try {
   document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
@@ -38,6 +41,8 @@ const qc = new QueryClient({
   },
 });
 
+listen(qc);
+
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },
@@ -48,11 +53,13 @@ const router = createBrowserRouter([
       { path: '/', element: <Navigate to="/w" replace /> },
       { path: '/w', element: <Workspaces /> },
       { path: '/join/:token', element: <Join /> },
+      { path: '/quick', element: <Quick /> },
       {
         path: '/w/:wid',
         element: <WorkspaceLayout />,
         children: [
           { index: true, element: <Home /> },
+          { path: 'desk', element: <Desk /> },
           { path: 'ideas', element: <Ideas /> },
           { path: 'canvas', element: <Canvas /> },
           { path: 'canvas/:id', element: <Canvas /> },
