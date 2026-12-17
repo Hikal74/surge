@@ -228,3 +228,41 @@ describe('public links', () => {
     expect((await t.anon.get(`/api/public/share/${share}`)).status).toBe(404);
   });
 });
+
+describe('desk', () => {
+  const layout = (path: string | null = 'docs/3') => ({
+    active: 0,
+    spaces: [{ id: 'main', name: 'Main', windows: [{ id: 'w1', app: 'docs', path, x: 10, y: 10, w: 600, h: 400, z: 1, min: false, max: false, note: null, color: null }] }],
+  });
+
+  it('keeps a personal layout per member and hides it from others', async () => {
+    expect((await t.ana.get(t.w('/desk'))).body).toBeNull();
+    expect((await t.ana.put(t.w('/desk')).send(layout())).status).toBe(200);
+    expect((await t.ana.get(t.w('/desk'))).body.spaces[0].windows[0].path).toBe('docs/3');
+    expect((await t.ben.get(t.w('/desk'))).status).toBe(404);
+    await join('viewer');
+    expect((await t.ben.get(t.w('/desk'))).body).toBeNull();
+    expect((await t.ben.put(t.w('/desk')).send(layout('ideas'))).status).toBe(200);
+    expect((await t.ana.get(t.w('/desk'))).body.spaces[0].windows[0].path).toBe('docs/3');
+  });
+
+  it('refuses window paths that leave the app', async () => {
+    for (const bad of ['//evil.com', 'javascript:alert(1)', 'https://evil.com', '../api/auth', 'docs/1/../../x', 'docs?x=<script>'])
+      expect((await t.ana.put(t.w('/desk')).send(layout(bad))).status).toBe(400);
+  });
+
+  it('only lets its own pages frame the app', async () => {
+    const res = await t.anon.get('/api/health');
+    expect(res.headers['content-security-policy']).toContain("frame-ancestors 'self'");
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+  });
+});
+
+describe('desktop host lock', () => {
+  it('answers only requests addressed to the local server', async () => {
+    const { openDb } = await import('../src/db');
+    const app = createApp(openDb(':memory:'), { hosts: () => ['127.0.0.1:4777'] });
+    expect((await request(app).get('/api/health').set('Host', '127.0.0.1:4777')).status).toBe(200);
+    expect((await request(app).get('/api/health').set('Host', 'evil.example:4777')).status).toBe(421);
+  });
+});

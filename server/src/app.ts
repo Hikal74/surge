@@ -8,9 +8,10 @@ import { errorHandler, HttpError } from './http';
 import { workspacesRouter } from './routes/workspaces';
 import { exchangeRouter } from './routes/exchange';
 import { publicRouter } from './routes/public';
+import { deskRouter } from './routes/desk';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[] };
 
 const CSP = [
   "default-src 'self'",
@@ -20,7 +21,8 @@ const CSP = [
   "connect-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
+  "frame-src 'self'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
@@ -31,10 +33,17 @@ export function createApp(db: DB, opts: Options = {}) {
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
 
+  if (opts.hosts) {
+    app.use((req, res, next) => {
+      if (!opts.hosts!().includes(String(req.headers.host ?? '').toLowerCase())) return res.status(421).type('text/plain').send('Wrong host');
+      next();
+    });
+  }
+
   app.use((_req, res, next) => {
     if (opts.secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -72,6 +81,7 @@ export function createApp(db: DB, opts: Options = {}) {
   const modules = { ideas, contacts, hypotheses, interviews, experiments, milestones, tasks, events, metrics, transactions, investors, docs, canvases };
   for (const [name, make] of Object.entries(modules)) scoped.use(`/${name}`, make(db));
   scoped.use(exchangeRouter(db));
+  scoped.use(deskRouter(db));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
 
