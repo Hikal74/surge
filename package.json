@@ -14,6 +14,7 @@
     "seed": "npm run seed -w server",
     "test": "npm test -w server",
     "e2e": "npm test -w e2e",
-    "desktop": "npm run build && npm start -w desktop"
+    "desktop": "npm run build && npm start -w desktop",
+    "installers": "npm run build && npm run dist -w desktop"
   }
 }

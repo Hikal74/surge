@@ -6,7 +6,7 @@ import { MotionConfig } from 'motion/react';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import { ApiError } from './lib/api';
-import { listen } from './lib/sync';
+import { listen, desktop } from './lib/sync';
 import { ToastProvider } from './ui';
 import { WorkspaceLayout } from './Layout';
 import { Join, Login, Register, RequireAuth, Workspaces } from './pages/Auth';
@@ -33,7 +33,7 @@ try {
   document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
 } catch {}
 
-registerSW({ immediate: true });
+if (!desktop) registerSW({ immediate: true });
 
 const qc = new QueryClient({
   defaultOptions: {

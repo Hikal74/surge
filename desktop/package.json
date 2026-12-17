@@ -7,10 +7,92 @@
   "main": "main.mjs",
   "scripts": {
     "bundle": "node bundle.mjs",
-    "start": "npm run bundle && electron ."
+    "start": "npm run bundle && electron .",
+    "dist": "npm run bundle && electron-builder --mac --win --publish never"
   },
   "devDependencies": {
-    "electron": "^41.10.7",
+    "electron": "^43.10.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
+  },
+  "description": "Surge",
+  "author": "Hikal74",
+  "build": {
+    "appId": "app.surge.desktop",
+    "productName": "Surge",
+    "copyright": "Hikal74",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "main.mjs",
+      "preload.cjs",
+      "settings.html",
+      "settings.js",
+      "build/**/*",
+      "!build/web/sw.js",
+      "!build/web/workbox-*.js",
+      "!build/web/registerSW.js",
+      "!entitlements.plist"
+    ],
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "loadBrowserProcessSpecificV8Snapshot": false,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "protocols": [
+      {
+        "name": "Surge",
+        "schemes": [
+          "surge"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/web/icon-512.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": true,
+      "minimumSystemVersion": "12.0",
+      "entitlements": "entitlements.plist",
+      "entitlementsInherit": "entitlements.plist"
+    },
+    "dmg": {
+      "artifactName": "Surge-${version}-mac-${arch}.dmg"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/web/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Surge-${version}-windows-setup.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
   }
 }
