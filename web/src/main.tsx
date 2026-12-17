@@ -28,6 +28,7 @@ import { Settings } from './pages/Settings';
 import { Shared } from './pages/Shared';
 import { Desk } from './pages/Desk';
 import { Quick } from './pages/Quick';
+import { Privacy } from './pages/Privacy';
 
 try {
   document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
@@ -46,6 +47,7 @@ listen(qc);
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },
+  { path: '/privacy', element: <Privacy /> },
   { path: '/s/:token', element: <Shared /> },
   {
     element: <RequireAuth />,

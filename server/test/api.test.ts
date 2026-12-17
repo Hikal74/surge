@@ -22,7 +22,7 @@ describe('auth', () => {
   });
 
   it('rejects duplicate emails and weak passwords', async () => {
-    expect((await t.anon.post('/api/auth/register').send({ name: 'X', email: 'ANA@test.kz', password: 'long-enough-1' })).status).toBe(409);
+    expect((await t.anon.post('/api/auth/register').send({ name: 'X', email: 'ANA@test.kz', password: 'long-enough-1', consent: true })).status).toBe(409);
     const weak = await t.anon.post('/api/auth/register').send({ name: 'X', email: 'x@test.kz', password: 'short' });
     expect(weak.status).toBe(400);
     expect(weak.body.fields[0].path).toBe('password');
@@ -45,7 +45,7 @@ describe('auth', () => {
     for (let i = 0; i < 30; i++) await t.anon.post('/api/auth/login').send({ email: `nobody${i}@test.kz`, password: 'wrong-password' });
     expect((await t.anon.post('/api/auth/login').send({ email: 'ben@test.kz', password: 'Ben-password-1' })).status).toBe(429);
     const probes = [];
-    for (let i = 0; i < 9; i++) probes.push((await t.anon.post('/api/auth/register').send({ name: 'X', email: 'ana@test.kz', password: 'some-password-1' })).status);
+    for (let i = 0; i < 9; i++) probes.push((await t.anon.post('/api/auth/register').send({ name: 'X', email: 'ana@test.kz', password: 'some-password-1', consent: true })).status);
     expect(probes.slice(-1)[0]).toBe(429);
     for (let i = 0; i < 5; i++) await t.ana.patch('/api/auth/me').send({ current: 'guess', password: 'new-password-123' });
     expect((await t.ana.patch('/api/auth/me').send({ current: 'Ana-password-1', password: 'new-password-123' })).status).toBe(429);
@@ -87,7 +87,7 @@ describe('roles and invites', () => {
   it('invite links work once', async () => {
     const tok = await join('editor');
     const cara = request.agent(t.app);
-    await cara.post('/api/auth/register').send({ name: 'Cara', email: 'cara@test.kz', password: 'Cara-password-1' });
+    await cara.post('/api/auth/register').send({ name: 'Cara', email: 'cara@test.kz', password: 'Cara-password-1', consent: true });
     expect((await cara.post('/api/workspaces/join').send({ token: tok })).status).toBe(400);
     expect((await t.ben.post(t.w('/ideas')).send({ title: 'From Ben' })).status).toBe(201);
   });
@@ -264,5 +264,29 @@ describe('desktop host lock', () => {
     const app = createApp(openDb(':memory:'), { hosts: () => ['127.0.0.1:4777'] });
     expect((await request(app).get('/api/health').set('Host', '127.0.0.1:4777')).status).toBe(200);
     expect((await request(app).get('/api/health').set('Host', 'evil.example:4777')).status).toBe(421);
+  });
+});
+
+describe('privacy', () => {
+  it('needs consent to sign up and records when it was given', async () => {
+    const t = await setup();
+    const no = await t.anon.post('/api/auth/register').send({ name: 'N', email: 'n@test.kz', password: 'long-enough-1' });
+    expect(no.status).toBe(400);
+    expect(JSON.stringify(no.body)).toContain('Please agree');
+    expect((await t.anon.post('/api/auth/register').send({ name: 'N', email: 'n@test.kz', password: 'long-enough-1', consent: 'yes' })).status).toBe(400);
+    expect((await t.anon.post('/api/auth/register').send({ name: 'N', email: 'n@test.kz', password: 'long-enough-1', consent: true })).status).toBe(201);
+    expect((t.db.prepare("SELECT consented_at FROM users WHERE email = 'n@test.kz'").get() as any).consented_at).toBeTruthy();
+  });
+
+  it('deletes an account and everything only that person owned', async () => {
+    const t = await setup();
+    const ws = (await t.ana.post('/api/workspaces').send({ name: 'Solo' })).body.id;
+    await t.ana.post(`/api/workspaces/${ws}/ideas`).send({ title: 'mine' });
+    expect((await t.ana.delete('/api/auth/me').send({ password: 'wrong' })).status).toBe(400);
+    expect((await t.ana.delete('/api/auth/me').send({ password: 'Ana-password-1' })).status).toBe(204);
+    expect(t.db.prepare("SELECT COUNT(*) n FROM users WHERE email = 'ana@test.kz'").get()).toEqual({ n: 0 });
+    expect(t.db.prepare('SELECT COUNT(*) n FROM workspaces WHERE id = ?').get(ws)).toEqual({ n: 0 });
+    expect(t.db.prepare('SELECT COUNT(*) n FROM ideas WHERE workspace_id = ?').get(ws)).toEqual({ n: 0 });
+    expect((await t.ana.get('/api/auth/me')).status).toBe(401);
   });
 });

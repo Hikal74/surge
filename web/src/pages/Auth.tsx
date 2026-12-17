@@ -84,9 +84,10 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const loc = useLocation();
   const qc = useQueryClient();
   const [v, setV] = useState({ name: '', email: '', password: '' });
+  const [consent, setConsent] = useState(false);
   const next = safeNext(new URLSearchParams(loc.search).get('next'));
   const m = useMutation({
-    mutationFn: () => api.post<User>(`/auth/${mode}`, mode === 'login' ? { email: v.email, password: v.password } : v),
+    mutationFn: () => api.post<User>(`/auth/${mode}`, mode === 'login' ? { email: v.email, password: v.password } : { ...v, consent }),
     onSuccess: async (u) => {
       await wipeOffline();
       qc.clear();
@@ -119,8 +120,23 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           <Field label="Password" htmlFor="password" error={errs.password} hint={mode === 'register' ? 'At least 10 characters' : undefined}>
             <input id="password" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={v.password} onChange={set('password')} />
           </Field>
+          {mode === 'register' && (
+            <div className="col gap-4">
+              <label className="check small" style={{ alignItems: 'flex-start', lineHeight: 1.5 }}>
+                <input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3, flex: 'none' }} />
+                <span className="muted">
+                  I agree to the{' '}
+                  <Link to="/privacy" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
+                    privacy notice
+                  </Link>
+                  . If I’m under 18, a parent or guardian agrees too.
+                </span>
+              </label>
+              {errs.consent && <span className="small" style={{ color: 'var(--red)' }}>{errs.consent}</span>}
+            </div>
+          )}
           {!Object.keys(errs).length && <ErrorLine error={m.error} />}
-          <motion.button whileTap={{ scale: 0.98 }} className="btn btn-primary btn-lg" disabled={m.isPending}>
+          <motion.button whileTap={{ scale: 0.98 }} className="btn btn-primary btn-lg" disabled={m.isPending || (mode === 'register' && !consent)}>
             {m.isPending ? 'One moment…' : mode === 'login' ? 'Sign in' : 'Create account'}
             <ArrowRight size={15} weight="bold" />
           </motion.button>

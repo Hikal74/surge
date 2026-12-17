@@ -7,7 +7,7 @@ export async function setup() {
   const app = createApp(db);
   const user = async (name: string) => {
     const agent = request.agent(app);
-    const res = await agent.post('/api/auth/register').send({ name, email: `${name.toLowerCase()}@test.kz`, password: `${name}-password-1` });
+    const res = await agent.post('/api/auth/register').send({ name, email: `${name.toLowerCase()}@test.kz`, password: `${name}-password-1`, consent: true });
     if (res.status !== 201) throw new Error(`register ${res.status} ${JSON.stringify(res.body)}`);
     return agent;
   };

@@ -76,10 +76,10 @@ export function authRouter(db: DB, secure: boolean) {
   r.post('/register', (req, res) => {
     const ip = req.ip ?? '?';
     signups.check(ip);
-    const b = z.object({ name: z.string().trim().min(1, 'Required').max(80), email, password }).parse(req.body);
+    const b = z.object({ name: z.string().trim().min(1, 'Required').max(80), email, password, consent: z.literal(true, { error: 'Please agree to continue' }) }).parse(req.body);
     signups.hit(ip);
     if (byEmail.get(b.email)) throw new HttpError(409, 'An account with this email exists');
-    const id = Number(db.prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)').run(b.email, b.name, hashPassword(b.password)).lastInsertRowid);
+    const id = Number(db.prepare("INSERT INTO users (email, name, password_hash, consented_at) VALUES (?, ?, ?, datetime('now'))").run(b.email, b.name, hashPassword(b.password)).lastInsertRowid);
     startSession(res, id);
     res.status(201).json({ id, email: b.email, name: b.name });
   });
@@ -132,6 +132,32 @@ export function authRouter(db: DB, secure: boolean) {
       startSession(res, me.id);
     }
     res.json(db.prepare('SELECT id, email, name FROM users WHERE id = ?').get(me.id));
+  });
+
+  r.delete('/me', requireAuth, (req, res) => {
+    const b = z.object({ password: z.string().min(1, 'Required').max(200) }).parse(req.body);
+    const me = req.user!;
+    const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(me.id) as any;
+    recheck.check(String(me.id));
+    if (!verifyPassword(b.password, row.password_hash)) {
+      recheck.hit(String(me.id));
+      throw new HttpError(400, 'Password is wrong');
+    }
+    const shared = db
+      .prepare(
+        `SELECT w.name FROM members m JOIN workspaces w ON w.id = m.workspace_id
+         WHERE m.user_id = ? AND m.role = 'owner'
+           AND NOT EXISTS (SELECT 1 FROM members o WHERE o.workspace_id = m.workspace_id AND o.role = 'owner' AND o.user_id <> m.user_id)
+           AND EXISTS (SELECT 1 FROM members o WHERE o.workspace_id = m.workspace_id AND o.user_id <> m.user_id)`,
+      )
+      .all(me.id) as { name: string }[];
+    if (shared.length) throw new HttpError(409, `Make someone else owner of ${shared.map((w) => w.name).join(', ')} first`);
+    db.transaction(() => {
+      db.prepare('DELETE FROM workspaces WHERE id IN (SELECT workspace_id FROM members m WHERE m.user_id = ? AND NOT EXISTS (SELECT 1 FROM members o WHERE o.workspace_id = m.workspace_id AND o.user_id <> m.user_id))').run(me.id);
+      db.prepare('DELETE FROM users WHERE id = ?').run(me.id);
+    })();
+    res.clearCookie(COOKIE, { path: '/' });
+    res.status(204).end();
   });
 
   return r;

@@ -50,6 +50,8 @@ try {
     await page.type('#name', 'Dana Test');
     await page.type('#email', `dana-${Date.now()}@example.test`);
     await page.type('#password', 'correct-horse-battery');
+    assert.equal(await page.$eval('button.btn-primary', (b) => b.disabled), true);
+    await page.click('#consent');
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button.btn-primary')]);
     assert.match(page.url(), /\/w$/);
   });

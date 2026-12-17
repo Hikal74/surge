@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { CalendarBlank, Copy, DownloadSimple, Globe, LinkSimple, Trash } from '@phosphor-icons/react';
-import { api } from '../lib/api';
+import { api, wipeOffline } from '../lib/api';
 import { useInvalidate } from '../lib/data';
 import { useMe, useWs, type User, type Workspace } from '../lib/session';
 import { ago, date } from '../lib/format';
@@ -335,6 +335,36 @@ function Data() {
   );
 }
 
+function Leave() {
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [password, setPassword] = useState('');
+  const del = useMutation({
+    mutationFn: () => api.del('/auth/me', { password }),
+    onSuccess: async () => {
+      await wipeOffline();
+      qc.clear();
+      nav('/register', { replace: true });
+    },
+  });
+  const errs = fieldErrors(del.error);
+  return (
+    <Section title="Delete your account" sub="Removes you and every workspace only you use. Shared workspaces need another owner first. This can’t be undone.">
+      <form className="col gap-12" onSubmit={(e) => (e.preventDefault(), del.mutate())} noValidate>
+        <Field label="Your password" htmlFor="leave-pw" error={errs.password}>
+          <input id="leave-pw" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <ErrorLine error={Object.keys(errs).length ? null : del.error} />
+        <div>
+          <button className="btn btn-danger" disabled={!password || del.isPending}>
+            <Trash size={14} /> Delete my account
+          </button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
 export function Settings() {
   const { isOwner } = useWs();
   const [tab, setTab] = useState('general');
@@ -353,6 +383,7 @@ export function Settings() {
             <General />
             <Profile />
             <Reminders />
+            <Leave />
           </>
         )}
         {tab === 'team' && <Team />}
