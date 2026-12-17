@@ -27,9 +27,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         runtimeCaching: [
           {
-            urlPattern: ({ url, request }) => url.pathname.startsWith('/api/workspaces') && request.method === 'GET' && !url.pathname.includes('/export'),
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' &&
+              (url.pathname === '/api/auth/me' || (url.pathname.startsWith('/api/workspaces') && !/\/(export|tokens|invites)/.test(url.pathname))),
             handler: 'NetworkFirst',
-            options: { cacheName: 'api', networkTimeoutSeconds: 4, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } },
+            options: { cacheName: 'api', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } },
           },
         ],
       },

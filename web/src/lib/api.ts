@@ -35,3 +35,10 @@ export function qs(params: Record<string, string | number | undefined | null>) {
   const s = p.toString();
   return s ? `?${s}` : '';
 }
+
+export async function wipeOffline() {
+  if (typeof caches === 'undefined') return;
+  await Promise.all((await caches.keys()).filter((k) => k === 'api').map((k) => caches.delete(k)));
+}
+
+export const safeNext = (next: string | null) => (next && /^\/(?![/\\])[\w\-./?=&%]*$/.test(next) ? next : '/w');

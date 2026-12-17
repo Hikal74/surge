@@ -41,6 +41,16 @@ describe('auth', () => {
     expect((await t.ana.get('/api/auth/me')).status).toBe(401);
   });
 
+  it('stops password spraying, sign-up probing and current-password guessing', async () => {
+    for (let i = 0; i < 30; i++) await t.anon.post('/api/auth/login').send({ email: `nobody${i}@test.kz`, password: 'wrong-password' });
+    expect((await t.anon.post('/api/auth/login').send({ email: 'ben@test.kz', password: 'Ben-password-1' })).status).toBe(429);
+    const probes = [];
+    for (let i = 0; i < 9; i++) probes.push((await t.anon.post('/api/auth/register').send({ name: 'X', email: 'ana@test.kz', password: 'some-password-1' })).status);
+    expect(probes.slice(-1)[0]).toBe(429);
+    for (let i = 0; i < 5; i++) await t.ana.patch('/api/auth/me').send({ current: 'guess', password: 'new-password-123' });
+    expect((await t.ana.patch('/api/auth/me').send({ current: 'Ana-password-1', password: 'new-password-123' })).status).toBe(429);
+  });
+
   it('only accepts JSON bodies', async () => {
     expect((await t.ana.post(t.w('/ideas')).type('form').send('title=x')).status).toBe(415);
   });

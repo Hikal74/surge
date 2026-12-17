@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchP
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { ArrowRight, Lightning, Plus, UploadSimple, UsersThree } from '@phosphor-icons/react';
-import { api } from '../lib/api';
+import { api, safeNext, wipeOffline } from '../lib/api';
 import { useMe, type User, type Workspace } from '../lib/session';
 import { STAGE } from '../lib/meta';
 import { Badge, Dialog, ErrorLine, Field, fieldErrors, Skeleton, soft, spring, stagger } from '../ui';
@@ -84,12 +84,14 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const loc = useLocation();
   const qc = useQueryClient();
   const [v, setV] = useState({ name: '', email: '', password: '' });
-  const next = new URLSearchParams(loc.search).get('next') ?? '/w';
+  const next = safeNext(new URLSearchParams(loc.search).get('next'));
   const m = useMutation({
     mutationFn: () => api.post<User>(`/auth/${mode}`, mode === 'login' ? { email: v.email, password: v.password } : v),
-    onSuccess: (u) => {
+    onSuccess: async (u) => {
+      await wipeOffline();
+      qc.clear();
       qc.setQueryData(['me'], u);
-      nav(next.startsWith('/') && !next.startsWith('//') ? next : '/w', { replace: true });
+      nav(next, { replace: true });
     },
   });
   const errs = fieldErrors(m.error);

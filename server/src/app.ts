@@ -32,6 +32,7 @@ export function createApp(db: DB, opts: Options = {}) {
   app.set('trust proxy', 'loopback');
 
   app.use((_req, res, next) => {
+    if (opts.secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
@@ -75,8 +76,13 @@ export function createApp(db: DB, opts: Options = {}) {
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
 
   if (opts.staticDir && fs.existsSync(opts.staticDir)) {
-    app.use(express.static(opts.staticDir, { maxAge: '1h', index: false }));
-    app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(opts.staticDir!, 'index.html')));
+    app.use(
+      express.static(opts.staticDir, {
+        index: false,
+        setHeaders: (res, file) => res.setHeader('Cache-Control', file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+      }),
+    );
+    app.get(/^(?!\/api).*/, (_req, res) => res.setHeader('Cache-Control', 'no-cache').sendFile(path.join(opts.staticDir!, 'index.html')));
   }
 
   app.use(errorHandler);

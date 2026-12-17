@@ -27,7 +27,7 @@ import {
   Sun,
   Wallet,
 } from '@phosphor-icons/react';
-import { api } from './lib/api';
+import { api, wipeOffline } from './lib/api';
 import { useMe, WsProvider, type Workspace } from './lib/session';
 import { Avatar, Dialog, Skeleton, spring } from './ui';
 
@@ -222,7 +222,8 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
   }, [nav, ws.id]);
 
   const logout = async () => {
-    await api.post('/auth/logout');
+    await api.post('/auth/logout').catch(() => {});
+    await wipeOffline();
     qc.clear();
     nav('/login');
   };

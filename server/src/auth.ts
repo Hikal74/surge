@@ -59,7 +59,10 @@ const email = z.email('Enter a valid email').max(200).transform((v) => v.toLower
 export function authRouter(db: DB, secure: boolean) {
   const r = Router();
   const failures = limiter(db, 'login', 5, 5 * 60_000, 'Too many attempts. Try again in a few minutes.');
-  const signups = limiter(db, 'signup', 5, 60 * 60_000, 'Too many accounts from this device. Try later.');
+  const perIp = limiter(db, 'login-ip', 30, 15 * 60_000, 'Too many attempts. Try again in a few minutes.');
+  const perAccount = limiter(db, 'login-account', 20, 60 * 60_000, 'This account is temporarily locked. Try again later.');
+  const signups = limiter(db, 'signup', 10, 60 * 60_000, 'Too many sign-ups from this device. Try later.');
+  const recheck = limiter(db, 'password', 5, 15 * 60_000, 'Too many wrong passwords. Try again later.');
   const dummy = hashPassword(token());
   const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
 
@@ -74,21 +77,26 @@ export function authRouter(db: DB, secure: boolean) {
     const ip = req.ip ?? '?';
     signups.check(ip);
     const b = z.object({ name: z.string().trim().min(1, 'Required').max(80), email, password }).parse(req.body);
+    signups.hit(ip);
     if (byEmail.get(b.email)) throw new HttpError(409, 'An account with this email exists');
     const id = Number(db.prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)').run(b.email, b.name, hashPassword(b.password)).lastInsertRowid);
-    signups.hit(ip);
     startSession(res, id);
     res.status(201).json({ id, email: b.email, name: b.name });
   });
 
   r.post('/login', (req, res) => {
     const b = z.object({ email, password: z.string().min(1).max(200) }).parse(req.body);
-    const key = `${req.ip}:${b.email}`;
+    const ip = req.ip ?? '?';
+    const key = `${ip}:${b.email}`;
     failures.check(key);
+    perIp.check(ip);
+    perAccount.check(b.email);
     const user = byEmail.get(b.email) as any;
     const ok = verifyPassword(b.password, user?.password_hash ?? dummy);
     if (!user || !ok) {
       failures.hit(key);
+      perIp.hit(ip);
+      perAccount.hit(b.email);
       throw new HttpError(401, 'Wrong email or password');
     }
     failures.clear(key);
@@ -113,7 +121,12 @@ export function authRouter(db: DB, secure: boolean) {
     if (b.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(b.name, me.id);
     if (b.password) {
       const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(me.id) as any;
-      if (!b.current || !verifyPassword(b.current, row.password_hash)) throw new HttpError(400, 'Current password is wrong');
+      recheck.check(String(me.id));
+      if (!b.current || !verifyPassword(b.current, row.password_hash)) {
+        recheck.hit(String(me.id));
+        throw new HttpError(400, 'Current password is wrong');
+      }
+      recheck.clear(String(me.id));
       db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(b.password), me.id);
       db.prepare('DELETE FROM sessions WHERE user_id = ?').run(me.id);
       startSession(res, me.id);
