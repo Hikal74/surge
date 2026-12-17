@@ -1,0 +1,209 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { DB } from '../db';
+import { canEdit, createWorkspace, log } from '../access';
+import { parseCsv, toCsv } from '../csv';
+import { getId, HttpError, notFound } from '../http';
+import {
+  canvasFields,
+  contactFields,
+  docFields,
+  eventFields,
+  experimentFields,
+  hypothesisFields,
+  ideaFields,
+  interviewFields,
+  investorFields,
+  metricFields,
+  milestoneFields,
+  taskFields,
+  transactionFields,
+} from './modules';
+
+const TABLES = {
+  ideas: { fields: ideaFields, refs: {} },
+  milestones: { fields: milestoneFields, refs: {} },
+  contacts: { fields: contactFields, refs: {} },
+  hypotheses: { fields: hypothesisFields, refs: {} },
+  canvases: { fields: canvasFields, refs: {} },
+  interviews: { fields: interviewFields, refs: { contact_id: 'contacts' } },
+  experiments: { fields: experimentFields, refs: { hypothesis_id: 'hypotheses' } },
+  tasks: { fields: taskFields, refs: { milestone_id: 'milestones' } },
+  events: { fields: eventFields, refs: {} },
+  metrics: { fields: metricFields, refs: {} },
+  transactions: { fields: transactionFields, refs: {} },
+  investors: { fields: investorFields, refs: {} },
+  docs: { fields: docFields, refs: { parent_id: 'docs' } },
+} as const;
+
+type Table = keyof typeof TABLES;
+
+const CSV: Partial<Record<Table, string[]>> = {
+  ideas: ['title', 'status', 'problem', 'solution', 'audience', 'pain', 'market', 'edge', 'feasibility', 'passion'],
+  contacts: ['name', 'company', 'title', 'email', 'phone', 'segment', 'stage', 'notes'],
+  interviews: ['held_on', 'contact_name', 'channel', 'signal', 'summary', 'pains', 'quotes'],
+  hypotheses: ['statement', 'kind', 'status'],
+  experiments: ['title', 'status', 'outcome', 'metric', 'target', 'result', 'starts_on', 'ends_on', 'learnings'],
+  tasks: ['title', 'status', 'priority', 'due_on', 'notes'],
+  transactions: ['on_date', 'kind', 'amount', 'category', 'note', 'recurring'],
+  investors: ['name', 'firm', 'kind', 'stage', 'amount', 'email', 'link', 'next_step', 'next_on', 'notes'],
+};
+
+const IMPORTABLE = ['contacts', 'tasks', 'transactions', 'investors', 'ideas', 'hypotheses'] as const;
+const NUMERIC = new Set(['amount', 'priority', 'pain', 'market', 'edge', 'feasibility', 'passion']);
+
+function coerce(row: Record<string, string>) {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (v === '') continue;
+    if (NUMERIC.has(k)) out[k] = Number(v.replace(/[\s,]/g, ''));
+    else if (k === 'recurring') out[k] = /^(1|true|yes)$/i.test(v);
+    else out[k] = v;
+  }
+  return out;
+}
+
+function insert(db: DB, table: string, ws: number, body: Record<string, unknown>) {
+  const cols = Object.keys(body).filter((k) => body[k] !== undefined);
+  return Number(
+    db.prepare(`INSERT INTO ${table} (workspace_id, ${cols.join(', ')}) VALUES (?, ${cols.map(() => '?').join(', ')})`).run(ws, ...cols.map((c) => body[c])).lastInsertRowid,
+  );
+}
+
+function dump(db: DB, ws: number) {
+  const all = (sql: string) => db.prepare(sql).all(ws);
+  const data: Record<string, unknown> = {
+    format: 'surge/1',
+    exported_at: new Date().toISOString(),
+    workspace: db.prepare('SELECT name, tagline, stage, currency, cash, cash_on FROM workspaces WHERE id = ?').get(ws),
+  };
+  for (const t of Object.keys(TABLES)) data[t] = all(`SELECT * FROM ${t} WHERE workspace_id = ? ORDER BY id`);
+  data.evidence = all('SELECT e.* FROM evidence e JOIN interviews i ON i.id = e.interview_id WHERE i.workspace_id = ?');
+  data.metric_points = all('SELECT p.* FROM metric_points p JOIN metrics k ON k.id = p.metric_id WHERE k.workspace_id = ?');
+  data.slides = all('SELECT key, body, position FROM slides WHERE workspace_id = ?');
+  data.playbook_steps = all('SELECT playbook, step, done_at FROM playbook_steps WHERE workspace_id = ?');
+  return data;
+}
+
+export function importWorkspace(db: DB, userId: number, raw: unknown) {
+  const data = z
+    .object({
+      format: z.literal('surge/1'),
+      workspace: z.object({ name: z.string(), tagline: z.string().nullish(), stage: z.string(), currency: z.string(), cash: z.number(), cash_on: z.string().nullish() }),
+    })
+    .loose()
+    .parse(raw) as any;
+  const rows = (k: string) => z.array(z.record(z.string(), z.unknown())).max(20_000).parse(data[k] ?? []);
+  return db.transaction(() => {
+    const ws = createWorkspace(db, userId, z.object({
+      name: z.string().trim().min(1).max(80),
+      tagline: z.string().max(160).nullish().transform((v) => v || null),
+      stage: z.enum(['idea', 'validation', 'mvp', 'launch', 'growth']),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      cash: z.number().finite().min(0),
+      cash_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().transform((v) => v ?? null),
+    }).parse(data.workspace));
+    const ids: Record<string, Map<number, number>> = {};
+    for (const [table, spec] of Object.entries(TABLES) as [Table, (typeof TABLES)[Table]][]) {
+      const map = (ids[table] = new Map());
+      let pending = rows(table);
+      for (let pass = 0; pending.length && pass < 50; pass++) {
+        const next: typeof pending = [];
+        for (const row of pending) {
+          const body: Record<string, unknown> = { ...spec.fields.parse(table === 'canvases' ? { ...row, blocks: JSON.parse(String(row.blocks ?? '{}')) } : { ...row, recurring: row.recurring === undefined ? undefined : !!row.recurring }) };
+          if (table === 'tasks') body.assignee_id = null;
+          let ready = true;
+          for (const [col, target] of Object.entries(spec.refs) as [string, string][]) {
+            if (body[col] == null) continue;
+            const mapped = ids[target]?.get(Number(body[col]));
+            if (mapped) body[col] = mapped;
+            else if (target === table) ready = false;
+            else body[col] = null;
+          }
+          if (!ready) {
+            next.push(row);
+            continue;
+          }
+          map.set(Number(row.id), insert(db, table, ws, body));
+        }
+        pending = next;
+      }
+    }
+    for (const e of rows('evidence')) {
+      const i = ids.interviews.get(Number(e.interview_id));
+      const h = ids.hypotheses.get(Number(e.hypothesis_id));
+      if (i && h && (e.verdict === 'supports' || e.verdict === 'refutes')) db.prepare('INSERT OR IGNORE INTO evidence (interview_id, hypothesis_id, verdict) VALUES (?, ?, ?)').run(i, h, e.verdict);
+    }
+    for (const p of rows('metric_points')) {
+      const m = ids.metrics.get(Number(p.metric_id));
+      const v = z.object({ on_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), value: z.number().finite() }).safeParse(p);
+      if (m && v.success) db.prepare('INSERT OR IGNORE INTO metric_points (metric_id, on_date, value) VALUES (?, ?, ?)').run(m, v.data.on_date, v.data.value);
+    }
+    for (const s of rows('slides')) {
+      const v = z.object({ key: z.string().max(30), body: z.string().max(8000), position: z.number().int() }).safeParse(s);
+      if (v.success) db.prepare('INSERT OR IGNORE INTO slides (workspace_id, key, body, position) VALUES (?, ?, ?, ?)').run(ws, v.data.key, v.data.body, v.data.position);
+    }
+    for (const s of rows('playbook_steps')) {
+      const v = z.object({ playbook: z.string().max(30), step: z.string().max(30) }).safeParse(s);
+      if (v.success) db.prepare('INSERT OR IGNORE INTO playbook_steps (workspace_id, playbook, step, done_by) VALUES (?, ?, ?, ?)').run(ws, v.data.playbook, v.data.step, userId);
+    }
+    return ws;
+  })();
+}
+
+export function exchangeRouter(db: DB) {
+  const r = Router();
+
+  r.get('/export.json', (req, res) => {
+    const data = dump(db, req.ws!.id);
+    const name = String((data.workspace as any).name).replace(/[^\w-]+/g, '-').toLowerCase() || 'workspace';
+    res.setHeader('Content-Disposition', `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.surge.json"`);
+    res.json(data);
+  });
+
+  r.get('/export/:table.csv', (req, res) => {
+    const table = req.params.table as Table;
+    const cols = CSV[table];
+    if (!cols) throw notFound();
+    const sql =
+      table === 'interviews'
+        ? 'SELECT v.*, c.name AS contact_name FROM interviews v LEFT JOIN contacts c ON c.id = v.contact_id WHERE v.workspace_id = ? ORDER BY v.id'
+        : `SELECT * FROM ${table} WHERE workspace_id = ? ORDER BY id`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${table}.csv"`);
+    res.send(toCsv(db.prepare(sql).all(req.ws!.id) as any[], cols));
+  });
+
+  r.get('/export/docs/:id.md', (req, res) => {
+    const d = db.prepare('SELECT title, body FROM docs WHERE id = ? AND workspace_id = ?').get(getId(req), req.ws!.id) as any;
+    if (!d) throw notFound();
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${d.title.replace(/[^\w-]+/g, '-').toLowerCase() || 'doc'}.md"`);
+    res.send(`# ${d.title}\n\n${d.body}`);
+  });
+
+  r.post('/import/:table', canEdit, (req, res) => {
+    const table = req.params.table as (typeof IMPORTABLE)[number];
+    if (!IMPORTABLE.includes(table)) throw notFound();
+    const { csv } = z.object({ csv: z.string().min(1).max(900_000) }).parse(req.body);
+    const rows = parseCsv(csv);
+    if (rows.length > 5000) throw new HttpError(400, 'Up to 5000 rows at a time');
+    const errors: { row: number; message: string }[] = [];
+    let imported = 0;
+    db.transaction(() => {
+      rows.forEach((row, i) => {
+        const r = TABLES[table].fields.safeParse(coerce(row));
+        if (!r.success) {
+          if (errors.length < 50) errors.push({ row: i + 2, message: r.error.issues.map((x) => `${x.path.join('.')}: ${x.message}`).join('; ') });
+          return;
+        }
+        insert(db, table, req.ws!.id, r.data);
+        imported++;
+      });
+    })();
+    log(db, req, table, null, 'import', `Imported ${imported} ${table} from CSV`);
+    res.json({ imported, skipped: rows.length - imported, errors });
+  });
+
+  return r;
+}
