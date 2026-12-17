@@ -56,7 +56,7 @@ function Score({ value, onChange, disabled }: { value: number; onChange: (n: num
             cursor: 'pointer',
             border: '1px solid var(--line-strong)',
             background: n <= value && n > 0 ? 'var(--accent)' : 'var(--bg)',
-            color: n <= value && n > 0 ? 'var(--volt-ink)' : 'var(--text-2)',
+            color: n <= value && n > 0 ? 'var(--on-accent)' : 'var(--text-2)',
             fontWeight: 600,
             transition: 'background 140ms, color 140ms',
           }}

@@ -142,8 +142,8 @@ export function Calendar() {
                         display: 'grid',
                         placeItems: 'center',
                         borderRadius: 7,
-                        color: key === t ? 'var(--volt-ink)' : out ? 'var(--text-3)' : 'var(--text-2)',
-                        background: key === t ? 'var(--volt)' : undefined,
+                        color: key === t ? 'var(--on-accent)' : out ? 'var(--text-3)' : 'var(--text-2)',
+                        background: key === t ? 'var(--accent)' : undefined,
                         fontWeight: key === t ? 700 : 400,
                       }}
                     >

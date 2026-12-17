@@ -90,7 +90,7 @@ export function Playbooks() {
                       placeItems: 'center',
                       border: s.done ? 0 : '1.5px solid var(--line-strong)',
                       background: s.done ? 'var(--accent)' : 'transparent',
-                      color: 'var(--volt-ink)',
+                      color: 'var(--on-accent)',
                       transition: 'background 160ms',
                     }}
                   >

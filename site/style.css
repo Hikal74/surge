@@ -18,13 +18,14 @@
 }
 
 :root {
-  --bg: #08090a;
-  --panel: #101113;
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #f3f4f5;
-  --muted: #8b8f97;
-  --volt: #c8f542;
-  --ink: #0b0d00;
+  --bg: #f2ebdd;
+  --panel: #faf6ee;
+  --line: rgba(58, 26, 20, 0.12);
+  --text: #2a1614;
+  --muted: #6b5650;
+  --ox: #6b1c1f;
+  --chart: #d4ee3a;
+  --on-ox: #f7f0e3;
   --display: 'Bricolage', system-ui, sans-serif;
   --ui: 'Geist', system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
@@ -79,8 +80,8 @@ kbd {
   font-size: 0.88em;
 }
 ::selection {
-  background: var(--volt);
-  color: var(--ink);
+  background: var(--chart);
+  color: var(--text);
 }
 
 .nav {
@@ -91,13 +92,18 @@ kbd {
   align-items: center;
   gap: 28px;
   padding: 14px clamp(20px, 4vw, 48px);
-  background: rgba(8, 9, 10, 0.72);
+  background: rgba(242, 235, 221, 0.78);
   backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid transparent;
   transition: border-color 0.3s;
 }
 .nav.scrolled {
   border-color: var(--line);
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(transparent 62%, var(--chart) 62% 92%, transparent 92%);
+  padding: 0 0.06em;
 }
 .logo {
   display: flex;
@@ -128,16 +134,16 @@ kbd {
   height: 46px;
   padding: 0 22px;
   border-radius: 12px;
-  background: var(--volt);
-  color: var(--ink);
+  background: var(--ox);
+  color: var(--on-ox);
   font-weight: 650;
   text-decoration: none;
-  box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.4), 0 10px 30px -10px rgba(200, 245, 66, 0.55);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 10px 30px -12px rgba(107, 28, 31, 0.55);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.6), 0 16px 40px -12px rgba(200, 245, 66, 0.7);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 16px 40px -12px rgba(107, 28, 31, 0.65);
 }
 .btn.small {
   height: 36px;
@@ -177,7 +183,7 @@ kbd {
   z-index: -1;
   mask-image: radial-gradient(ellipse 60% 55% at 50% 30%, #000 20%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 30%, #000 20%, transparent 75%);
-  opacity: 0.55;
+  opacity: 0.4;
 }
 .streaks path {
   stroke: url(#s);
@@ -214,7 +220,7 @@ kbd {
   font: 500 13px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--volt);
+  color: var(--ox);
 }
 .lead {
   font-size: clamp(17px, 1.6vw, 20px);
@@ -235,7 +241,7 @@ kbd {
   margin: 0;
   border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line), 0 50px 120px -40px rgba(0, 0, 0, 0.9), 0 0 120px -40px rgba(200, 245, 66, 0.25);
+  box-shadow: 0 0 0 1px var(--line), 0 50px 110px -40px rgba(60, 20, 12, 0.45), 0 0 0 10px rgba(107, 28, 31, 0.05);
   background: var(--panel);
 }
 .shot img {
@@ -276,7 +282,7 @@ kbd {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(260px circle at var(--x, -100px) var(--y, -100px), rgba(200, 245, 66, 0.1), transparent 70%);
+  background: radial-gradient(260px circle at var(--x, -100px) var(--y, -100px), rgba(212, 238, 58, 0.32), transparent 70%);
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -284,7 +290,7 @@ kbd {
   opacity: 1;
 }
 .card:hover {
-  box-shadow: inset 0 0 0 1px rgba(200, 245, 66, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(107, 28, 31, 0.35);
 }
 .card h3 {
   margin-bottom: 8px;
@@ -304,7 +310,7 @@ kbd {
 .num {
   display: block;
   font: 500 13px var(--mono);
-  color: var(--volt);
+  color: var(--ox);
   margin-bottom: 26px;
 }
 
@@ -329,9 +335,9 @@ kbd {
   color: var(--text);
 }
 .tabs button[aria-selected='true'] {
-  color: var(--ink);
-  background: var(--volt);
-  box-shadow: none;
+  color: var(--text);
+  background: var(--chart);
+  box-shadow: inset 0 0 0 1px rgba(76, 90, 5, 0.35);
 }
 .tour .shot img {
   transition: opacity 0.25s, transform 0.4s;
@@ -370,10 +376,10 @@ kbd {
 }
 .facts kbd {
   float: right;
-  color: var(--volt);
+  color: var(--text);
+  background: var(--chart);
   padding: 4px 9px;
   border-radius: 8px;
-  box-shadow: inset 0 0 0 1px rgba(200, 245, 66, 0.3);
 }
 
 .grid4 {
@@ -386,12 +392,12 @@ kbd {
   font-size: clamp(18px, 1.8vw, 22px);
   line-height: 1.55;
   max-width: 760px;
-  color: #b9bcc2;
+  color: #4a3833;
 }
 .about a,
 .first a,
 .legal a {
-  color: var(--volt);
+  color: var(--ox);
   text-underline-offset: 3px;
 }
 
@@ -413,16 +419,16 @@ kbd {
   margin-top: auto;
   background: transparent;
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(58, 26, 20, 0.25);
 }
 .dl:hover .btn,
 .dl.mine .btn {
-  background: var(--volt);
-  color: var(--ink);
+  background: var(--ox);
+  color: var(--on-ox);
   box-shadow: none;
 }
 .dl.mine {
-  box-shadow: inset 0 0 0 1px rgba(200, 245, 66, 0.45);
+  box-shadow: inset 0 0 0 1.5px var(--ox);
 }
 .dl.mine h3::after {
   content: 'Your computer';
@@ -430,7 +436,10 @@ kbd {
   font: 500 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--volt);
+  color: var(--text);
+  background: var(--chart);
+  padding: 2px 7px;
+  border-radius: 6px;
   vertical-align: 3px;
 }
 .first {

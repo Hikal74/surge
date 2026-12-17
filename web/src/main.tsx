@@ -31,7 +31,7 @@ import { Quick } from './pages/Quick';
 import { Privacy } from './pages/Privacy';
 
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
+  document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'light';
 } catch {}
 
 if (!desktop) registerSW({ immediate: true });

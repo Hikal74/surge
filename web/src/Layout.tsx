@@ -107,14 +107,14 @@ const TYPE_PATH: Record<string, (id: number) => string> = {
 export function useTheme() {
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('theme') ?? 'dark';
+      return localStorage.getItem('theme') ?? 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#08090a' : '#fafaf8');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#170f0e' : '#f2ebdd');
     try {
       localStorage.setItem('theme', theme);
     } catch {}

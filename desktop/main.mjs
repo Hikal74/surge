@@ -128,7 +128,7 @@ function createMain() {
       minWidth: 900,
       minHeight: 600,
       show: false,
-      backgroundColor: '#08090a',
+      backgroundColor: '#f2ebdd',
       title: 'Surge',
       titleBarStyle: mac ? 'hiddenInset' : 'default',
       trafficLightPosition: { x: 14, y: 14 },
@@ -149,7 +149,7 @@ function popout(route) {
       height: 680,
       minWidth: 360,
       minHeight: 260,
-      backgroundColor: '#08090a',
+      backgroundColor: '#f2ebdd',
       title: 'Surge',
       webPreferences: webPreferences(),
     }),
@@ -170,7 +170,7 @@ function toggleQuick() {
         skipTaskbar: true,
         show: false,
         transparent: false,
-        backgroundColor: '#08090a',
+        backgroundColor: '#f2ebdd',
         fullscreenable: false,
         webPreferences: webPreferences(),
       }),
@@ -188,7 +188,7 @@ function toggleQuick() {
 
 function openPrefs() {
   if (prefs) return prefs.focus();
-  prefs = harden(new BrowserWindow({ width: 460, height: 420, resizable: false, title: 'Server', backgroundColor: '#08090a', webPreferences: webPreferences() }));
+  prefs = harden(new BrowserWindow({ width: 460, height: 420, resizable: false, title: 'Server', backgroundColor: '#f2ebdd', webPreferences: webPreferences() }));
   prefs.on('closed', () => (prefs = null));
   prefs.loadFile(path.join(here, 'settings.html'));
 }

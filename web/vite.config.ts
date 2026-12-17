@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Surge',
         short_name: 'Surge',
         description: 'From idea to company',
-        theme_color: '#08090a',
-        background_color: '#08090a',
+        theme_color: '#6b1c1f',
+        background_color: '#f2ebdd',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -33,7 +33,8 @@
       "!build/web/sw.js",
       "!build/web/workbox-*.js",
       "!build/web/registerSW.js",
-      "!entitlements.plist"
+      "!entitlements.plist",
+      "!icon.png"
     ],
     "asar": true,
     "electronFuses": {
@@ -64,7 +65,7 @@
           ]
         }
       ],
-      "icon": "build/web/icon-512.png",
+      "icon": "icon.png",
       "category": "public.app-category.productivity",
       "identity": "-",
       "hardenedRuntime": true,
@@ -84,7 +85,7 @@
           ]
         }
       ],
-      "icon": "build/web/icon-512.png"
+      "icon": "icon.png"
     },
     "nsis": {
       "oneClick": false,

@@ -75,5 +75,5 @@ export const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
 
-const HUES = ['#c8f542', '#6aa8ff', '#ffb547', '#b18cff', '#4ade80', '#ff8a7a', '#5ee7df'];
+const HUES = ['#d4ee3a', '#8fb8ff', '#ffb547', '#b18cff', '#4ade80', '#ff8a7a', '#5ee7df'];
 export const hue = (s: string) => HUES[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
