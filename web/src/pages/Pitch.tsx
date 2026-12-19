@@ -54,14 +54,14 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ position: 'fixed', inset: 0, zIndex: 100, background: '#3a1012', color: '#f2ebdd', display: 'grid', gridTemplateRows: 'auto 1fr auto' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 100, background: '#0d1e4c', color: '#f4ebf1', display: 'grid', gridTemplateRows: 'auto 1fr auto' }}
     >
       <div className="row between" style={{ padding: '18px 28px' }}>
-        <span style={{ color: '#f2ebdd' }}>
+        <span style={{ color: '#f4ebf1' }}>
           <Logo size={22} />
         </span>
-        <span style={{ color: '#c4a79c', fontSize: 14 }}>{ws.name}</span>
-        <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close" style={{ color: '#f2ebdd' }}>
+        <span style={{ color: '#a9b6cb', fontSize: 14 }}>{ws.name}</span>
+        <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close" style={{ color: '#f4ebf1' }}>
           <X size={18} />
         </button>
       </div>
@@ -74,7 +74,7 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
             exit={{ opacity: 0, x: dir * -60, filter: 'blur(6px)', transition: { duration: 0.2 } }}
             style={{ width: 'min(1100px, 100%)' }}
           >
-            <div style={{ color: '#d4ee3a', font: '600 15px var(--font-mono)', letterSpacing: '.1em', textTransform: 'uppercase', marginBottom: 22 }}>
+            <div style={{ color: '#e5c9d7', font: '600 15px var(--font-mono)', letterSpacing: '.1em', textTransform: 'uppercase', marginBottom: 22 }}>
               {String(i + 1).padStart(2, '0')} · {s.label}
             </div>
             {s.key === slides[0].key && !s.body.trim() ? (
@@ -88,20 +88,20 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
         </AnimatePresence>
       </div>
       <div className="row" style={{ padding: '18px 28px', gap: 16 }}>
-        <button className="btn btn-ghost btn-icon" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous" style={{ color: '#f2ebdd' }}>
+        <button className="btn btn-ghost btn-icon" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous" style={{ color: '#f4ebf1' }}>
           <CaretLeft size={18} />
         </button>
         <div style={{ flex: 1, height: 3, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
-          <motion.div style={{ height: '100%', background: '#d4ee3a' }} animate={{ width: `${((i + 1) / slides.length) * 100}%` }} transition={{ duration: 0.35, ease }} />
+          <motion.div style={{ height: '100%', background: '#e5c9d7' }} animate={{ width: `${((i + 1) / slides.length) * 100}%` }} transition={{ duration: 0.35, ease }} />
         </div>
-        <span className="mono" style={{ color: '#c4a79c', fontSize: 13 }}>
+        <span className="mono" style={{ color: '#a9b6cb', fontSize: 13 }}>
           {i + 1}/{slides.length}
         </span>
-        <button className="btn btn-ghost btn-icon" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Next" style={{ color: '#f2ebdd' }}>
+        <button className="btn btn-ghost btn-icon" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Next" style={{ color: '#f4ebf1' }}>
           <CaretRight size={18} />
         </button>
       </div>
-      <style>{`.present-body .md h1,.present-body .md h2,.present-body .md h3{color:#f7f0e3;font-size:1.6em;margin:0 0 .4em}.present-body .md p,.present-body .md li{color:#eadfcf;font-size:1em}.present-body .md strong{color:#d4ee3a}`}</style>
+      <style>{`.present-body .md h1,.present-body .md h2,.present-body .md h3{color:#f4ebf1;font-size:1.6em;margin:0 0 .4em}.present-body .md p,.present-body .md li{color:#dfe4ee;font-size:1em}.present-body .md strong{color:#e5c9d7}`}</style>
     </motion.div>
   );
 }
@@ -180,10 +180,10 @@ export function Pitch() {
                 key={current.key}
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                style={{ aspectRatio: '16 / 9', background: '#3a1012', color: '#f2ebdd', borderRadius: 14, padding: '7% 8%', overflow: 'hidden', boxShadow: 'var(--shadow-lg)', cursor: 'pointer' }}
+                style={{ aspectRatio: '16 / 9', background: '#0d1e4c', color: '#f4ebf1', borderRadius: 14, padding: '7% 8%', overflow: 'hidden', boxShadow: 'var(--shadow-lg)', cursor: 'pointer' }}
                 onClick={() => deck.length && setPresenting(Math.max(0, deck.findIndex((d) => d.key === current.key)))}
               >
-                <div style={{ color: '#d4ee3a', font: '600 10px var(--font-mono)', letterSpacing: '.1em', textTransform: 'uppercase', marginBottom: 10 }}>{current.label}</div>
+                <div style={{ color: '#e5c9d7', font: '600 10px var(--font-mono)', letterSpacing: '.1em', textTransform: 'uppercase', marginBottom: 10 }}>{current.label}</div>
                 <div className="present-mini" style={{ fontSize: 12 }}>
                   <Markdown text={draft || '—'} />
                 </div>
@@ -193,7 +193,7 @@ export function Pitch() {
         )}
       </div>
       <AnimatePresence>{presenting !== null && <Present slides={deck} start={presenting} onClose={() => setPresenting(null)} />}</AnimatePresence>
-      <style>{`.present-mini .md h1,.present-mini .md h2{color:#f7f0e3;font-size:20px;margin:0 0 8px}.present-mini .md p,.present-mini .md li{color:#e3d6c5;font-size:12.5px;margin:4px 0}.present-mini .md strong{color:#d4ee3a}@media (max-width: 900px){.pitch-grid{grid-template-columns:1fr !important}}`}</style>
+      <style>{`.present-mini .md h1,.present-mini .md h2{color:#f4ebf1;font-size:20px;margin:0 0 8px}.present-mini .md p,.present-mini .md li{color:#d6dcea;font-size:12.5px;margin:4px 0}.present-mini .md strong{color:#e5c9d7}@media (max-width: 900px){.pitch-grid{grid-template-columns:1fr !important}}`}</style>
     </Page>
   );
 }

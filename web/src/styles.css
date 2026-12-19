@@ -7,10 +7,15 @@
   --font-ui: 'Geist Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
-  --paper: #f2ebdd;
-  --oxblood: #6b1c1f;
-  --chartreuse: #d4ee3a;
-  --ink: #2a1614;
+  --midnight: #0b1b32;
+  --navy: #0d1e4c;
+  --slate: #26415e;
+  --sky: #83a6ce;
+  --orchid: #c48cb3;
+  --blush: #e5c9d7;
+  --ink: #0b1b32;
+  --brand: linear-gradient(155deg, #26415e, #0d1e4c 70%);
+  --brand-mark: #e5c9d7;
   --red: #ff5f57;
   --amber: #ffb547;
   --green: #4ade80;
@@ -31,54 +36,54 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f2ebdd;
-  --bg-2: #ebe2d0;
-  --surface: #faf6ee;
-  --surface-2: #f5efe3;
-  --hover: rgba(107, 28, 31, 0.05);
-  --active: rgba(107, 28, 31, 0.09);
-  --line: rgba(58, 26, 20, 0.12);
-  --line-strong: rgba(58, 26, 20, 0.22);
-  --text: #2a1614;
-  --text-2: #6b5650;
-  --text-3: #9b8a80;
-  --accent: var(--oxblood);
-  --on-accent: #f7f0e3;
-  --accent-text: var(--oxblood);
-  --accent-soft: rgba(107, 28, 31, 0.09);
-  --hi: var(--chartreuse);
-  --on-hi: var(--ink);
-  --hi-text: #4c5a05;
-  --hi-soft: rgba(196, 226, 40, 0.3);
-  --shadow: 0 0 0 1px var(--line), 0 10px 30px -14px rgba(60, 25, 15, 0.22);
-  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 60px -12px rgba(60, 25, 15, 0.32);
-  --grid: rgba(58, 26, 20, 0.06);
+  --bg: #f6f0f4;
+  --bg-2: #eee5ec;
+  --surface: #fdfafc;
+  --surface-2: #f8f2f6;
+  --hover: rgba(13, 30, 76, 0.05);
+  --active: rgba(13, 30, 76, 0.09);
+  --line: rgba(13, 30, 76, 0.11);
+  --line-strong: rgba(13, 30, 76, 0.2);
+  --text: #0b1b32;
+  --text-2: #43566f;
+  --text-3: #8592a6;
+  --accent: var(--navy);
+  --on-accent: #f6f0f4;
+  --accent-text: #26415e;
+  --accent-soft: rgba(13, 30, 76, 0.08);
+  --hi: var(--orchid);
+  --on-hi: var(--midnight);
+  --hi-text: #8a4878;
+  --hi-soft: rgba(196, 140, 179, 0.22);
+  --shadow: 0 0 0 1px var(--line), 0 10px 30px -14px rgba(13, 30, 76, 0.2);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 60px -12px rgba(13, 30, 76, 0.3);
+  --grid: rgba(13, 30, 76, 0.06);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #170f0e;
-  --bg-2: #1c1312;
-  --surface: #231917;
-  --surface-2: #2b1f1c;
-  --hover: rgba(242, 235, 221, 0.05);
-  --active: rgba(242, 235, 221, 0.085);
-  --line: rgba(242, 235, 221, 0.08);
-  --line-strong: rgba(242, 235, 221, 0.15);
-  --text: #f2ebdd;
-  --text-2: #b9a99b;
-  --text-3: #7f6f65;
-  --accent: var(--chartreuse);
-  --on-accent: var(--ink);
-  --accent-text: var(--chartreuse);
-  --accent-soft: rgba(212, 238, 58, 0.12);
-  --hi: var(--chartreuse);
-  --on-hi: var(--ink);
-  --hi-text: var(--chartreuse);
-  --hi-soft: rgba(212, 238, 58, 0.13);
-  --shadow: 0 0 0 1px var(--line), 0 12px 40px -12px rgba(0, 0, 0, 0.7);
-  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 70px -10px rgba(0, 0, 0, 0.85);
-  --grid: rgba(242, 235, 221, 0.04);
+  --bg: #0b1b32;
+  --bg-2: #0d1f3b;
+  --surface: #112548;
+  --surface-2: #162b52;
+  --hover: rgba(229, 201, 215, 0.05);
+  --active: rgba(229, 201, 215, 0.09);
+  --line: rgba(229, 201, 215, 0.09);
+  --line-strong: rgba(229, 201, 215, 0.17);
+  --text: #f4ebf1;
+  --text-2: #aab7cb;
+  --text-3: #6f809b;
+  --accent: var(--orchid);
+  --on-accent: var(--midnight);
+  --accent-text: #dba9cb;
+  --accent-soft: rgba(196, 140, 179, 0.15);
+  --hi: var(--sky);
+  --on-hi: var(--midnight);
+  --hi-text: #a9c4e4;
+  --hi-soft: rgba(131, 166, 206, 0.16);
+  --shadow: 0 0 0 1px var(--line), 0 12px 40px -12px rgba(2, 8, 20, 0.75);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 70px -10px rgba(2, 8, 20, 0.9);
+  --grid: rgba(229, 201, 215, 0.045);
 }
 
 *,
@@ -288,8 +293,9 @@ select {
   display: grid;
   place-items: center;
   font: 700 13px var(--font-display);
-  background: var(--oxblood);
-  color: var(--chartreuse);
+  background: var(--brand);
+  color: var(--brand-mark);
+  box-shadow: inset 0 0 0 1px rgba(229, 201, 215, 0.16);
   flex: none;
 }
 
@@ -1085,7 +1091,7 @@ input[type='range'] {
 .auth-art {
   position: relative;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 70% 20%, #6b1c1f 0%, #3a1012 55%, #240a0b 100%);
+  background: linear-gradient(180deg, #0d1e4c 0%, #26415e 34%, #83a6ce 68%, #c48cb3 100%);
   border-left: 1px solid var(--line);
 }
 .brand {

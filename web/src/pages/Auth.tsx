@@ -12,7 +12,7 @@ export function Logo({ size = 28 }: { size?: number }) {
   return (
     <span className="brand">
       <motion.span
-        style={{ width: size, height: size, borderRadius: size * 0.3, background: 'var(--oxblood)', color: 'var(--chartreuse)', display: 'grid', placeItems: 'center' }}
+        style={{ width: size, height: size, borderRadius: size * 0.3, background: 'var(--brand)', color: 'var(--brand-mark)', display: 'grid', placeItems: 'center' }}
         initial={{ rotate: -12, scale: 0.8 }}
         animate={{ rotate: 0, scale: 1, transition: spring }}
       >
@@ -35,12 +35,12 @@ function Art() {
       <svg width="100%" height="100%" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, maskImage: 'radial-gradient(ellipse 46% 40% at 50% 50%, transparent 0 55%, #000 100%)', WebkitMaskImage: 'radial-gradient(ellipse 46% 40% at 50% 50%, transparent 0 55%, #000 100%)' }}>
         <defs>
           <linearGradient id="streak" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--chartreuse)" stopOpacity="0" />
-            <stop offset="0.5" stopColor="var(--chartreuse)" stopOpacity="0.75" />
-            <stop offset="1" stopColor="var(--chartreuse)" stopOpacity="0" />
+            <stop offset="0" stopColor="#f4ebf1" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#f4ebf1" stopOpacity="0.75" />
+            <stop offset="1" stopColor="#f4ebf1" stopOpacity="0" />
           </linearGradient>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M40 0H0V40" fill="none" stroke="rgba(242,235,221,0.05)" />
+            <path d="M40 0H0V40" fill="none" stroke="rgba(244,235,241,0.07)" />
           </pattern>
         </defs>
         <rect width="600" height="800" fill="url(#grid)" />
@@ -63,15 +63,15 @@ function Art() {
         {cards.map(([k, v, tone], i) => (
           <motion.div
             key={k}
-            style={{ width: 300, marginLeft: i * 34, padding: '14px 16px', borderRadius: 14, background: 'rgba(250,246,238,0.95)', backdropFilter: 'blur(10px)', boxShadow: '0 30px 60px -24px rgba(20,4,4,0.7)', color: '#2a1614' }}
+            style={{ width: 300, marginLeft: i * 34, padding: '14px 16px', borderRadius: 14, background: 'rgba(253,250,252,0.9)', backdropFilter: 'blur(10px)', boxShadow: '0 30px 60px -24px rgba(11,27,50,0.55)', color: '#0b1b32' }}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: [0, -6, 0], transition: { opacity: { delay: 0.3 + i * 0.15 }, y: { duration: 5 + i, repeat: Infinity, ease: 'easeInOut', delay: i } } }}
           >
-            <div style={{ fontSize: 11.5, color: '#9b8a80', textTransform: 'uppercase', letterSpacing: '.07em', fontWeight: 600 }}>{k}</div>
-            <div style={{ font: '600 19px var(--font-display)', marginTop: 4, color: tone === 'volt' ? '#6b1c1f' : '#2a1614' }}>{v}</div>
+            <div style={{ fontSize: 11.5, color: '#8592a6', textTransform: 'uppercase', letterSpacing: '.07em', fontWeight: 600 }}>{k}</div>
+            <div style={{ font: '600 19px var(--font-display)', marginTop: 4, color: tone === 'volt' ? '#8a4878' : '#0b1b32' }}>{v}</div>
           </motion.div>
         ))}
-        <motion.p style={{ color: '#e3d3c4', maxWidth: 330, marginTop: 18, marginLeft: 34, fontSize: 15, lineHeight: 1.6 }} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }}>
+        <motion.p style={{ color: '#0b1b32', maxWidth: 330, marginTop: 18, marginLeft: 34, fontSize: 15, lineHeight: 1.6 }} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }}>
           Ideas, customers, experiments, money and the pitch. One place, from the first note to the first round.
         </motion.p>
       </div>

@@ -1,40 +1,78 @@
 document.documentElement.classList.remove('no-js');
-const reveals = document.querySelectorAll('.reveal');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const count = (el) => {
+  const to = parseFloat(el.dataset.count);
+  const dec = Number(el.dataset.dec ?? 0);
+  if (still) return (el.textContent = to.toFixed(dec));
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 1400);
+    el.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(dec);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
 const seen = new IntersectionObserver(
   (entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       e.target.classList.add('in');
+      e.target.querySelectorAll('[data-count]').forEach(count);
       seen.unobserve(e.target);
     }
   },
-  { rootMargin: '0px 0px -8% 0px' },
+  { rootMargin: '0px 0px -10% 0px' },
 );
-reveals.forEach((el) => {
+document.querySelectorAll('.reveal').forEach((el) => {
   const group = [...el.parentElement.children].filter((c) => c.classList.contains('reveal'));
   el.style.setProperty('--d', `${Math.min(group.indexOf(el), 6) * 0.07}s`);
   seen.observe(el);
 });
 
 const nav = document.querySelector('.nav');
-const hero = document.querySelector('.hero-shot');
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bar = document.querySelector('.progress');
+const rail = document.querySelector('.rail b');
+const steps = [...document.querySelectorAll('.steps li')];
+const stepsBox = document.querySelector('.steps');
 let ticking = false;
 const onScroll = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
   nav.classList.toggle('scrolled', scrollY > 8);
-  if (hero && !still) {
-    const r = hero.getBoundingClientRect();
-    const t = Math.max(0, Math.min(1, (r.top - innerHeight * 0.15) / (innerHeight * 0.6)));
-    hero.style.setProperty('--tilt', t.toFixed(3));
-  }
+  bar.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+  const r = stepsBox.getBoundingClientRect();
+  const mid = innerHeight * 0.55;
+  rail.style.setProperty('--fill', Math.max(0, Math.min(1, (mid - r.top) / r.height)).toFixed(4));
+  steps.forEach((s) => s.classList.toggle('on', s.getBoundingClientRect().top < mid));
   ticking = false;
 };
-addEventListener('scroll', () => {
-  if (!ticking) requestAnimationFrame(onScroll), (ticking = true);
-}, { passive: true });
+addEventListener(
+  'scroll',
+  () => {
+    if (!ticking) (ticking = true), requestAnimationFrame(onScroll);
+  },
+  { passive: true },
+);
+addEventListener('resize', onScroll);
 onScroll();
 
-document.querySelectorAll('.card').forEach((c) =>
+const links = [...document.querySelectorAll('.nav nav a')];
+const spy = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      links.forEach((a) => a.classList.toggle('here', a.getAttribute('href') === `#${e.target.id}`));
+    }
+  },
+  { rootMargin: '-45% 0px -50% 0px' },
+);
+links.forEach((a) => {
+  const s = document.querySelector(a.getAttribute('href'));
+  if (s) spy.observe(s);
+});
+
+document.querySelectorAll('.card, .tile').forEach((c) =>
   c.addEventListener('pointermove', (e) => {
     const r = c.getBoundingClientRect();
     c.style.setProperty('--x', `${e.clientX - r.left}px`);
@@ -42,23 +80,42 @@ document.querySelectorAll('.card').forEach((c) =>
   }),
 );
 
-const tour = document.getElementById('tour');
+const tour = document.querySelector('.tour');
+const img = document.getElementById('tour-img');
 const cap = document.getElementById('cap');
 const tabs = [...document.querySelectorAll('.tabs button')];
-tabs.forEach((b) => new Image().src = `/img/${b.dataset.shot}.jpg`);
-tabs.forEach((b) =>
+tabs.forEach((b) => (new Image().src = `/img/${b.dataset.shot}.jpg`));
+let current = 0;
+const show = (i, user) => {
+  const b = tabs[i];
+  current = i;
+  tabs.forEach((t) => {
+    t.setAttribute('aria-selected', String(t === b));
+    t.classList.remove('run');
+  });
+  if (!still && !user) void b.offsetWidth, b.classList.add('run');
+  img.classList.add('swap');
+  setTimeout(() => {
+    img.src = `/img/${b.dataset.shot}.jpg`;
+    img.alt = `Surge ${b.textContent} screen`;
+    cap.textContent = b.dataset.cap;
+    img.onload = () => img.classList.remove('swap');
+  }, 220);
+};
+let auto = !still;
+tabs.forEach((b, i) =>
   b.addEventListener('click', () => {
-    if (b.getAttribute('aria-selected') === 'true') return;
-    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === b)));
-    tour.classList.add('swap');
-    setTimeout(() => {
-      tour.src = `/img/${b.dataset.shot}.jpg`;
-      tour.alt = `Surge ${b.textContent} screen`;
-      cap.textContent = b.dataset.cap;
-      tour.onload = () => tour.classList.remove('swap');
-    }, 200);
+    auto = false;
+    show(i, true);
   }),
 );
+tabs.forEach((b) => b.addEventListener('animationend', () => auto && show((current + 1) % tabs.length)));
+tour.addEventListener('pointerenter', () => tour.classList.add('paused'));
+tour.addEventListener('pointerleave', () => tour.classList.remove('paused'));
+new IntersectionObserver(([e]) => {
+  if (e.isIntersecting && auto && !tabs[current].classList.contains('run')) tabs[current].classList.add('run');
+  tour.classList.toggle('paused', !e.isIntersecting);
+}).observe(tour);
 
 const detect = async () => {
   const ua = navigator.userAgent;

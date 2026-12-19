@@ -114,7 +114,7 @@ export function useTheme() {
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#170f0e' : '#f2ebdd');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1b32' : '#f6f0f4');
     try {
       localStorage.setItem('theme', theme);
     } catch {}

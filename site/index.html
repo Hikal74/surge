@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Surge · your whole startup in one window</title>
     <meta name="description" content="Surge keeps your ideas, customer interviews, plans, money and pitch in one place. Free for Mac and Windows, works offline, encrypted on your computer." />
-    <meta name="theme-color" content="#f2ebdd" />
+    <meta name="theme-color" content="#0b1b32" />
     <meta property="og:title" content="Surge" />
     <meta property="og:description" content="Your whole startup, in one window. Free for Mac and Windows." />
     <meta property="og:image" content="/img/desk.jpg" />
@@ -17,94 +17,220 @@
   </head>
   <body>
     <header class="nav">
-      <a class="logo" href="/" aria-label="Surge home"><img src="/icon.svg" alt="" width="26" height="26" />Surge</a>
-      <nav>
-        <a href="#path">What it does</a>
+      <a class="logo" href="/" aria-label="Surge home"><img src="/icon.svg" alt="" width="28" height="28" />Surge</a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
         <a href="#desk">Desk</a>
         <a href="#private">Privacy</a>
-        <a href="https://github.com/Hikal74/surge" rel="noopener">GitHub</a>
+        <a href="#faq">FAQ</a>
       </nav>
       <a class="btn small" href="#download">Download</a>
+      <span class="progress" aria-hidden="true"></span>
     </header>
 
     <main>
       <section class="hero">
-        <svg class="streaks" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="s" x1="0" x2="1" y1="1" y2="0">
-              <stop offset="0" stop-color="#6b1c1f" stop-opacity="0" />
-              <stop offset=".5" stop-color="#6b1c1f" stop-opacity=".7" />
-              <stop offset="1" stop-color="#6b1c1f" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          <path d="M-100 800 L500 -100" /><path d="M60 800 L660 -100" /><path d="M260 800 L860 -100" />
-          <path d="M520 800 L1120 -100" /><path d="M720 800 L1320 -100" /><path d="M900 800 L1500 -100" />
-        </svg>
-        <p class="eyebrow reveal">For people starting their first company</p>
-        <h1 class="reveal">Your whole startup,<br />in <em>one window.</em></h1>
-        <p class="lead reveal">Surge keeps your ideas, customer interviews, plans, money and pitch together, so you spend less time hunting through apps and more time building the thing.</p>
-        <div class="cta reveal">
-          <a class="btn big" id="primary" href="#download">Download Surge</a>
-          <a class="link" href="#download">Other platforms</a>
+        <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hero-text">
+          <p class="eyebrow reveal">For people starting their first company</p>
+          <h1 class="reveal">Your whole startup, in <em>one window.</em></h1>
+          <p class="lead reveal">Surge keeps your ideas, customer interviews, plans, money and pitch together, so you spend less time hunting through apps and more time building the thing.</p>
+          <div class="cta reveal">
+            <a class="btn big" id="primary" href="#download">Download Surge</a>
+            <a class="ghost" href="#tour">See it first</a>
+          </div>
+          <ul class="facts reveal">
+            <li>Free</li>
+            <li>Works offline</li>
+            <li>Encrypted on your computer</li>
+            <li>Mac and Windows</li>
+          </ul>
         </div>
-        <p class="fine reveal">Free · macOS 12+ and Windows 10+ · Works offline</p>
-        <figure class="shot hero-shot reveal">
-          <img src="/img/desk.jpg" alt="The Surge Desk with the roadmap, metrics and a note open side by side" width="2000" height="1250" />
-        </figure>
+        <div class="hero-art reveal">
+          <figure class="shot">
+            <img src="/img/desk.jpg" alt="The Surge Desk with the roadmap, metrics and a note open side by side" width="2000" height="1250" />
+          </figure>
+          <div class="float f1" aria-hidden="true"><span>Runway</span><b>5.7 months</b></div>
+          <div class="float f2" aria-hidden="true"><span>Hypothesis</span><b>Supported by 4 interviews</b></div>
+          <div class="float f3" aria-hidden="true"><kbd>⌥ Space</kbd><b>Task added</b></div>
+        </div>
       </section>
 
-      <section id="path" class="section">
-        <p class="eyebrow reveal">What it does</p>
-        <h2 class="reveal">It follows the way a startup actually grows.</h2>
-        <ol class="steps">
-          <li class="card reveal"><span class="num">01</span><h3>Ideas</h3><p>Write all of them down, score each one on pain, market and your edge, and pick the one worth chasing.</p></li>
-          <li class="card reveal"><span class="num">02</span><h3>Customer discovery</h3><p>Log every conversation. Link what you heard to the hypothesis it backs up or kills.</p></li>
-          <li class="card reveal"><span class="num">03</span><h3>Experiments</h3><p>Decide what success looks like before you start, run the test, then record what really happened.</p></li>
-          <li class="card reveal"><span class="num">04</span><h3>Roadmap</h3><p>Milestones with dates, tasks on a board, and a calendar that pulls both in.</p></li>
-          <li class="card reveal"><span class="num">05</span><h3>Money and metrics</h3><p>Add what comes in and goes out. Surge works out your burn and how many months you have left.</p></li>
-          <li class="card reveal"><span class="num">06</span><h3>Investors and pitch</h3><p>Follow each conversation from the first intro to a signed deal, and build the deck as you go.</p></li>
-        </ol>
+      <section class="replace">
+        <p class="reveal">Instead of juggling</p>
+        <ul class="reveal">
+          <li>a notes app</li>
+          <li>three spreadsheets</li>
+          <li>an old slide deck</li>
+          <li>a task board</li>
+          <li>an investor list</li>
+          <li>your calendar</li>
+        </ul>
+        <p class="reveal into">you get one place that connects them.</p>
       </section>
 
-      <section class="section tour">
+      <section id="features" class="section">
+        <p class="eyebrow reveal">Features</p>
+        <h2 class="reveal">Everything a young company runs on, in one app.</h2>
+        <div class="bento">
+          <article class="tile wide reveal live">
+            <div class="demo runway">
+              <div class="big"><span data-count="5.7" data-dec="1">0</span><small>months of runway</small></div>
+              <div class="rows">
+                <div><span>Cash</span><i class="bar cash"><b></b></i><em>2.8M ₸</em></div>
+                <div><span>Burn</span><i class="bar burn"><b></b></i><em>502K ₸ / mo</em></div>
+              </div>
+            </div>
+            <h3>Money you can read at a glance</h3>
+            <p>Add what comes in and what goes out. Surge works out your burn, tells you how many months you have left, and warns you when it's time to raise.</p>
+          </article>
+
+          <article class="tile reveal live">
+            <div class="demo proof">
+              <div class="note"><small>Interview · cafe owner</small>“We throw out about twelve bags of food every night.”</div>
+              <svg class="link" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 V40" /></svg>
+              <div class="hyp"><small>Hypothesis</small>Cafes waste enough food to sell<span class="flip"><b>Testing</b><b>Supported</b></span></div>
+            </div>
+            <h3>Customer discovery</h3>
+            <p>Log every conversation and link it to the guess it supports or kills.</p>
+          </article>
+
+          <article class="tile reveal live">
+            <div class="demo board">
+              <div class="cols"><span>To do</span><span>Doing</span><span>Done</span></div>
+              <div class="lanes"><i></i><i></i><i></i></div>
+              <div class="card-move">Cafe onboarding flow</div>
+            </div>
+            <h3>Roadmap and tasks</h3>
+            <p>Milestones with dates, and a board you drag tasks across.</p>
+          </article>
+
+          <article class="tile reveal live">
+            <div class="demo spark">
+              <div class="num"><b data-count="151">0</b><small>bags sold this week <em>▲ 26%</em></small></div>
+              <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c48cb3" stop-opacity=".45" /><stop offset="1" stop-color="#c48cb3" stop-opacity="0" /></linearGradient></defs>
+                <path class="area" d="M0 52 L25 48 L50 49 L75 40 L100 36 L125 30 L150 22 L175 16 L200 6 L200 60 L0 60 Z" />
+                <path class="line" pathLength="1" d="M0 52 L25 48 L50 49 L75 40 L100 36 L125 30 L150 22 L175 16 L200 6" />
+              </svg>
+            </div>
+            <h3>Metrics</h3>
+            <p>Pick a few numbers that prove progress and watch the trend.</p>
+          </article>
+
+          <article class="tile reveal live">
+            <div class="demo pipe">
+              <div><span>Contacted</span><i><b></b></i></div>
+              <div><span>Meeting</span><i><b></b></i></div>
+              <div><span>Diligence</span><i><b></b></i></div>
+              <div><span>Committed</span><i><b></b></i></div>
+            </div>
+            <h3>Investor pipeline</h3>
+            <p>Every conversation, from the first intro to a signed deal.</p>
+          </article>
+
+          <article class="tile full reveal live">
+            <div class="demo slides" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div>
+              <h3>Pitch builder</h3>
+              <p>The classic ten slides: problem, solution, market, traction and the rest. Write them one at a time, pull your real numbers in, and present full screen right from the app.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="how" class="section how">
+        <div class="how-head">
+          <p class="eyebrow reveal">How it works</p>
+          <h2 class="reveal">It follows the way a startup actually grows.</h2>
+          <p class="reveal">There's nothing to set up. Start with an idea, and each part of Surge is ready for you when you get there.</p>
+        </div>
+        <div class="steps">
+          <span class="rail" aria-hidden="true"><b></b></span>
+          <ol>
+            <li><span class="dot"></span><small>01</small><h3>Find the idea</h3><p>Write down every idea and score it on pain, market, your edge and how much you care. Work the best one out on a lean canvas.</p></li>
+            <li><span class="dot"></span><small>02</small><h3>Talk to customers</h3><p>Turn your guesses into hypotheses, interview people and run small experiments. Decide what success looks like before you start.</p></li>
+            <li><span class="dot"></span><small>03</small><h3>Build and keep score</h3><p>Plan milestones, move tasks along, follow your metrics and keep an eye on the money.</p></li>
+            <li><span class="dot"></span><small>04</small><h3>Raise</h3><p>Track investors, write the pitch, and share a read-only link to your numbers when they ask.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="tour" class="section tour">
         <p class="eyebrow reveal">Have a look around</p>
         <h2 class="reveal">One workspace, every part of the job.</h2>
-        <div class="tabs reveal" role="tablist">
-          <button role="tab" aria-selected="true" data-shot="home" data-cap="Home shows what needs you this week: runway, open tasks, upcoming meetings and the numbers you care about.">Home</button>
-          <button role="tab" aria-selected="false" data-shot="roadmap" data-cap="Milestones on top, tasks underneath. Drag cards between columns as work moves.">Roadmap</button>
-          <button role="tab" aria-selected="false" data-shot="discovery" data-cap="Every customer you've spoken to, what they said, and which of your guesses it supports.">Discovery</button>
-          <button role="tab" aria-selected="false" data-shot="finance" data-cap="Money in, money out, and a runway number that updates the moment you add a payment.">Finance</button>
-          <button role="tab" aria-selected="false" data-shot="investors" data-cap="Your fundraise as a pipeline, from first contact to committed.">Investors</button>
-          <button role="tab" aria-selected="false" data-shot="canvas" data-cap="A lean canvas you can revise as you learn, with older versions kept.">Canvas</button>
+        <div class="tabs reveal" role="tablist" aria-label="Screens">
+          <button role="tab" aria-selected="true" data-shot="home" data-cap="Home shows what needs you this week: runway, open tasks, upcoming meetings and the numbers you care about.">Home<i></i></button>
+          <button role="tab" aria-selected="false" data-shot="roadmap" data-cap="Milestones on top, tasks underneath. Drag cards between columns as work moves.">Roadmap<i></i></button>
+          <button role="tab" aria-selected="false" data-shot="discovery" data-cap="Every customer you've spoken to, what they said, and which of your guesses it supports.">Discovery<i></i></button>
+          <button role="tab" aria-selected="false" data-shot="finance" data-cap="Money in, money out, and a runway number that updates the moment you add a payment.">Finance<i></i></button>
+          <button role="tab" aria-selected="false" data-shot="investors" data-cap="Your fundraise as a pipeline, from first contact to committed.">Investors<i></i></button>
+          <button role="tab" aria-selected="false" data-shot="canvas" data-cap="A lean canvas you can revise as you learn, with older versions kept.">Canvas<i></i></button>
         </div>
         <figure class="shot reveal">
-          <img id="tour" src="/img/home.jpg" alt="Surge screen" width="2000" height="1250" loading="lazy" />
+          <img id="tour-img" src="/img/home.jpg" alt="Surge Home screen" width="2000" height="1250" loading="lazy" />
         </figure>
-        <p class="caption" id="cap">Home shows what needs you this week: runway, open tasks, upcoming meetings and the numbers you care about.</p>
+        <p class="caption" id="cap" aria-live="polite">Home shows what needs you this week: runway, open tasks, upcoming meetings and the numbers you care about.</p>
       </section>
 
       <section id="desk" class="section split">
         <div>
           <p class="eyebrow reveal">Desk</p>
           <h2 class="reveal">Lay it out like your real desk.</h2>
-          <p class="reveal">Put the roadmap next to your numbers and a note for today. Drag a window to the edge and it snaps to half the screen. Keep one space for building and another for fundraising, and jump between them with Alt and a number.</p>
-          <p class="reveal">Your layout is saved to your account, so it looks the same in the app and in the browser.</p>
+          <p class="reveal">Put the roadmap next to your numbers and a note for today. Drag a window to the edge and it snaps to half the screen. Keep one space for building and another for fundraising.</p>
+          <ul class="keys reveal">
+            <li><kbd>⌥ Space</kbd><span>Quick capture from anywhere on your computer</span></li>
+            <li><kbd>⌘ K</kbd><span>Search every idea, task, contact and doc</span></li>
+            <li><kbd>Alt 1–8</kbd><span>Jump between spaces</span></li>
+          </ul>
         </div>
-        <ul class="facts">
-          <li class="card reveal"><kbd>⌥ Space</kbd><h3>Quick capture</h3><p>Jot down a task, idea or note from anywhere on your computer without opening Surge first.</p></li>
-          <li class="card reveal"><kbd>⌘ K</kbd><h3>Find anything</h3><p>Search every idea, task, contact and doc from one box.</p></li>
-          <li class="card reveal"><kbd>10 min</kbd><h3>Reminders</h3><p>A notification before each meeting or deadline on your calendar.</p></li>
-        </ul>
+        <div class="desk-mock reveal live" aria-hidden="true">
+          <div class="w w1"><i></i><span>Roadmap</span></div>
+          <div class="w w2"><i></i><span>Metrics</span></div>
+          <div class="w w3"><i></i><span>Note</span></div>
+          <div class="dock"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+        </div>
       </section>
 
       <section id="private" class="section">
         <p class="eyebrow reveal">Privacy</p>
         <h2 class="reveal">Your plans are nobody else's business.</h2>
         <div class="grid4">
-          <div class="card reveal"><h3>Encrypted on your computer</h3><p>The app keeps everything in a single file locked with AES-256. The key lives in your system keychain, so a copied file is useless anywhere else.</p></div>
-          <div class="card reveal"><h3>No internet needed</h3><p>Surge runs completely on your machine. Bad Wi-Fi at a pitch event doesn't change a thing.</p></div>
-          <div class="card reveal"><h3>Nothing watching you</h3><p>No ads, no trackers, no analytics. The only cookie is the one that keeps you signed in.</p></div>
-          <div class="card reveal"><h3>Code in the open</h3><p>Every line is on GitHub, so you don't have to take our word for any of this.</p></div>
+          <div class="card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+            <h3>Encrypted on your computer</h3><p>The app keeps everything in a single file locked with AES-256. The key lives in your system keychain, so a copied file is useless anywhere else.</p>
+          </div>
+          <div class="card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0" /><circle cx="12" cy="19" r="1" /></svg>
+            <h3>No internet needed</h3><p>Surge runs completely on your machine. Bad Wi-Fi at a pitch event doesn't change a thing.</p>
+          </div>
+          <div class="card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></svg>
+            <h3>Nothing watching you</h3><p>No ads, no trackers, no analytics. The only cookie is the one that keeps you signed in.</p>
+          </div>
+          <div class="card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>
+            <h3>Code in the open</h3><p>Every line is on GitHub, so you don't have to take our word for any of this.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section faq">
+        <div>
+          <p class="eyebrow reveal">FAQ</p>
+          <h2 class="reveal">Questions people ask.</h2>
+          <p class="reveal">Something missing? <a href="https://github.com/Hikal74/surge/issues" rel="noopener">Ask on GitHub</a>.</p>
+        </div>
+        <div class="qa">
+          <details class="reveal"><summary>Is Surge free?</summary><p>Yes. There's no paid plan and no trial that runs out.</p></details>
+          <details class="reveal"><summary>Do I need the internet?</summary><p>No. The desktop app runs entirely on your computer. You only need a connection to download it, or if you choose to connect it to a shared Surge server.</p></details>
+          <details class="reveal"><summary>Where is my data stored?</summary><p>In one encrypted file in your user folder, and nothing is sent anywhere. You can export a full backup or CSV tables from Settings whenever you like.</p></details>
+          <details class="reveal"><summary>Can my co-founders use it too?</summary><p>Yes, if you share a Surge server. Run it on a server (the README explains how), then point everyone's app at it under File → Where data lives. Invite people as owners, editors or viewers.</p></details>
+          <details class="reveal"><summary>Why does my computer warn me the first time?</summary><p>We haven't paid for Apple's or Microsoft's signing certificate yet, so they can't vouch for us. The app is the same either way, and you can check the download against our checksums.</p></details>
+          <details class="reveal"><summary>Does it run on Linux?</summary><p>There's no Linux installer yet, but you can run Surge from the source code on any computer with Node.js.</p></details>
         </div>
       </section>
 
@@ -114,17 +240,20 @@
         <p class="reveal">We wanted a tool that treats a startup as one thing instead of a pile of tabs, and we couldn't find one we liked. So we started building Surge. It's free, and we're still adding to it. If something breaks or you'd like a feature, <a href="https://github.com/Hikal74/surge/issues" rel="noopener">tell us on GitHub</a>.</p>
       </section>
 
-      <section id="download" class="section">
-        <p class="eyebrow reveal">Download</p>
+      <section id="download" class="section download">
+        <p class="eyebrow reveal">Download · version 1.0.0</p>
         <h2 class="reveal">Get Surge.</h2>
         <div class="downloads">
           <a class="card dl reveal" data-os="mac-arm" href="https://github.com/Hikal74/surge/releases/latest/download/Surge-mac-arm64.dmg">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3c0 1.7-1.3 3.2-3 3.3C12.9 4.6 14.3 3.1 16 3zM19.5 17c-.8 1.8-1.9 3.6-3.4 3.6-1.4 0-1.8-.9-3.4-.9s-2.1.9-3.4.9C7.7 20.6 4.5 16.4 4.5 12.4c0-3.4 2.2-5.2 4.3-5.2 1.4 0 2.5.9 3.3.9.8 0 2.1-1 3.7-1 .6 0 2.6.1 3.9 2-3.4 1.9-2.8 6.6-.2 7.9z" /></svg>
             <h3>Mac with Apple chip</h3><p>M1 and newer · .dmg · about 120 MB</p><span class="btn small">Download</span>
           </a>
           <a class="card dl reveal" data-os="mac-intel" href="https://github.com/Hikal74/surge/releases/latest/download/Surge-mac-x64.dmg">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3c0 1.7-1.3 3.2-3 3.3C12.9 4.6 14.3 3.1 16 3zM19.5 17c-.8 1.8-1.9 3.6-3.4 3.6-1.4 0-1.8-.9-3.4-.9s-2.1.9-3.4.9C7.7 20.6 4.5 16.4 4.5 12.4c0-3.4 2.2-5.2 4.3-5.2 1.4 0 2.5.9 3.3.9.8 0 2.1-1 3.7-1 .6 0 2.6.1 3.9 2-3.4 1.9-2.8 6.6-.2 7.9z" /></svg>
             <h3>Mac with Intel chip</h3><p>macOS 12 or newer · .dmg · about 125 MB</p><span class="btn small">Download</span>
           </a>
           <a class="card dl reveal" data-os="win" href="https://github.com/Hikal74/surge/releases/latest/download/Surge-windows-setup.exe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7l-7.5-1zM11.5 12.5H21V21l-9.5-1.3z" /></svg>
             <h3>Windows</h3><p>Windows 10 and 11, 64-bit · .exe · about 110 MB</p><span class="btn small">Download</span>
           </a>
         </div>
@@ -144,8 +273,9 @@
     </main>
 
     <footer class="foot">
-      <span>© 2026 Surge</span>
+      <span><img src="/icon.svg" alt="" width="20" height="20" />© 2026 Surge</span>
       <a href="/privacy">Privacy</a>
+      <a href="https://github.com/Hikal74/surge/releases" rel="noopener">Releases</a>
       <a href="https://github.com/Hikal74/surge" rel="noopener">GitHub</a>
     </footer>
   </body>

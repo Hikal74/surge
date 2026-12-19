@@ -59,7 +59,7 @@ const APPS: Record<App, { label: string; icon: typeof House; w: number; h: numbe
   timer: { label: 'Focus', icon: Timer, w: 280, h: 300 },
 };
 const DOCK: App[] = ['home', 'ideas', 'canvas', 'discovery', 'experiments', 'roadmap', 'calendar', 'metrics', 'finance', 'investors', 'pitch', 'playbooks', 'docs', 'activity'];
-const TINT: Record<Color, string> = { volt: '#d4ee3a', blue: '#6aa8ff', violet: '#b190ff', amber: '#ffb84d', rose: '#ff7aa2' };
+const TINT: Record<Color, string> = { volt: '#c48cb3', blue: '#6aa8ff', violet: '#b190ff', amber: '#ffb84d', rose: '#ff7aa2' };
 const PATH = /^[a-z]+(\/\d{1,9})?(\?[\w=&-]{0,80})?$/;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
