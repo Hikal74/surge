@@ -18,6 +18,8 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 - Open several of these side by side on the Desk, snap them into halves and keep separate spaces for different work
 - Invite co-founders as owners, editors or viewers, share a read-only link, and subscribe to the calendar from your phone
 
+- Connect your own scripts, spreadsheets and devices with API keys, so a door counter or a sales script can feed your metrics directly
+
 Every part of the app lets you create, view, edit, delete and list what's in it. You can export a whole workspace as a backup file or individual tables as CSV, and import the backup into any other copy of Surge.
 
 ## Download
@@ -51,6 +53,23 @@ Some other commands that might be useful:
 
 The server reads a few environment variables. `PORT` defaults to 4000 and `DB_PATH` to `server/data/surge.db`. `NODE_ENV=production` turns on secure cookies for HTTPS. If you set `DATA_KEY` to 64 hex characters, the database is stored encrypted on disk. You can make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, and you should keep it somewhere safe, because without it the data can't be read.
 
+## Connecting other tools
+
+Owners can make keys in Settings → Connections. A key belongs to one workspace and has one of three levels: it can only send numbers, read everything, or read and write like an editor. No key can touch the team, sharing settings or other keys. We only store a hash of each key, so copy it when it's shown.
+
+Sending a reading to a metric looks like this:
+
+```sh
+curl -X POST https://your-surge/api/push \
+  -H "Authorization: Bearer srg_..." \
+  -H "Content-Type: application/json" \
+  -d '{"metric": "Visitors", "value": 1, "mode": "add"}'
+```
+
+`"mode": "add"` adds to today's number and `"set"` replaces it. You can also send several at once with `{"values": {"Visitors": 12, "Sales": 3}}`, and pick a date with `"on": "2027-01-15"`. To read data, send the same header to the normal API, for example `GET /api/workspaces/1/metrics`.
+
+In the desktop app, devices on your Wi-Fi can't reach Surge until you turn it on under File → Data and devices. That opens port 47220 for sending numbers only, and only keys made for sending numbers work there.
+
 ## How it's put together
 
 The code is split into four folders:
@@ -66,7 +85,7 @@ We took this part seriously, because a lot of small apps have been broken into l
 
 - Passwords are hashed with scrypt.
 - Sessions live in an HttpOnly, SameSite=Strict cookie, and we only store a hash of them.
-- Logins and sign-ups are rate limited.
+- Logins and sign-ups are rate limited, and so are wrong API keys.
 - Every request is checked against the workspace it belongs to, and a strict Content Security Policy is in place.
 - The desktop app encrypts its database with AES-256-GCM, using a key kept in the system keychain.
 - The desktop app checks its own files on every start and refuses to run if they've been changed.

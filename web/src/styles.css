@@ -567,7 +567,8 @@ kbd,
   gap: 8px;
   cursor: pointer;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--accent);
   width: 15px;
   height: 15px;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
-    <title>Server</title>
+    <title>Data and devices</title>
     <style>
       input[type=radio] { accent-color: #0d1e4c; }
       body { margin: 0; padding: 22px; font: 14px/1.5 system-ui, sans-serif; background: #f6f0f4; color: #0b1b32; }
@@ -14,6 +14,7 @@
       label span { color: #43566f; font-size: 12.5px; }
       input[type=url] { width: 100%; box-sizing: border-box; margin-top: 8px; height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: #fdfafc; color: #0b1b32; box-shadow: inset 0 0 0 1px rgba(13,30,76,.2); font: inherit; }
       button { margin-top: 12px; height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: #0d1e4c; color: #f6f0f4; font-weight: 650; cursor: pointer; }
+      h1.gap { margin-top: 18px; }
       #err { color: #b3261e; font-size: 12.5px; min-height: 18px; margin-top: 8px; }
     </style>
   </head>
@@ -22,6 +23,9 @@
     <p>Surge can keep everything on this computer, or connect to a Surge server your team shares.</p>
     <label><input type="radio" name="mode" value="local" /><div><b>This computer</b><span>Works offline. Data stays in your user folder.</span></div></label>
     <label><input type="radio" name="mode" value="remote" /><div><b>A Surge server</b><span>Same data as the website. Use the https address.</span><input id="url" type="url" placeholder="https://surge.example.com" /></div></label>
+    <h1 class="gap">Devices</h1>
+    <p>Sensors, counters and other gadgets on your Wi-Fi can send numbers to your metrics. Only keys made for sending numbers work, and they can't read anything.</p>
+    <label class="tick"><input type="checkbox" id="devices" /><div><b>Let devices on my network send numbers</b><span>Opens port 47220 on this computer while Surge runs. Off by default.</span></div></label>
     <button id="save">Save and restart</button>
     <div id="err"></div>
     <script src="settings.js"></script>

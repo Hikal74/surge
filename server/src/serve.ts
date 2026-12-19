@@ -1,13 +1,28 @@
 import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import os from 'node:os';
 import { openDb, type Vault } from './db';
-import { createApp } from './app';
+import { createApp, deviceApp } from './app';
 
-export type ServeOptions = { port: number; fallbackPort?: boolean; host?: string; dbPath: string; staticDir: string; secure?: boolean; log?: boolean; migrations?: string; lockHost?: boolean; vault?: Vault };
+export type ServeOptions = { port: number; fallbackPort?: boolean; host?: string; dbPath: string; staticDir: string; secure?: boolean; log?: boolean; migrations?: string; lockHost?: boolean; vault?: Vault; devicePort?: number };
+
+const lanIp = () => Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address ?? null;
 
 export function start(o: ServeOptions) {
   const db = openDb(o.dbPath, o.migrations, o.vault);
   let allowed: string[] = [];
-  const app = createApp(db, { secureCookies: o.secure, staticDir: o.staticDir, log: o.log, hosts: o.lockHost ? () => allowed : undefined });
+  let devices: Server | null = null;
+  let devicesOn = false;
+  const deviceUrl = () => {
+    const ip = devicesOn && lanIp();
+    return ip ? `http://${ip}:${o.devicePort}/api/push` : null;
+  };
+  const app = createApp(db, { secureCookies: o.secure, staticDir: o.staticDir, log: o.log, hosts: o.lockHost ? () => allowed : undefined, devices: o.devicePort ? deviceUrl : undefined });
+  if (o.devicePort) {
+    devices = deviceApp(db).listen(o.devicePort, '0.0.0.0');
+    devices.once('listening', () => (devicesOn = true));
+    devices.on('error', () => (devicesOn = false));
+  }
   const host = o.host ?? '0.0.0.0';
   return new Promise<{ url: string; flush: () => void; stop: () => void }>((resolve, reject) => {
     const listen = (port: number) => {
@@ -29,6 +44,8 @@ export function start(o: ServeOptions) {
             stopped = true;
             server.close();
             server.closeAllConnections();
+            devices?.close();
+            devices?.closeAllConnections();
             db.close();
           },
         });

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarBlank, Copy, DownloadSimple, Globe, LinkSimple, Trash } from '@phosphor-icons/react';
+import { CalendarBlank, Copy, Cpu, DownloadSimple, Globe, Key, LinkSimple, Trash } from '@phosphor-icons/react';
 import { api, wipeOffline } from '../lib/api';
 import { useInvalidate } from '../lib/data';
 import { useMe, useWs, type User, type Workspace } from '../lib/session';
@@ -290,6 +290,142 @@ function Links() {
   );
 }
 
+type ApiKey = { id: number; name: string; scope: 'push' | 'read' | 'write'; hint: string; expires_at: string | null; last_used_at: string | null; created_at: string; made_by?: string };
+
+const SCOPE: Record<ApiKey['scope'], [string, string]> = {
+  push: ['Send numbers', 'Only adds readings to metrics. Use this one for devices and scripts.'],
+  read: ['Read only', 'Can look at everything in this workspace, change nothing.'],
+  write: ['Read and write', 'Can do what an editor can. Never team, sharing or keys.'],
+};
+
+function Keys() {
+  const { ws, base } = useWs();
+  const toast = useToast();
+  const invalidate = useInvalidate();
+  const q = useQuery({ queryKey: [ws.id, 'keys'], queryFn: () => api.get<{ keys: ApiKey[]; devices: string | null }>(`${base}/keys`) });
+  const [form, setForm] = useState({ name: '', scope: 'push', days: '90' });
+  const [made, setMade] = useState<string | null>(null);
+  const add = useMutation({
+    mutationFn: () => api.post<ApiKey & { key: string }>(`${base}/keys`, { name: form.name, scope: form.scope, days: form.days ? Number(form.days) : null }),
+    onSuccess: (r) => (setMade(r.key), setForm({ ...form, name: '' }), invalidate('keys')),
+  });
+  const revoke = useMutation({ mutationFn: (id: number) => api.del(`${base}/keys/${id}`), onSuccess: () => (invalidate('keys'), toast('Key revoked')) });
+  const metric = 'Visitors';
+  const pushUrl = `${location.origin}/api/push`;
+  const sample = `curl -X POST ${q.data?.devices ?? pushUrl} \\
+  -H "Authorization: Bearer ${made ?? 'srg_…'}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"metric": "${metric}", "value": 1, "mode": "add"}'`;
+  const errs = fieldErrors(add.error);
+  return (
+    <>
+      <Section
+        title="Keys"
+        sub={
+          <>
+            Let your own scripts, spreadsheets and devices talk to this workspace. Each key works only here, can be limited, and stops the moment you revoke it. Surge keeps only a fingerprint of it.
+          </>
+        }
+      >
+        <div className="col gap-16">
+          <form className="col gap-12" onSubmit={(e) => (e.preventDefault(), add.mutate())} noValidate>
+            <div className="form-2">
+              <Field label="Name" htmlFor="key-name" error={errs.name} hint="Where it's used, e.g. “Door counter”">
+                <input id="key-name" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="off" />
+              </Field>
+              <Field label="Expires" htmlFor="key-days">
+                <select id="key-days" className="select" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })}>
+                  <option value="30">In 30 days</option>
+                  <option value="90">In 90 days</option>
+                  <option value="365">In a year</option>
+                  <option value="">Never</option>
+                </select>
+              </Field>
+            </div>
+            <div className="col gap-4" role="radiogroup" aria-label="What the key can do">
+              {(Object.keys(SCOPE) as ApiKey['scope'][]).map((k) => (
+                <label key={k} className="check" style={{ alignItems: 'flex-start' }}>
+                  <input type="radio" name="scope" checked={form.scope === k} onChange={() => setForm({ ...form, scope: k })} />
+                  <span>
+                    <b style={{ fontWeight: 600 }}>{SCOPE[k][0]}</b> <span className="small muted">· {SCOPE[k][1]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <ErrorLine error={Object.keys(errs).length ? null : add.error} />
+            <div>
+              <button className="btn btn-primary" disabled={!form.name.trim() || add.isPending}>
+                <Key size={14} /> Create key
+              </button>
+            </div>
+          </form>
+          <AnimatePresence>
+            {made && (
+              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="card-flat col gap-4" style={{ padding: 12, borderRadius: 10, background: 'var(--active)' }}>
+                <span className="tiny muted">Copy it now. You won't see it again.</span>
+                <div className="row">
+                  <input className="input mono small grow" readOnly value={made} onFocus={(e) => e.target.select()} aria-label="New key" />
+                  <button className="btn btn-icon" onClick={() => copy(made, toast)} aria-label="Copy">
+                    <Copy size={14} />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {q.data?.keys.map((k) => (
+            <div key={k.id} className="row small" style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+              <Key size={15} className="faint" />
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 550 }}>
+                  {k.name} <span className="mono faint tiny">…{k.hint}</span>
+                </div>
+                <div className="tiny faint truncate">
+                  {k.made_by} · {k.last_used_at ? `used ${ago(k.last_used_at)} ago` : 'never used'} · {k.expires_at ? `expires ${date(k.expires_at)}` : 'no expiry'}
+                </div>
+              </div>
+              <Badge tone={k.scope === 'write' ? 'volt' : 'grey'}>{SCOPE[k.scope][0]}</Badge>
+              <ConfirmButton label="Revoke" onConfirm={() => revoke.mutate(k.id)} />
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section
+        title="Devices and scripts"
+        sub={
+          <>
+            Anything that can send a web request can feed your metrics: a sensor, a door counter, a till, a spreadsheet script. Create the metric first, then send it numbers. <code>"mode": "add"</code> adds to today's number, <code>"set"</code> replaces it.
+          </>
+        }
+      >
+        <div className="col gap-12">
+          <div className="row" style={{ alignItems: 'flex-start' }}>
+            <Cpu size={16} className="faint" style={{ marginTop: 2 }} />
+            <div className="small grow">
+              {q.data?.devices ? (
+                <>
+                  Devices on your network can send to <code>{q.data.devices}</code> with a <b>Send numbers</b> key.
+                </>
+              ) : desktop ? (
+                <>Devices on your Wi-Fi can't reach this computer yet. Turn it on in File → Data and devices.</>
+              ) : (
+                <>
+                  Send to <code>{pushUrl}</code>.
+                </>
+              )}
+            </div>
+          </div>
+          <pre className="mono tiny" style={{ margin: 0, padding: 12, borderRadius: 10, background: 'var(--bg-2)', overflowX: 'auto', whiteSpace: 'pre' }}>
+            {sample}
+          </pre>
+          <p className="tiny faint">
+            Read data with a <b>Read only</b> key: <code>GET {location.origin}/api{base}/metrics</code>, <code>/tasks</code>, <code>/transactions</code> and the other sections, or the whole workspace at <code>/export.json</code>.
+          </p>
+        </div>
+      </Section>
+    </>
+  );
+}
+
 function Data() {
   const { ws, base, isOwner } = useWs();
   const nav = useNavigate();
@@ -371,7 +507,7 @@ export function Settings() {
   const tabs: [string, string][] = [
     ['general', 'General'],
     ['team', 'Team'],
-    ...(isOwner ? ([['sharing', 'Sharing']] as [string, string][]) : []),
+    ...(isOwner ? ([['sharing', 'Sharing'], ['connect', 'Connections']] as [string, string][]) : []),
     ['data', 'Data'],
   ];
   return (
@@ -388,6 +524,7 @@ export function Settings() {
         )}
         {tab === 'team' && <Team />}
         {tab === 'sharing' && <Links />}
+        {tab === 'connect' && <Keys />}
         {tab === 'data' && <Data />}
       </div>
       <style>{`@media (max-width: 820px){.settings section.card{grid-template-columns:1fr !important;gap:12px !important}}`}</style>

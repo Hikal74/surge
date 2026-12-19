@@ -2,13 +2,16 @@ import type { NextFunction, Request, Response } from 'express';
 import type { DB } from './db';
 import { getId, HttpError } from './http';
 
+const RANK = { viewer: 0, editor: 1, owner: 2 } as const;
+
 export function workspaceAccess(db: DB) {
   const find = db.prepare('SELECT role FROM members WHERE workspace_id = ? AND user_id = ?');
   return (req: Request, _res: Response, next: NextFunction) => {
     const id = getId(req, 'wid');
     const m = find.get(id, req.user!.id) as { role: 'owner' | 'editor' | 'viewer' } | undefined;
     if (!m) return next(new HttpError(404, 'Workspace not found'));
-    req.ws = { id, role: m.role };
+    const cap = req.key ? (req.key.scope === 'write' ? 'editor' : 'viewer') : 'owner';
+    req.ws = { id, role: RANK[m.role] > RANK[cap] ? cap : m.role };
     next();
   };
 }

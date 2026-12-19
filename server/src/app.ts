@@ -9,9 +9,11 @@ import { workspacesRouter } from './routes/workspaces';
 import { exchangeRouter } from './routes/exchange';
 import { publicRouter } from './routes/public';
 import { deskRouter } from './routes/desk';
+import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
+import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[] };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null };
 
 const CSP = [
   "default-src 'self'",
@@ -73,6 +75,8 @@ export function createApp(db: DB, opts: Options = {}) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(db, !!opts.secureCookies));
   app.use('/api/public', publicRouter(db));
+  app.use('/api/push', pushRouter(db));
+  app.use('/api/workspaces', bearer(db), keyGuard);
 
   app.use('/api', requireAuth);
   const { router, scoped } = workspacesRouter(db);
@@ -82,6 +86,7 @@ export function createApp(db: DB, opts: Options = {}) {
   for (const [name, make] of Object.entries(modules)) scoped.use(`/${name}`, make(db));
   scoped.use(exchangeRouter(db));
   scoped.use(deskRouter(db));
+  scoped.use('/keys', ownerOnly, keysRouter(db, opts.devices));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
 
@@ -95,6 +100,22 @@ export function createApp(db: DB, opts: Options = {}) {
     app.get(/^(?!\/api).*/, (_req, res) => res.setHeader('Cache-Control', 'no-cache').sendFile(path.join(opts.staticDir!, 'index.html')));
   }
 
+  app.use(errorHandler);
+  return app;
+}
+
+export function deviceApp(db: DB) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST' || req.path !== '/api/push') return next(new HttpError(404, 'Not found'));
+    if (!req.is('application/json')) return next(new HttpError(415, 'Send JSON'));
+    next();
+  });
+  app.use(express.json({ limit: '8kb' }));
+  app.use('/api/push', pushRouter(db, { pushOnly: true }));
   app.use(errorHandler);
   return app;
 }

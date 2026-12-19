@@ -89,6 +89,7 @@ async function boot() {
     migrations: path.join(build, 'migrations'),
     secure: false,
     lockHost: true,
+    devicePort: readSettings().devices === true ? 47220 : undefined,
   });
   origin = local.url;
 }
@@ -188,7 +189,7 @@ function toggleQuick() {
 
 function openPrefs() {
   if (prefs) return prefs.focus();
-  prefs = harden(new BrowserWindow({ width: 460, height: 420, resizable: false, title: 'Server', backgroundColor: '#f6f0f4', webPreferences: webPreferences() }));
+  prefs = harden(new BrowserWindow({ width: 460, height: 520, resizable: false, title: 'Data and devices', backgroundColor: '#f6f0f4', webPreferences: webPreferences() }));
   prefs.on('closed', () => (prefs = null));
   prefs.loadFile(path.join(here, 'settings.html'));
 }
@@ -213,7 +214,7 @@ function menu() {
         { label: 'New window', accelerator: 'CmdOrCtrl+N', click: () => popout('/w') },
         { label: 'Quick capture', accelerator: 'Alt+Space', registerAccelerator: false, click: toggleQuick },
         { type: 'separator' },
-        { label: 'Where data lives…', click: openPrefs },
+        { label: 'Data and devices…', click: openPrefs },
         { type: 'separator' },
         mac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -237,7 +238,7 @@ function makeTray() {
       { label: 'Open Surge', click: () => show() },
       { label: 'Quick capture', accelerator: 'Alt+Space', click: toggleQuick },
       { type: 'separator' },
-      { label: 'Where data lives…', click: openPrefs },
+      { label: 'Data and devices…', click: openPrefs },
       { type: 'separator' },
       { label: 'Quit Surge', role: 'quit' },
     ]),
@@ -250,14 +251,14 @@ ipcMain.on('surge:popout', (e, route) => {
   if (r && r.startsWith('/w/')) popout(r);
 });
 ipcMain.on('surge:capture', (e) => ours(e.senderFrame?.url ?? '') && toggleQuick());
-ipcMain.handle('surge:server-get', (e) => (e.sender === prefs?.webContents ? (readSettings().server ?? null) : null));
-ipcMain.handle('surge:server', (e, raw) => {
+ipcMain.handle('surge:server-get', (e) => (e.sender === prefs?.webContents ? { server: readSettings().server ?? null, devices: readSettings().devices === true } : null));
+ipcMain.handle('surge:server', (e, raw, devices) => {
   if (e.sender !== prefs?.webContents) return 'Not allowed';
-  if (raw === null) writeSettings({ ...readSettings(), server: null });
+  if (raw === null) writeSettings({ ...readSettings(), server: null, devices: devices === true });
   else {
     const o = serverOrigin(raw);
     if (!o) return 'Use an https:// address';
-    writeSettings({ ...readSettings(), server: o });
+    writeSettings({ ...readSettings(), server: o, devices: false });
   }
   app.relaunch();
   app.quit();
