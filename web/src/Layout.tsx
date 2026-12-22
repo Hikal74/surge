@@ -7,6 +7,7 @@ import {
   AppWindow,
   CalendarBlank,
   CaretUpDown,
+  Cube,
   ChartLineUp,
   ChatsCircle,
   FileText,
@@ -33,6 +34,7 @@ import { useMe, WsProvider, type Workspace } from './lib/session';
 import { Avatar, Dialog, Skeleton, spring } from './ui';
 import { embedded, tellParent } from './lib/sync';
 import { useReminders } from './lib/reminders';
+import { AppIcon, useApps } from './lib/apps';
 
 type Nav = { to: string; label: string; icon: typeof House; key?: string };
 
@@ -42,6 +44,7 @@ const NAV: [string | null, Nav[]][] = [
     [
       { to: '', label: 'Home', icon: House, key: 'h' },
       { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
+      { to: 'apps', label: 'Apps', icon: Cube, key: 'x' },
     ],
   ],
   [
@@ -92,6 +95,7 @@ const CREATE: [string, string][] = [
   ['Add transaction', 'finance?new=1'],
   ['Add investor', 'investors?new=1'],
   ['New doc', 'docs?new=1'],
+  ['New app', 'apps'],
 ];
 
 const TYPE_PATH: Record<string, (id: number) => string> = {
@@ -305,6 +309,7 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
                 )}
               </NavLink>
             ))}
+            {gi === 0 && <MyApps ws={ws.id} />}
           </div>
         ))}
         <div className="row" style={{ padding: '10px 6px 2px', borderTop: '1px solid var(--line)', marginTop: 10 }}>
@@ -325,6 +330,26 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
         {children}
       </main>
       <Palette open={palette} onClose={() => setPalette(false)} ws={ws} />
+    </div>
+  );
+}
+
+function MyApps({ ws }: { ws: number }) {
+  const apps = useApps().data ?? [];
+  if (!apps.length) return null;
+  return (
+    <div style={{ paddingLeft: 10 }}>
+      {apps.map((a) => (
+        <NavLink key={a.id} to={`/w/${ws}/apps/${a.id}`} className={({ isActive }) => `nav-item nav-app${isActive ? ' active' : ''}`}>
+          {({ isActive }) => (
+            <>
+              {isActive && <motion.div layoutId="nav-pill" className="nav-pill" transition={spring} />}
+              <AppIcon icon={a.icon} color={a.color} box={18} size={11} />
+              <span className="truncate">{a.name}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
     </div>
   );
 }

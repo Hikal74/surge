@@ -27,6 +27,8 @@ import { Activity } from './pages/Activity';
 import { Settings } from './pages/Settings';
 import { Shared } from './pages/Shared';
 import { Desk } from './pages/Desk';
+import { Apps } from './pages/Apps';
+import { AppView } from './pages/AppView';
 import { Quick } from './pages/Quick';
 import { Privacy } from './pages/Privacy';
 
@@ -62,6 +64,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Home /> },
           { path: 'desk', element: <Desk /> },
+          { path: 'apps', element: <Apps /> },
+          { path: 'apps/:aid', element: <AppView /> },
           { path: 'ideas', element: <Ideas /> },
           { path: 'canvas', element: <Canvas /> },
           { path: 'canvas/:id', element: <Canvas /> },
