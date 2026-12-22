@@ -117,19 +117,21 @@ export function appsRouter(db: DB) {
     if (appCount(req.ws!.id) >= LIMITS.apps) throw new HttpError(400, `At most ${LIMITS.apps} apps per workspace`);
     const tpl = b.template ? TEMPLATES.find((t) => t.key === b.template) : undefined;
     if (b.template && !tpl) throw notFound('Template not found');
+    let name = b.name;
+    for (let n = 2; tpl && db.prepare('SELECT 1 FROM apps WHERE workspace_id = ? AND name = ?').get(req.ws!.id, name); n++) name = `${b.name.slice(0, 55)} ${n}`;
     const id = db.transaction(() => {
       const top = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM apps WHERE workspace_id = ?').get(req.ws!.id) as any).p;
       const appId = Number(
         db
           .prepare('INSERT INTO apps (workspace_id, name, icon, color, description, source, template, position, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .run(req.ws!.id, b.name, tpl?.icon ?? b.icon, tpl?.color ?? b.color, b.description ?? tpl?.description ?? null, tpl ? 'template' : 'custom', tpl?.key ?? null, top + 1, req.user!.id)
+          .run(req.ws!.id, name, tpl?.icon ?? b.icon, tpl?.color ?? b.color, b.description ?? tpl?.description ?? null, tpl ? 'template' : 'custom', tpl?.key ?? null, top + 1, req.user!.id)
           .lastInsertRowid,
       );
       const types = tpl ? tpl.types.map((t) => typeBody.parse({ name: t.name, fields: t.fields, title_field: t.title, views: t.views })) : [typeBody.parse({ name: b.name })];
       types.forEach((t, i) => createType(req, appId, t, i));
       return appId;
     })();
-    log(db, req, 'app', id, 'create', `Added the app “${b.name}”`);
+    log(db, req, 'app', id, 'create', `Added the app “${name}”`);
     res.status(201).json(full(req.ws!.id, id));
   });
 

@@ -131,4 +131,40 @@ describe('custom apps', () => {
     expect(names[first.data.links[0]].title).toBe('Bags');
     expect(names[second.data.links[0]].title).toBe('First');
   });
+
+  it('a crafted backup cannot reach into another workspace', async () => {
+    const victim = (await t.ben.post('/api/workspaces').send({ name: 'Victim' })).body.id;
+    const vApp = (await t.ben.post(`/api/workspaces/${victim}/apps`).send({ name: 'Private' })).body;
+    const dump = (await t.ana.get(t.w('/export.json'))).body;
+    dump.apps = [
+      { id: 1, name: 'Same', icon: 'squares', color: 'sky', position: 1 },
+      { id: 2, name: 'Same', icon: 'squares', color: 'sky', position: 2 },
+      { id: 1, name: 'Again', icon: 'squares', color: 'sky', position: 3 },
+    ];
+    dump.app_types = [
+      { id: 10, app_id: 1, name: 'T', fields: '[{"key":"name","name":"Name","type":"text"}]', position: 0 },
+      { id: 11, app_id: 1, name: 'T', fields: '[]', position: 1 },
+      { id: 12, app_id: 2, name: 'Broken', fields: '{not json', position: 0 },
+      { id: 13, app_id: vApp.id + 500, name: 'Sneaky', fields: '[]', position: 0 },
+    ];
+    dump.app_records = [
+      { id: 1, type_id: 10, data: '{"name":"ok"}', position: 0 },
+      { id: 2, type_id: 11, data: 'garbage', position: 0 },
+      { id: 3, type_id: vApp.types[0].id + 500, data: '{"name":"x"}', position: 0 },
+    ];
+    const r = await t.ana.post('/api/workspaces/import').send(dump);
+    expect(r.status).toBe(201);
+    const apps = (await t.ana.get(`/api/workspaces/${r.body.id}/apps`)).body;
+    expect(apps.map((a: any) => a.name)).toEqual(['Same', 'Same 2']);
+    expect(apps[0].types.map((x: any) => [x.name, x.count])).toEqual([['T', 1]]);
+    const theirs = (await t.ben.get(`/api/workspaces/${victim}/apps/${vApp.id}`)).body;
+    expect(theirs.types.map((x: any) => x.name)).toEqual(['Private']);
+    expect(t.db.prepare('SELECT COUNT(*) n FROM app_types WHERE workspace_id != (SELECT workspace_id FROM apps WHERE id = app_types.app_id)').get()).toEqual({ n: 0 });
+  });
+
+  it('installing a template twice gives the second copy its own name', async () => {
+    await t.ana.post(t.w('/apps')).send({ name: 'OKRs', template: 'okrs' });
+    const b = await t.ana.post(t.w('/apps')).send({ name: 'OKRs', template: 'okrs' });
+    expect([b.status, b.body.name]).toEqual([201, 'OKRs 2']);
+  });
 });

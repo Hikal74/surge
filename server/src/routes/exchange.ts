@@ -90,6 +90,14 @@ function dump(db: DB, ws: number) {
   return data;
 }
 
+const json = (v: unknown, fallback: unknown) => {
+  try {
+    return JSON.parse(String(v ?? JSON.stringify(fallback)));
+  } catch {
+    return fallback;
+  }
+};
+
 export function importWorkspace(db: DB, userId: number, raw: unknown) {
   const data = z
     .object({
@@ -165,30 +173,31 @@ export function importWorkspace(db: DB, userId: number, raw: unknown) {
           position: z.number().finite(),
         })
         .safeParse(a);
-      if (!v.success) continue;
+      if (!v.success || appIds.has(v.data.id)) continue;
       const d = v.data;
-      appIds.set(
-        d.id,
-        Number(
-          db
-            .prepare('INSERT OR IGNORE INTO apps (workspace_id, name, icon, color, description, source, template, position, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(ws, d.name, d.icon, d.color, d.description ?? null, d.template ? 'template' : 'custom', d.template ?? null, d.position, userId).lastInsertRowid,
-        ),
-      );
+      let name = d.name;
+      for (let n = 2; db.prepare('SELECT 1 FROM apps WHERE workspace_id = ? AND name = ?').get(ws, name); n++) name = `${d.name.slice(0, 55)} ${n}`;
+      const row = db
+        .prepare('INSERT INTO apps (workspace_id, name, icon, color, description, source, template, position, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+        .get(ws, name, d.icon, d.color, d.description ?? null, d.template ? 'template' : 'custom', d.template ?? null, d.position, userId) as { id: number };
+      appIds.set(d.id, row.id);
     }
     const typeIds = new Map<number, number>();
     const typeFields = new Map<number, Field[]>();
     for (const t of rows('app_types')) {
       const app = appIds.get(Number(t.app_id));
-      const fields = fieldList.safeParse(JSON.parse(String(t.fields ?? '[]')));
+      const fields = fieldList.safeParse(json(t.fields, []));
       const name = z.string().trim().min(1).max(60).safeParse(t.name);
       if (!app || !fields.success || !name.success) continue;
       const titleField = fields.data.some((f) => f.key === t.title_field && f.type === 'text') ? String(t.title_field) : null;
-      const id = Number(
+      if (typeIds.has(Number(t.id))) continue;
+      if ((db.prepare('SELECT COUNT(*) n FROM app_types WHERE app_id = ?').get(app) as { n: number }).n >= 10) continue;
+      if (db.prepare('SELECT 1 FROM app_types WHERE app_id = ? AND name = ?').get(app, name.data)) continue;
+      const id = (
         db
-          .prepare('INSERT OR IGNORE INTO app_types (workspace_id, app_id, name, fields, title_field, views, position) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .run(ws, app, name.data, JSON.stringify(fields.data), titleField, '[{"kind":"table"}]', Number(t.position) || 0).lastInsertRowid,
-      );
+          .prepare('INSERT INTO app_types (workspace_id, app_id, name, fields, title_field, views, position) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
+          .get(ws, app, name.data, JSON.stringify(fields.data), titleField, '[{"kind":"table"}]', Number(t.position) || 0) as { id: number }
+      ).id;
       typeIds.set(Number(t.id), id);
       typeFields.set(id, fields.data);
     }
@@ -198,7 +207,8 @@ export function importWorkspace(db: DB, userId: number, raw: unknown) {
       const type = typeIds.get(Number(r.type_id));
       if (!type) continue;
       const fields = typeFields.get(type)!;
-      const raw = JSON.parse(String(r.data ?? '{}'));
+      const raw = json(r.data, {}) as Record<string, unknown>;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
       const plain = fields.filter((f) => f.type !== 'link' && f.type !== 'person').map((f) => ({ ...f, required: false }));
       let data: Record<string, unknown>;
       try {

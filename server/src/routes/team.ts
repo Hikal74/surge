@@ -38,9 +38,18 @@ export function teamRouter(db: DB) {
     for (const c of room(ws).values()) c.send('presence', list);
   };
 
+  const pending = new Set<number>();
+  const soon = (ws: number) => {
+    if (pending.has(ws)) return;
+    pending.add(ws);
+    setTimeout(() => (pending.delete(ws), broadcast(ws)), 200).unref();
+  };
+
   r.get('/stream', (req, res) => {
     const ws = req.ws!.id;
     const user = req.user!;
+    const total = [...rooms.values()].reduce((n, m) => n + m.size, 0);
+    if (total >= 2000) throw new HttpError(503, 'Too many people connected right now');
     const mine = [...rooms.values()].reduce((n, m) => n + [...m.values()].filter((c) => c.user === user.id).length, 0);
     if (mine >= 8) throw new HttpError(429, 'Too many open windows');
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
@@ -78,9 +87,10 @@ export function teamRouter(db: DB) {
     const b = z.object({ conn: z.uuid(), path: z.string().regex(PATH) }).parse(req.body);
     const c = room(req.ws!.id).get(b.conn);
     if (!c || c.user !== req.user!.id) throw notFound();
+    if (c.path === b.path && Date.now() - c.at < 30_000) return res.status(204).end();
     c.path = b.path;
     c.at = Date.now();
-    broadcast(req.ws!.id);
+    soon(req.ws!.id);
     res.status(204).end();
   });
 

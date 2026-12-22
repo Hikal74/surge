@@ -111,7 +111,7 @@ describe('team', () => {
     const write = await key('write');
     expect((await t.anon.post(t.w('/comments')).set(as(read)).send({ ref: `idea:${mine}`, body: 'x' })).status).toBe(403);
     expect((await t.anon.post(t.w('/comments')).set(as(write)).send({ ref: `idea:${mine}`, body: 'from a script' })).status).toBe(201);
-    for (const p of ['/inbox', '/channels', '/stream', '/presence']) expect((await t.anon.get(t.w(p)).set(as(write))).status).toBe(403);
+    for (const p of ['/inbox', '/channels', '/stream', '/presence', '/people']) expect((await t.anon.get(t.w(p)).set(as(write))).status).toBe(403);
     expect((await t.ben.get(t.w('/inbox'))).status).toBe(404);
   });
 
