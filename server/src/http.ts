@@ -78,7 +78,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       fields: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
   }
-  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err instanceof HttpError) return res.status(err.status).json((err as any).fields ? { error: err.message, fields: (err as any).fields } : { error: err.message });
   const known = sqliteErrors[err?.code];
   if (known) return res.status(known[0]).json({ error: known[1] });
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Malformed JSON' });

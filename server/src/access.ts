@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { DB } from './db';
 import { getId, HttpError } from './http';
+import { bus } from './bus';
 
 const RANK = { viewer: 0, editor: 1, owner: 2 } as const;
 
@@ -26,15 +27,12 @@ export const ownerOnly = (req: Request, _res: Response, next: NextFunction) => {
   next();
 };
 
-export function log(db: DB, req: Request, entity: string, entityId: number | null, action: string, summary: string) {
-  db.prepare('INSERT INTO activity (workspace_id, user_id, entity, entity_id, action, summary) VALUES (?, ?, ?, ?, ?, ?)').run(
-    req.ws!.id,
-    req.user?.id ?? null,
-    entity,
-    entityId,
-    action,
-    summary,
-  );
+export function log(db: DB, req: Request, entity: string, entityId: number | null, action: string, summary: string, data?: unknown) {
+  const source = req.key ? 'key' : 'user';
+  const row = db
+    .prepare('INSERT INTO activity (workspace_id, user_id, entity, entity_id, action, summary, source, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at')
+    .get(req.ws!.id, req.user?.id ?? null, entity, entityId, action, summary, source, data === undefined ? null : JSON.stringify(data)) as { id: number; created_at: string };
+  bus.emit({ id: row.id, ws: req.ws!.id, user: req.user?.id ?? null, entity, entityId, action, summary, source, at: row.created_at });
 }
 
 export function ownedBy(db: DB, table: string, id: number | null | undefined, ws: number) {

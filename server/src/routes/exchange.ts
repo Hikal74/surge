@@ -4,6 +4,8 @@ import type { DB } from '../db';
 import { canEdit, createWorkspace, log } from '../access';
 import { parseCsv, toCsv } from '../csv';
 import { getId, HttpError, notFound } from '../http';
+import { fieldList, validate, type Field } from '../fields';
+import { BUILTIN } from '../registry';
 import {
   canvasFields,
   contactFields,
@@ -82,6 +84,9 @@ function dump(db: DB, ws: number) {
   data.metric_points = all('SELECT p.* FROM metric_points p JOIN metrics k ON k.id = p.metric_id WHERE k.workspace_id = ?');
   data.slides = all('SELECT key, body, position FROM slides WHERE workspace_id = ?');
   data.playbook_steps = all('SELECT playbook, step, done_at FROM playbook_steps WHERE workspace_id = ?');
+  data.apps = all('SELECT id, name, icon, color, description, source, template, position FROM apps WHERE workspace_id = ? ORDER BY id');
+  data.app_types = all('SELECT id, app_id, name, fields, title_field, views, position FROM app_types WHERE workspace_id = ? ORDER BY id');
+  data.app_records = all('SELECT id, type_id, data, position FROM app_records WHERE workspace_id = ? ORDER BY id');
   return data;
 }
 
@@ -146,6 +151,83 @@ export function importWorkspace(db: DB, userId: number, raw: unknown) {
     for (const s of rows('playbook_steps')) {
       const v = z.object({ playbook: z.string().max(30), step: z.string().max(30) }).safeParse(s);
       if (v.success) db.prepare('INSERT OR IGNORE INTO playbook_steps (workspace_id, playbook, step, done_by) VALUES (?, ?, ?, ?)').run(ws, v.data.playbook, v.data.step, userId);
+    }
+    const appIds = new Map<number, number>();
+    for (const a of rows('apps').slice(0, 30)) {
+      const v = z
+        .object({
+          id: z.number(),
+          name: z.string().trim().min(1).max(60),
+          icon: z.string().regex(/^[a-z][a-z-]{1,30}$/),
+          color: z.enum(['grey', 'sky', 'orchid', 'blush', 'navy', 'green', 'amber', 'red']),
+          description: z.string().max(300).nullish(),
+          template: z.string().max(40).nullish(),
+          position: z.number().finite(),
+        })
+        .safeParse(a);
+      if (!v.success) continue;
+      const d = v.data;
+      appIds.set(
+        d.id,
+        Number(
+          db
+            .prepare('INSERT OR IGNORE INTO apps (workspace_id, name, icon, color, description, source, template, position, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(ws, d.name, d.icon, d.color, d.description ?? null, d.template ? 'template' : 'custom', d.template ?? null, d.position, userId).lastInsertRowid,
+        ),
+      );
+    }
+    const typeIds = new Map<number, number>();
+    const typeFields = new Map<number, Field[]>();
+    for (const t of rows('app_types')) {
+      const app = appIds.get(Number(t.app_id));
+      const fields = fieldList.safeParse(JSON.parse(String(t.fields ?? '[]')));
+      const name = z.string().trim().min(1).max(60).safeParse(t.name);
+      if (!app || !fields.success || !name.success) continue;
+      const titleField = fields.data.some((f) => f.key === t.title_field && f.type === 'text') ? String(t.title_field) : null;
+      const id = Number(
+        db
+          .prepare('INSERT OR IGNORE INTO app_types (workspace_id, app_id, name, fields, title_field, views, position) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(ws, app, name.data, JSON.stringify(fields.data), titleField, '[{"kind":"table"}]', Number(t.position) || 0).lastInsertRowid,
+      );
+      typeIds.set(Number(t.id), id);
+      typeFields.set(id, fields.data);
+    }
+    const recordIds = new Map<number, number>();
+    const pendingLinks: [number, Field[], Record<string, unknown>][] = [];
+    for (const r of rows('app_records')) {
+      const type = typeIds.get(Number(r.type_id));
+      if (!type) continue;
+      const fields = typeFields.get(type)!;
+      const raw = JSON.parse(String(r.data ?? '{}'));
+      const plain = fields.filter((f) => f.type !== 'link' && f.type !== 'person').map((f) => ({ ...f, required: false }));
+      let data: Record<string, unknown>;
+      try {
+        data = validate(db, ws, plain, Object.fromEntries(plain.filter((f) => f.key in raw).map((f) => [f.key, raw[f.key]])), true);
+      } catch {
+        continue;
+      }
+      for (const k of Object.keys(data)) if (data[k] === null) delete data[k];
+      const id = Number(db.prepare('INSERT INTO app_records (workspace_id, type_id, data, position, created_by) VALUES (?, ?, ?, ?, ?)').run(ws, type, JSON.stringify(data), Number(r.position) || 0, userId).lastInsertRowid);
+      recordIds.set(Number(r.id), id);
+      pendingLinks.push([id, fields, raw]);
+    }
+    const tableOf = new Map(BUILTIN.map((b) => [b.key, b.table]));
+    const remap = (ref: unknown) => {
+      const m = /^([a-z]+):(\d+)$/.exec(String(ref));
+      if (!m) return null;
+      const id = m[1] === 'record' ? recordIds.get(Number(m[2])) : ids[tableOf.get(m[1]) ?? '']?.get(Number(m[2]));
+      return id ? `${m[1]}:${id}` : null;
+    };
+    for (const [id, fields, raw] of pendingLinks) {
+      const links = fields.filter((f) => f.type === 'link' && Array.isArray(raw[f.key]));
+      if (!links.length) continue;
+      const row = db.prepare('SELECT data FROM app_records WHERE id = ?').get(id) as { data: string };
+      const data = JSON.parse(row.data);
+      for (const f of links) {
+        const refs = (raw[f.key] as unknown[]).slice(0, 50).map(remap).filter((x): x is string => !!x);
+        if (refs.length) data[f.key] = refs;
+      }
+      db.prepare('UPDATE app_records SET data = ? WHERE id = ?').run(JSON.stringify(data), id);
     }
     return ws;
   })();

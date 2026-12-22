@@ -9,6 +9,7 @@ import { workspacesRouter } from './routes/workspaces';
 import { exchangeRouter } from './routes/exchange';
 import { publicRouter } from './routes/public';
 import { deskRouter } from './routes/desk';
+import { appsRouter } from './routes/apps';
 import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
 import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
@@ -86,6 +87,7 @@ export function createApp(db: DB, opts: Options = {}) {
   for (const [name, make] of Object.entries(modules)) scoped.use(`/${name}`, make(db));
   scoped.use(exchangeRouter(db));
   scoped.use(deskRouter(db));
+  scoped.use(appsRouter(db));
   scoped.use('/keys', ownerOnly, keysRouter(db, opts.devices));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
