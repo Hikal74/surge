@@ -1,15 +1,15 @@
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { At, ChatCircle, Checks, Tray, UserFocus } from '@phosphor-icons/react';
+import { At, ChatCircle, Checks, Lightning, Tray, UserFocus } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useWs } from '../lib/session';
 import { ago } from '../lib/format';
 import { useInbox, type Note } from '../lib/live';
 import { Empty, Page, Skeleton, stagger } from '../ui';
 
-const ICON = { mention: At, reply: ChatCircle, assign: UserFocus };
-const LABEL = { mention: 'Mentioned you', reply: 'Replied', assign: 'Gave you work' };
+const ICON = { mention: At, reply: ChatCircle, assign: UserFocus, automation: Lightning };
+const LABEL = { mention: 'Mentioned you', reply: 'Replied', assign: 'Gave you work', automation: 'Automation' };
 
 export function Inbox() {
   const { ws, base } = useWs();
@@ -28,7 +28,7 @@ export function Inbox() {
   return (
     <Page
       title="Inbox"
-      sub="Mentions, replies and work given to you."
+      sub="Mentions, replies, work given to you, and messages from automations."
       actions={
         !!inbox.data?.unread && (
           <button className="btn" onClick={() => read.mutate(undefined)}>

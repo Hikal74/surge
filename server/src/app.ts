@@ -11,11 +11,14 @@ import { publicRouter } from './routes/public';
 import { deskRouter } from './routes/desk';
 import { appsRouter } from './routes/apps';
 import { teamRouter } from './routes/team';
+import { automationsRouter, hooksRouter } from './routes/automations';
+import { engine } from './automations';
+import type { Sender } from './outbound';
 import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
 import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender };
 
 const CSP = [
   "default-src 'self'",
@@ -58,11 +61,14 @@ export function createApp(db: DB, opts: Options = {}) {
   if (opts.log) {
     app.use((req, res, next) => {
       const t = performance.now();
-      res.on('finish', () => req.path.startsWith('/api') && console.log(`${req.method} ${req.path} ${res.statusCode} ${(performance.now() - t).toFixed(1)}ms`));
+      res.on('finish', () => req.path.startsWith('/api') && console.log(`${req.method} ${req.path.replace(/srh_[\w-]+/, 'srh_…')} ${res.statusCode} ${(performance.now() - t).toFixed(1)}ms`));
       next();
     });
   }
 
+  const eng = engine(db, { send: opts.send });
+  app.locals.automations = eng;
+  app.use('/api/hooks', express.json({ limit: '16kb' }), hooksRouter(db, eng));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(sessionMiddleware(db));
@@ -90,6 +96,7 @@ export function createApp(db: DB, opts: Options = {}) {
   scoped.use(deskRouter(db));
   scoped.use(appsRouter(db));
   scoped.use(teamRouter(db));
+  scoped.use(automationsRouter(db, eng));
   scoped.use('/keys', ownerOnly, keysRouter(db, opts.devices));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));

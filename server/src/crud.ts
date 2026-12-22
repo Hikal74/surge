@@ -94,7 +94,13 @@ export function crud(db: DB, spec: Spec, r = Router()) {
       );
     }
     const row = get(req.ws!.id, id)!;
-    log(db, req, entity, id, 'update', `Updated ${spec.name(row)}`);
+    const changed: Row = {};
+    for (const c of cols) {
+      if (JSON.stringify(existing[c]) === JSON.stringify(row[c])) continue;
+      const short = (v: unknown) => (typeof v === 'string' && v.length > 300 ? `${v.slice(0, 300)}…` : v ?? null);
+      changed[c] = { from: short(existing[c]), to: short(row[c]) };
+    }
+    log(db, req, entity, id, 'update', `Updated ${spec.name(row)}`, Object.keys(changed).length ? { changed } : undefined);
     spec.afterWrite?.(req, row, existing);
     res.json(row);
   });

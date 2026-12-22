@@ -162,6 +162,22 @@ try {
     assert.ok(await page.$('.live-dot:not(.off)'));
   });
 
+  await check('automation', async () => {
+    await go('automations');
+    const [recipe] = await page.$$('xpath/.//button[contains(., "Score every new idea")]');
+    await recipe.click();
+    await pause(500);
+    const [on] = await page.$$('xpath/.//button[contains(., "Turn it on")]');
+    await on.click();
+    await pause(800);
+    await go('ideas?new=1');
+    await page.type('#f-title', 'Automated idea');
+    await page.click('button[form="form-ideas"]');
+    await pause(1200);
+    await go('roadmap');
+    assert.match(await text(), /Score the idea “Automated idea”/);
+  });
+
   await check('isolation', async () => {
     const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
     assert.equal(res, 404);

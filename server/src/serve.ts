@@ -42,6 +42,7 @@ export function start(o: ServeOptions) {
           stop: () => {
             if (stopped) return;
             stopped = true;
+            app.locals.automations?.stop();
             server.close();
             server.closeAllConnections();
             devices?.close();

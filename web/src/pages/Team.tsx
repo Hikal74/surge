@@ -138,7 +138,7 @@ function Chat({ c }: { c: Channel }) {
         {!msgs.loading && !msgs.items.length && <p className="small muted" style={{ padding: 16 }}>No messages in #{c.name} yet. Say hello.</p>}
         {msgs.items.map((m, i) => {
           const prev = msgs.items[i - 1];
-          const compact = !!prev && prev.user_id === m.user_id && new Date(m.created_at.replace(' ', 'T') + 'Z').getTime() - new Date(prev.created_at.replace(' ', 'T') + 'Z').getTime() < 5 * 60_000;
+          const compact = !!prev && prev.user_id === m.user_id && (prev.automation ?? null) === (m.automation ?? null) && new Date(m.created_at.replace(' ', 'T') + 'Z').getTime() - new Date(prev.created_at.replace(' ', 'T') + 'Z').getTime() < 5 * 60_000;
           return <Message key={m.id} c={m} members={members} compact={compact} onChanged={msgs.refresh} />;
         })}
         <div ref={end} />

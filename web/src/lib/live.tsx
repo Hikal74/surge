@@ -8,7 +8,7 @@ import { canNotify } from './reminders';
 import { useToast } from '../ui';
 
 export type Here = { id: number; name: string; path: string; at: number };
-export type Note = { id: number; kind: 'mention' | 'reply' | 'assign'; ref: string | null; summary: string; read_at: string | null; created_at: string; actor: string | null; path: string | null };
+export type Note = { id: number; kind: 'mention' | 'reply' | 'assign' | 'automation'; ref: string | null; summary: string; read_at: string | null; created_at: string; actor: string | null; path: string | null };
 
 let here: Here[] = [];
 let online = false;

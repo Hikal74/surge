@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { PaperPlaneRight, PencilSimple, Trash } from '@phosphor-icons/react';
+import { Lightning, PaperPlaneRight, PencilSimple, Trash } from '@phosphor-icons/react';
 import { api, qs } from './lib/api';
 import { useMe, useWs } from './lib/session';
 import { ago } from './lib/format';
@@ -10,7 +10,7 @@ import { useMembers, type Member } from './lib/apps';
 import { usePresence } from './lib/live';
 import { Avatar, ErrorLine } from './ui';
 
-export type Comment = { id: number; ref: string; user_id: number | null; user_name: string | null; body: string; created_at: string; edited_at: string | null };
+export type Comment = { id: number; ref: string; user_id: number | null; user_name: string | null; automation?: string | null; body: string; created_at: string; edited_at: string | null };
 
 export function useComments(ref: string) {
   const { ws, base } = useWs();
@@ -124,14 +124,23 @@ export function Message({ c, members, compact, onChanged }: { c: Comment; member
   const [editing, setEditing] = useState(false);
   const edit = useMutation({ mutationFn: (body: string) => api.patch(`${base}/comments/${c.id}`, { body }), onSuccess: () => (setEditing(false), onChanged()) });
   const del = useMutation({ mutationFn: () => api.del(`${base}/comments/${c.id}`), onSuccess: onChanged });
-  const mine = me?.id === c.user_id;
+  const mine = me?.id === c.user_id && !c.automation;
   return (
     <motion.div layout="position" className={`msg${compact ? ' compact' : ''}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-      {compact ? <span className="msg-gutter" /> : <Avatar name={c.user_name ?? '?'} size={28} />}
+      {compact ? (
+        <span className="msg-gutter" />
+      ) : c.automation ? (
+        <span className="bot-avatar">
+          <Lightning size={15} weight="fill" />
+        </span>
+      ) : (
+        <Avatar name={c.user_name ?? '?'} size={28} />
+      )}
       <div className="grow" style={{ minWidth: 0 }}>
         {!compact && (
           <div className="row gap-8">
-            <b className="small">{c.user_name ?? 'Former member'}</b>
+            <b className="small">{c.automation ?? c.user_name ?? 'Former member'}</b>
+            {c.automation && <span className="tiny faint">automation</span>}
             <span className="tiny faint" title={c.created_at}>
               {ago(c.created_at)}
               {c.edited_at ? ' · edited' : ''}

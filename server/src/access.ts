@@ -27,13 +27,19 @@ export const ownerOnly = (req: Request, _res: Response, next: NextFunction) => {
   next();
 };
 
+export type Actor = { ws: number; user: number | null; source: 'user' | 'key' | 'automation'; depth?: number; automation?: number };
+
 export function log(db: DB, req: Request, entity: string, entityId: number | null, action: string, summary: string, data?: unknown) {
-  const source = req.key ? 'key' : 'user';
+  record(db, { ws: req.ws!.id, user: req.user?.id ?? null, source: req.key ? 'key' : 'user' }, entity, entityId, action, summary, data);
+}
+
+export function record(db: DB, a: Actor, entity: string, entityId: number | null, action: string, summary: string, data?: unknown) {
+  const stored = a.automation ? { ...(data as object | undefined), automation: a.automation } : data;
   const row = db
     .prepare('INSERT INTO activity (workspace_id, user_id, entity, entity_id, action, summary, source, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at')
-    .get(req.ws!.id, req.user?.id ?? null, entity, entityId, action, summary, source, data === undefined ? null : JSON.stringify(data)) as { id: number; created_at: string };
-  if (action === 'delete' && entityId != null) forget(db, req.ws!.id, entity === 'app' ? null : `${entity}:${entityId}`);
-  bus.emit(db, { id: row.id, ws: req.ws!.id, user: req.user?.id ?? null, entity, entityId, action, summary, source, at: row.created_at });
+    .get(a.ws, a.user, entity, entityId, action, summary, a.source, stored === undefined ? null : JSON.stringify(stored)) as { id: number; created_at: string };
+  if (action === 'delete' && entityId != null) forget(db, a.ws, entity === 'app' ? null : `${entity}:${entityId}`);
+  bus.emit(db, { id: row.id, ws: a.ws, user: a.user, entity, entityId, action, summary, source: a.source, at: row.created_at, data: stored, depth: a.depth ?? 0, automation: a.automation });
 }
 
 export function forget(db: DB, ws: number, ref: string | null) {
@@ -47,13 +53,13 @@ export function forget(db: DB, ws: number, ref: string | null) {
   db.prepare(`DELETE FROM notifications WHERE workspace_id = ? AND ${gone}`).run(ws, ws);
 }
 
-export function notify(db: DB, ws: number, actor: number | null, users: Iterable<number>, kind: 'mention' | 'reply' | 'assign', ref: string, summary: string) {
+export function notify(db: DB, ws: number, actor: number | null, users: Iterable<number>, kind: 'mention' | 'reply' | 'assign' | 'automation', ref: string | null, summary: string) {
   const member = db.prepare('SELECT 1 FROM members WHERE workspace_id = ? AND user_id = ?');
   const add = db.prepare('INSERT INTO notifications (workspace_id, user_id, actor_id, kind, ref, summary) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at');
   for (const u of new Set(users)) {
     if (u === actor || !member.get(ws, u)) continue;
     const row = add.get(ws, u, actor, kind, ref, summary.slice(0, 300)) as { id: number; created_at: string };
-    bus.emit(db, { id: row.id, ws, user: actor, entity: 'inbox', entityId: row.id, action: kind, summary, source: 'user', at: row.created_at, to: u, ref });
+    bus.emit(db, { id: row.id, ws, user: actor, entity: 'inbox', entityId: row.id, action: kind, summary, source: 'user', at: row.created_at, to: u, ref: ref ?? undefined });
   }
 }
 

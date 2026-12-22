@@ -17,6 +17,7 @@ import {
   House,
   Kanban,
   Lightbulb,
+  Lightning,
   List,
   ListChecks,
   MagnifyingGlass,
@@ -50,6 +51,7 @@ const NAV: [string | null, Nav[]][] = [
       { to: 'team', label: 'Team', icon: UsersThree, key: 't' },
       { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
       { to: 'apps', label: 'Apps', icon: Cube, key: 'x' },
+      { to: 'automations', label: 'Automations', icon: Lightning, key: 'z' },
     ],
   ],
   [
@@ -306,7 +308,7 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
         {NAV.map(([group, items], gi) => (
           <div key={gi} style={gi === NAV.length - 1 ? { marginTop: 'auto', paddingTop: 14 } : undefined}>
             {group && <div className="nav-group eyebrow">{group}</div>}
-            {items.map((n) => (
+            {items.map((n) => [
               <NavLink key={n.to} to={`/w/${ws.id}/${n.to}`} end={n.to === ''} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
                 {({ isActive }) => (
                   <>
@@ -323,9 +325,9 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
                     )}
                   </>
                 )}
-              </NavLink>
-            ))}
-            {gi === 0 && <MyApps ws={ws.id} />}
+              </NavLink>,
+              n.to === 'apps' ? <MyApps key="my-apps" ws={ws.id} /> : null,
+            ])}
           </div>
         ))}
         <div className="row" style={{ padding: '10px 6px 2px', borderTop: '1px solid var(--line)', marginTop: 10 }}>

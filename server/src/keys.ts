@@ -4,6 +4,7 @@ import type { DB } from './db';
 import { log } from './access';
 import { sha256, token } from './auth';
 import { day, getId, HttpError, notFound, title } from './http';
+import { bus } from './bus';
 import { limiter } from './limit';
 
 export type Scope = 'push' | 'read' | 'write';
@@ -49,7 +50,7 @@ export const keyGuard = (req: Request, _res: Response, next: NextFunction) => {
   const m = /^\/(\d+)(\/.*)?$/.exec(req.path);
   if (k.scope === 'push' || !m || Number(m[1]) !== k.ws) return next(denied());
   const rest = m[2] ?? '/';
-  if (/^\/(members|invites|tokens|keys|stream|presence|inbox|channels|people)(\/|$)/.test(rest) || ((rest === '/' || rest === '') && req.method !== 'GET')) return next(denied());
+  if (/^\/(members|invites|tokens|keys|stream|presence|inbox|channels|people|automations)(\/|$)/.test(rest) || ((rest === '/' || rest === '') && req.method !== 'GET')) return next(denied());
   next();
 };
 
@@ -105,6 +106,7 @@ export function pushRouter(db: DB, opts: { pushOnly?: boolean } = {}) {
         return { metric: row.name, on, value };
       }),
     )();
+    for (const { row } of found) bus.emit(db, { id: 0, ws: k.ws, user: req.user!.id, entity: 'metric', entityId: row.id, action: 'push', summary: '', source: 'key', at: new Date().toISOString() });
     res.json({ saved });
   });
 

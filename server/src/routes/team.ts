@@ -125,8 +125,8 @@ export function teamRouter(db: DB) {
     if (!target(req.ws!.id, q.ref)) throw notFound();
     const rows = db
       .prepare(
-        `SELECT c.id, c.ref, c.user_id, c.body, c.created_at, c.edited_at, u.name AS user_name FROM comments c LEFT JOIN users u ON u.id = c.user_id
-         WHERE c.workspace_id = ? AND c.ref = ? AND c.id < ? ORDER BY c.id DESC LIMIT ?`,
+        `SELECT c.id, c.ref, c.user_id, c.body, c.created_at, c.edited_at, u.name AS user_name, au.name AS automation FROM comments c LEFT JOIN users u ON u.id = c.user_id
+         LEFT JOIN automations au ON au.id = c.automation_id WHERE c.workspace_id = ? AND c.ref = ? AND c.id < ? ORDER BY c.id DESC LIMIT ?`,
       )
       .all(req.ws!.id, q.ref, q.before ?? Number.MAX_SAFE_INTEGER, q.limit + 1) as any[];
     res.json({ items: rows.slice(0, q.limit).reverse(), more: rows.length > q.limit });

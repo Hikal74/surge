@@ -2,9 +2,9 @@ import request from 'supertest';
 import { openDb } from '../src/db';
 import { createApp } from '../src/app';
 
-export async function setup() {
+export async function setup(opts: Parameters<typeof createApp>[1] = {}) {
   const db = openDb(':memory:');
-  const app = createApp(db);
+  const app = createApp(db, opts);
   const user = async (name: string) => {
     const agent = request.agent(app);
     const res = await agent.post('/api/auth/register').send({ name, email: `${name.toLowerCase()}@test.kz`, password: `${name}-password-1`, consent: true });

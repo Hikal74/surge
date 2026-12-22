@@ -19,6 +19,7 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 - Build your own apps when the built-in parts aren't enough: hiring, suppliers, a content calendar, grants, or anything else. You pick the fields and look at them as a table, a board, a calendar or a gallery, and any record can link to any other record in the workspace
 - Invite co-founders as owners, editors or viewers, share a read-only link, and subscribe to the calendar from your phone
 - Talk in team channels, comment on anything and @mention people. Everyone gets an inbox for mentions, replies and tasks given to them, and you can see who's online and what they're looking at. Changes show up for the whole team straight away, without reloading
+- Set up automations: when something happens (a task is finished, an investor says yes, a metric crosses a line, another tool calls Surge) or on a schedule, Surge creates tasks, adds or updates records, notifies people, posts in a channel, records a metric or sends the data on to another service. Every run is kept in a history you can check
 - Connect your own scripts, spreadsheets and devices with API keys, so a door counter or a sales script can feed your metrics directly
 
 Every part of the app lets you create, view, edit, delete and list what's in it. You can export a whole workspace as a backup file or individual tables as CSV, and import the backup into any other copy of Surge.

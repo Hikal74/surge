@@ -13,6 +13,9 @@ export type Change = {
   at: string;
   to?: number;
   ref?: string;
+  data?: any;
+  depth?: number;
+  automation?: number;
 };
 
 const emitters = new WeakMap<DB, EventEmitter>();

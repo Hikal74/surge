@@ -1629,3 +1629,25 @@ button.card { font: inherit; color: inherit; border: 0; width: 100%; }
   .team-chat { height: 70vh; }
   .team-grid > :last-child { display: block; }
 }
+
+.bot-avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--on-hi); background: var(--hi); }
+.hi { color: var(--hi-text); }
+.auto-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.auto-row.off { opacity: 0.62; }
+.auto-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--text-3); background: var(--hover); }
+.auto-icon.on { color: var(--on-hi); background: var(--hi); }
+.auto-main { gap: 2px; align-items: flex-start; text-align: left; border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.auto-main:disabled { cursor: default; }
+.auto-last { gap: 6px; }
+.recipe { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; }
+.builder-block { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line); }
+.step { padding: 10px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.step-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 12px; font-weight: 650; color: var(--on-accent); background: var(--accent); }
+.run { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; gap: 4px; }
+.run-step { padding-left: 21px; color: var(--text-2); }
+.run-step.bad { color: var(--red); }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; cursor: pointer; }
+@media (max-width: 720px) {
+  .auto-row { flex-wrap: wrap; }
+  .auto-last { order: 3; }
+}
