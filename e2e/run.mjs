@@ -46,13 +46,13 @@ const check = async (name, fn) => {
 
 try {
   await check('register', async () => {
-    await page.goto(`${base}/register`, { waitUntil: 'networkidle0' });
+    await page.goto(`${base}/register`, { waitUntil: 'networkidle2' });
     await page.type('#name', 'Dana Test');
     await page.type('#email', `dana-${Date.now()}@example.test`);
     await page.type('#password', 'correct-horse-battery');
     assert.equal(await page.$eval('button.btn-primary', (b) => b.disabled), true);
     await page.click('#consent');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button.btn-primary')]);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2' }), page.click('button.btn-primary')]);
     assert.match(page.url(), /\/w$/);
   });
 
@@ -61,14 +61,14 @@ try {
     await page.waitForSelector('#ws-name');
     await page.type('#ws-name', 'Orbit');
     await page.type('#ws-tag', 'Bikes for couriers');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('.dialog button.btn-primary')]);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2' }), page.click('.dialog button.btn-primary')]);
     await pause(700);
     assert.match(await text(), /Orbit/);
   });
 
   const wid = page.url().match(/\/w\/(\d+)/)[1];
   const go = async (p) => {
-    await page.goto(`${base}/w/${wid}/${p}`, { waitUntil: 'networkidle0' });
+    await page.goto(`${base}/w/${wid}/${p}`, { waitUntil: 'networkidle2' });
     await pause(500);
   };
 
@@ -150,6 +150,16 @@ try {
     assert.equal(await page.$$eval('.win', (w) => w.length), before + 1);
     const saved = await page.evaluate(async (wid) => (await (await fetch(`/api/workspaces/${wid}/desk`)).json()), wid);
     assert.ok(saved.spaces[0].windows.some((w) => w.app === 'ideas'));
+  });
+
+  await check('team-chat', async () => {
+    await go('team');
+    assert.match(await text(), /general/);
+    await page.type('.chat-foot textarea', 'First message from the test');
+    await page.keyboard.press('Enter');
+    await pause(800);
+    assert.match(await page.$eval('.chat-scroll', (e) => e.textContent), /First message from the test/);
+    assert.ok(await page.$('.live-dot:not(.off)'));
   });
 
   await check('isolation', async () => {

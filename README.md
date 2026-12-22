@@ -16,8 +16,9 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 - Manage investor conversations and build the pitch section by section
 - Follow step-by-step playbooks, for example validating a problem or registering an LLP in Kazakhstan
 - Open several of these side by side on the Desk, snap them into halves and keep separate spaces for different work
+- Build your own apps when the built-in parts aren't enough: hiring, suppliers, a content calendar, grants, or anything else. You pick the fields and look at them as a table, a board, a calendar or a gallery, and any record can link to any other record in the workspace
 - Invite co-founders as owners, editors or viewers, share a read-only link, and subscribe to the calendar from your phone
-
+- Talk in team channels, comment on anything and @mention people. Everyone gets an inbox for mentions, replies and tasks given to them, and you can see who's online and what they're looking at. Changes show up for the whole team straight away, without reloading
 - Connect your own scripts, spreadsheets and devices with API keys, so a door counter or a sales script can feed your metrics directly
 
 Every part of the app lets you create, view, edit, delete and list what's in it. You can export a whole workspace as a backup file or individual tables as CSV, and import the backup into any other copy of Surge.

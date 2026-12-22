@@ -29,6 +29,8 @@ import { Shared } from './pages/Shared';
 import { Desk } from './pages/Desk';
 import { Apps } from './pages/Apps';
 import { AppView } from './pages/AppView';
+import { Inbox } from './pages/Inbox';
+import { Team } from './pages/Team';
 import { Quick } from './pages/Quick';
 import { Privacy } from './pages/Privacy';
 
@@ -65,6 +67,8 @@ const router = createBrowserRouter([
           { index: true, element: <Home /> },
           { path: 'desk', element: <Desk /> },
           { path: 'apps', element: <Apps /> },
+          { path: 'inbox', element: <Inbox /> },
+          { path: 'team', element: <Team /> },
           { path: 'apps/:aid', element: <AppView /> },
           { path: 'ideas', element: <Ideas /> },
           { path: 'canvas', element: <Canvas /> },

@@ -27,6 +27,8 @@ import {
   SignOut,
   SquaresFour,
   Sun,
+  Tray,
+  UsersThree,
   Wallet,
 } from '@phosphor-icons/react';
 import { api, wipeOffline } from './lib/api';
@@ -35,6 +37,7 @@ import { Avatar, Dialog, Skeleton, spring } from './ui';
 import { embedded, tellParent } from './lib/sync';
 import { useReminders } from './lib/reminders';
 import { AppIcon, useApps } from './lib/apps';
+import { useInbox, useLive, usePresence } from './lib/live';
 
 type Nav = { to: string; label: string; icon: typeof House; key?: string };
 
@@ -43,6 +46,8 @@ const NAV: [string | null, Nav[]][] = [
     null,
     [
       { to: '', label: 'Home', icon: House, key: 'h' },
+      { to: 'inbox', label: 'Inbox', icon: Tray, key: 'u' },
+      { to: 'team', label: 'Team', icon: UsersThree, key: 't' },
       { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
       { to: 'apps', label: 'Apps', icon: Cube, key: 'x' },
     ],
@@ -207,6 +212,9 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
 
   useEffect(() => setMenu(false), [loc.pathname]);
   useReminders(ws.id);
+  useLive(me.data?.id);
+  const unread = useInbox().data?.unread ?? 0;
+  const here = usePresence().filter((p) => p.id !== me.data?.id);
   useEffect(() => {
     const h = (e: MessageEvent) => {
       if (e.origin !== location.origin || !e.data?.surge) return;
@@ -304,7 +312,15 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
                   <>
                     {isActive && <motion.div layoutId="nav-pill" className="nav-pill" transition={spring} />}
                     <n.icon size={16} weight={isActive ? 'fill' : 'regular'} />
-                    <span>{n.label}</span>
+                    <span className="grow">{n.label}</span>
+                    {n.to === 'inbox' && unread > 0 && <span className="nav-count">{unread > 99 ? '99+' : unread}</span>}
+                    {n.to === 'team' && here.length > 0 && (
+                      <span className="nav-here" title={here.map((h) => h.name).join(', ')}>
+                        {here.slice(0, 3).map((h) => (
+                          <Avatar key={h.id} name={h.name} size={16} />
+                        ))}
+                      </span>
+                    )}
                   </>
                 )}
               </NavLink>

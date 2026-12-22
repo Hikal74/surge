@@ -8,7 +8,8 @@ export function listen(qc: QueryClient) {
   channel?.addEventListener('message', (e: MessageEvent) => {
     const { ws, modules } = (e.data ?? {}) as { ws?: unknown; modules?: unknown };
     if (typeof ws !== 'number' || !Array.isArray(modules)) return;
-    for (const m of modules) if (typeof m === 'string' && m.length < 40) qc.invalidateQueries({ queryKey: [ws, m] });
+    for (const m of modules) if (m === '*') qc.invalidateQueries({ queryKey: [ws] });
+    else if (typeof m === 'string' && m.length < 40) qc.invalidateQueries({ queryKey: [ws, m] });
   });
 }
 

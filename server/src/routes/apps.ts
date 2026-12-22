@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { DB } from '../db';
-import { canEdit, log, ownerOnly } from '../access';
+import { canEdit, forget, log, notify, ownerOnly } from '../access';
 import { fieldList, validate, type Field } from '../fields';
 import { find, kinds, resolve } from '../registry';
 import { TEMPLATES } from '../templates';
@@ -66,6 +66,11 @@ export function appsRouter(db: DB) {
         .prepare('INSERT INTO app_types (workspace_id, app_id, name, fields, title_field, views, position) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(req.ws!.id, appId, b.name, JSON.stringify(b.fields), title, JSON.stringify(b.views), position).lastInsertRowid,
     );
+  };
+
+  const tellAssigned = (req: Request, t: { name: string; title_field: string | null; fields: Field[] }, rec: { id: number; data: any }, before: Record<string, unknown> = {}) => {
+    const people = t.fields.filter((f) => f.type === 'person' && rec.data[f.key] && rec.data[f.key] !== before[f.key]).map((f) => rec.data[f.key] as number);
+    if (people.length) notify(db, req.ws!.id, req.user!.id, people, 'assign', `record:${rec.id}`, `${req.user!.name} put you on “${titleOf(t, rec)}” in ${t.name}`);
   };
 
   const appCount = (ws: number) => (db.prepare('SELECT COUNT(*) n FROM apps WHERE workspace_id = ?').get(ws) as any).n as number;
@@ -207,6 +212,7 @@ export function appsRouter(db: DB) {
     if (!t) throw notFound();
     if ((db.prepare('SELECT COUNT(*) n FROM app_types WHERE app_id = ?').get(t.app_id) as any).n <= 1) throw new HttpError(400, 'An app needs at least one table');
     db.prepare('DELETE FROM app_types WHERE id = ?').run(tid);
+    forget(db, req.ws!.id, null);
     log(db, req, 'app', t.app_id, 'update', `Removed the table “${t.name}”`);
     res.status(204).end();
   });
@@ -269,6 +275,7 @@ export function appsRouter(db: DB) {
     );
     const rec = record(req.ws!.id, id)!;
     log(db, req, 'record', id, 'create', `Added “${titleOf(t, rec)}” to ${t.name}`, { type: t.id });
+    tellAssigned(req, t, rec);
     res.status(201).json(rec);
   });
 
@@ -301,6 +308,7 @@ export function appsRouter(db: DB) {
         changed: Object.fromEntries(changed.map((k) => [k, { from: rec.data[k] ?? null, to: next.data[k] ?? null }])),
       });
     }
+    tellAssigned(req, t, next, rec.data);
     res.json(next);
   });
 

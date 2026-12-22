@@ -8,6 +8,7 @@ import { useWs } from '../lib/session';
 import { useInvalidate } from '../lib/data';
 import { today } from '../lib/format';
 import { Board, positionBetween } from '../board';
+import { Comments } from '../comments';
 import { ConfirmButton, Dialog, Empty, ErrorLine, Field, fieldErrors, Page, SearchBox, Sheet, Skeleton, spring, stagger, type Tone, useToast } from '../ui';
 import {
   AppIcon,
@@ -362,6 +363,7 @@ function RecordSheet({ t, record, open, preset, onClose, members }: { t: AppType
         )}
         <button hidden />
       </form>
+      {record && <Comments refKey={`record:${record.id}`} />}
     </Sheet>
   );
 }

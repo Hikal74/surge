@@ -20,6 +20,7 @@ export type Spec = {
   check?: (db: DB, ws: number, body: Row) => void;
   beforeWrite?: (body: Row, existing?: Row) => Row;
   shape?: (row: Row) => Row;
+  afterWrite?: (req: Request, row: Row, existing?: Row) => void;
 };
 
 export function crud(db: DB, spec: Spec, r = Router()) {
@@ -75,6 +76,7 @@ export function crud(db: DB, spec: Spec, r = Router()) {
     );
     const row = get(req.ws!.id, id)!;
     log(db, req, entity, id, 'create', `Added ${spec.name(row)}`);
+    spec.afterWrite?.(req, row);
     res.status(201).json(row);
   });
 
@@ -93,6 +95,7 @@ export function crud(db: DB, spec: Spec, r = Router()) {
     }
     const row = get(req.ws!.id, id)!;
     log(db, req, entity, id, 'update', `Updated ${spec.name(row)}`);
+    spec.afterWrite?.(req, row, existing);
     res.json(row);
   });
 

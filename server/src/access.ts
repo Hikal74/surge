@@ -32,7 +32,29 @@ export function log(db: DB, req: Request, entity: string, entityId: number | nul
   const row = db
     .prepare('INSERT INTO activity (workspace_id, user_id, entity, entity_id, action, summary, source, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at')
     .get(req.ws!.id, req.user?.id ?? null, entity, entityId, action, summary, source, data === undefined ? null : JSON.stringify(data)) as { id: number; created_at: string };
-  bus.emit({ id: row.id, ws: req.ws!.id, user: req.user?.id ?? null, entity, entityId, action, summary, source, at: row.created_at });
+  if (action === 'delete' && entityId != null) forget(db, req.ws!.id, entity === 'app' ? null : `${entity}:${entityId}`);
+  bus.emit(db, { id: row.id, ws: req.ws!.id, user: req.user?.id ?? null, entity, entityId, action, summary, source, at: row.created_at });
+}
+
+export function forget(db: DB, ws: number, ref: string | null) {
+  if (ref) {
+    db.prepare('DELETE FROM comments WHERE workspace_id = ? AND ref = ?').run(ws, ref);
+    db.prepare('DELETE FROM notifications WHERE workspace_id = ? AND ref = ?').run(ws, ref);
+    return;
+  }
+  const gone = "ref LIKE 'record:%' AND CAST(substr(ref, 8) AS INTEGER) NOT IN (SELECT id FROM app_records WHERE workspace_id = ?)";
+  db.prepare(`DELETE FROM comments WHERE workspace_id = ? AND ${gone}`).run(ws, ws);
+  db.prepare(`DELETE FROM notifications WHERE workspace_id = ? AND ${gone}`).run(ws, ws);
+}
+
+export function notify(db: DB, ws: number, actor: number | null, users: Iterable<number>, kind: 'mention' | 'reply' | 'assign', ref: string, summary: string) {
+  const member = db.prepare('SELECT 1 FROM members WHERE workspace_id = ? AND user_id = ?');
+  const add = db.prepare('INSERT INTO notifications (workspace_id, user_id, actor_id, kind, ref, summary) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at');
+  for (const u of new Set(users)) {
+    if (u === actor || !member.get(ws, u)) continue;
+    const row = add.get(ws, u, actor, kind, ref, summary.slice(0, 300)) as { id: number; created_at: string };
+    bus.emit(db, { id: row.id, ws, user: actor, entity: 'inbox', entityId: row.id, action: kind, summary, source: 'user', at: row.created_at, to: u, ref });
+  }
 }
 
 export function ownedBy(db: DB, table: string, id: number | null | undefined, ws: number) {

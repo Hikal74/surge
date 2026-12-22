@@ -29,7 +29,7 @@ export default defineConfig({
           {
             urlPattern: ({ url, request }) =>
               request.method === 'GET' &&
-              (url.pathname === '/api/auth/me' || (url.pathname.startsWith('/api/workspaces') && !/\/(export|tokens|invites)/.test(url.pathname))),
+              (url.pathname === '/api/auth/me' || (url.pathname.startsWith('/api/workspaces') && !/\/(export|tokens|invites|stream|presence)/.test(url.pathname))),
             handler: 'NetworkFirst',
             options: { cacheName: 'api', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } },
           },

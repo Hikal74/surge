@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { DB } from '../db';
-import { canEdit, isMember, log, ownedBy } from '../access';
+import { canEdit, isMember, log, notify, ownedBy } from '../access';
 import { crud } from '../crud';
 import { day, getId, HttpError, notFound, optionalDay, ref, text, title } from '../http';
 
@@ -267,6 +267,9 @@ export const tasks = (db: DB) =>
       isMember(db, b.assignee_id, ws);
     },
     beforeWrite: (b, old) => (b.status && b.status !== old?.status ? { ...b, done_at: b.status === 'done' ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null } : b),
+    afterWrite: (req, t, old) => {
+      if (t.assignee_id && t.assignee_id !== old?.assignee_id) notify(db, req.ws!.id, req.user!.id, [t.assignee_id], 'assign', `task:${t.id}`, `${req.user!.name} gave you the task “${t.title}”`);
+    },
   });
 
 export const events = (db: DB) =>

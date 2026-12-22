@@ -95,7 +95,7 @@ describe('custom apps', () => {
 
   it('installs templates, limits deletes to owners, and records every change', async () => {
     const seen: string[] = [];
-    const off = bus.on((c) => c.ws === t.ws && ['app', 'record'].includes(c.entity) && seen.push(`${c.entity}:${c.action}`));
+    const off = bus.on(t.db, (c) => c.ws === t.ws && ['app', 'record'].includes(c.entity) && seen.push(`${c.entity}:${c.action}`));
     const tpl = await t.ana.post(t.w('/apps')).send({ name: 'Hiring', template: 'hiring' });
     expect(tpl.body.types[0].fields.length).toBeGreaterThan(5);
     const tid = tpl.body.types[0].id;

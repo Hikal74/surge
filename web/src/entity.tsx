@@ -4,6 +4,23 @@ import { motion } from 'motion/react';
 import { useWs } from './lib/session';
 import { useRemove, useSave } from './lib/data';
 import { ConfirmButton, ErrorLine, Field, fieldErrors, Sheet, spring } from './ui';
+import { Comments } from './comments';
+
+const KIND: Record<string, string> = {
+  ideas: 'idea',
+  tasks: 'task',
+  contacts: 'contact',
+  hypotheses: 'hypothesis',
+  experiments: 'experiment',
+  interviews: 'interview',
+  events: 'event',
+  milestones: 'milestone',
+  metrics: 'metric',
+  transactions: 'transaction',
+  investors: 'investor',
+  docs: 'doc',
+  canvases: 'canvas',
+};
 
 export type F = {
   name: string;
@@ -187,6 +204,7 @@ export function EntitySheet({
         {Object.keys(errors).length === 0 && <ErrorLine error={save.error ?? remove.error} />}
       </form>
       {children}
+      {editing && KIND[module] && <Comments refKey={`${KIND[module]}:${row!.id}`} />}
     </Sheet>
   );
 }
