@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('surgeDesktop', {
   floating: (ws) => ipcRenderer.invoke('surge:floating', Number(ws)),
   pin: (on) => ipcRenderer.invoke('surge:pin', on === true),
   pinned: () => ipcRenderer.invoke('surge:pinned'),
+  floatBoard: (key, wires, items) => ipcRenderer.invoke('surge:float-board', String(key), Array.isArray(wires) ? wires.slice(0, 80).map((w) => ({ from: String(w?.from ?? ''), to: String(w?.to ?? '') })) : [], Array.isArray(items) ? items.slice(0, 40).map((i) => ({ win: String(i?.win ?? ''), x: Number(i?.x), y: Number(i?.y), w: Number(i?.w), h: Number(i?.h) })) : []),
+  gatherBoard: (key) => ipcRenderer.invoke('surge:gather-board', String(key)),
+  boardCount: (key) => ipcRenderer.invoke('surge:board-count', String(key)),
+  boardWires: (key, wires) => ipcRenderer.invoke('surge:board-wires', String(key), Array.isArray(wires) ? wires.slice(0, 80).map((w) => ({ from: String(w?.from ?? ''), to: String(w?.to ?? '') })) : []),
   setServer: (url, devices) => ipcRenderer.invoke('surge:server', url === null ? null : String(url), devices === true),
   server: () => ipcRenderer.invoke('surge:server-get'),
 });

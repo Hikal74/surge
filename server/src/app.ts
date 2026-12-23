@@ -18,12 +18,13 @@ import { fetchSafe, type Fetcher, type Sender } from './outbound';
 import { hub } from './connectors';
 import { box, secretKey } from './secrets';
 import { connectRouter } from './routes/connect';
+import type { LocalTools } from './tools';
 import { mcpRouter } from './routes/mcp';
 import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
 import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender; fetch?: Fetcher; secretKey?: Buffer; wait?: (ms: number) => Promise<void> };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender; fetch?: Fetcher; secretKey?: Buffer; wait?: (ms: number) => Promise<void>; local?: LocalTools };
 
 const CSP = [
   "default-src 'self'",
@@ -71,7 +72,7 @@ export function createApp(db: DB, opts: Options = {}) {
     });
   }
 
-  const h = hub(db, { fetch: opts.fetch ?? fetchSafe, box: box(opts.secretKey ?? secretKey({})), wait: opts.wait });
+  const h = hub(db, { fetch: opts.fetch ?? fetchSafe, box: box(opts.secretKey ?? secretKey({})), wait: opts.wait, local: opts.local });
   app.locals.hub = h;
   const eng = engine(db, { send: opts.send, hub: h });
   app.locals.automations = eng;

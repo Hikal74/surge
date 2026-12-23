@@ -10,10 +10,11 @@ import { ConfirmButton, ErrorLine, Field, Page, Sheet, Skeleton, stagger, useToa
 import { ProviderDot, type Conn } from '../studio/windows';
 
 type Setting = { key: string; label: string; placeholder: string | null; required: boolean; help: string | null; default: string | null; options: string[] | null };
-type Connector = { key: string; name: string; blurb: string; kind: 'data' | 'ai' | 'image' | 'message'; demo: boolean; secret: { label: string; placeholder: string; help: string; optional: boolean } | null; settings: Setting[] };
+type Connector = { key: string; name: string; blurb: string; kind: 'data' | 'ai' | 'image' | 'message' | 'tool'; demo: boolean; secret: { label: string; placeholder: string; help: string; optional: boolean } | null; settings: Setting[] };
 type Full = Conn & { hint: string | null; every: 'off' | 'hour' | 'day'; config: Record<string, string> };
 
 const GROUPS: [string, Connector['kind'][]][] = [
+  ['Any software', ['tool']],
   ['Your data', ['data', 'message']],
   ['AI and creation', ['ai', 'image']],
 ];
@@ -53,7 +54,7 @@ export function Connect() {
                     {c.name} {c.demo && <span className="badge plain tiny">sample data</span>}
                   </b>
                   <span className={`tiny ${c.status === 'failed' ? 'down' : 'faint'} truncate`}>
-                    {c.status === 'failed' ? c.last_error : c.kind === 'ai' || c.kind === 'image' ? `Ready${c.hint ? ` · key ${c.hint}` : ''}` : c.last_sync_at ? `Synced ${ago(c.last_sync_at)}${c.hint ? ` · key ${c.hint}` : ''}` : 'Not synced yet'}
+                    {c.status === 'failed' ? c.last_error : c.kind === 'tool' ? `Ready${c.actions != null ? ` · ${c.actions} action${c.actions === 1 ? '' : 's'}` : ''}${c.config?.host ? ` · ${c.config.host}` : ''}` : c.kind === 'ai' || c.kind === 'image' ? `Ready${c.hint ? ` · key ${c.hint}` : ''}` : c.last_sync_at ? `Synced ${ago(c.last_sync_at)}${c.hint ? ` · key ${c.hint}` : ''}` : 'Not synced yet'}
                   </span>
                 </div>
                 {(c.kind === 'data' || c.kind === 'message') && isOwner && (
@@ -166,7 +167,12 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
         )}
         {p.settings.map((s) => (
           <Field key={s.key} label={s.label} hint={s.help ?? undefined} htmlFor={`c-${s.key}`}>
-            {s.options ? (
+            {s.options?.length === 1 ? (
+              <label className="row gap-8 small" style={{ alignItems: 'flex-start' }}>
+                <input id={`c-${s.key}`} type="checkbox" checked={cfg[s.key] === s.options[0]} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.checked ? s.options![0] : '' })} required={s.required} style={{ marginTop: 3 }} />
+                <span>Yes</span>
+              </label>
+            ) : s.options ? (
               <select id={`c-${s.key}`} className="select" value={cfg[s.key] ?? s.default ?? ''} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.value })}>
                 {s.options.map((o) => (
                   <option key={o}>{o}</option>
@@ -190,7 +196,13 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
           <ShieldCheck size={16} />
           <span>
             {p.secret ? 'The key is encrypted before it is saved, is used only from this server, and is never sent back to any browser. ' : ''}
-            {data ? 'Surge only reads from this tool, except Telegram, which sends only the messages you or your automations choose.' : 'Only the data wired into a window is sent, and only when someone asks.'}
+            {p.kind === 'tool'
+              ? p.key === 'mcp_local'
+                ? 'The program runs on this computer with your permissions, without a shell, and only when someone with the owner role runs an action. Only connect programs you trust.'
+                : 'Surge only does what you or your automations ask: each action runs when you press Run, or when an automation you set up runs it. What the app sends back is treated as data, never as instructions.'
+              : data
+                ? 'Surge only reads from this tool, except Telegram, which sends only the messages you or your automations choose.'
+                : 'Only the data wired into a window is sent, and only when someone asks.'}
           </span>
         </div>
         <ErrorLine error={save.error} />

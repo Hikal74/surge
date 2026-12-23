@@ -8,7 +8,7 @@ import { ago, compact } from '../lib/format';
 import { ErrorLine, Sparkline, useToast } from '../ui';
 import { EMPTY, steps, toContext, type Bundle, type Series, type TableData, type Win } from './model';
 
-export type Conn = { id: number; provider: string; kind: 'data' | 'ai' | 'image' | 'message'; name: string; demo: boolean; status: string; last_sync_at: string | null; last_error: string | null; app_id: number | null };
+export type Conn = { id: number; provider: string; kind: 'data' | 'ai' | 'image' | 'message' | 'tool'; name: string; actions?: number | null; demo: boolean; status: string; last_sync_at: string | null; last_error: string | null; app_id: number | null };
 export type Sources = { metrics: { id: number; name: string; unit: string }[]; kinds: { key: string; label: string }[]; connections: Conn[] };
 export type WinProps = { win: Win; input: Bundle; publish: (b: Bundle) => void; set: (p: Record<string, any>) => void; chain: () => { up: Win[]; down: Win[] }; space: string };
 
@@ -518,6 +518,157 @@ export function NoteWin({ win, publish, set }: WinProps) {
   return <textarea className="input s-note" value={text} onChange={(e) => set({ text: e.target.value })} placeholder="Write a prompt, a plan, anything. It flows into whatever you wire it to." maxLength={4000} aria-label="Note" />;
 }
 
+type ToolField = { type: 'string' | 'number' | 'boolean' | 'json'; description: string | null; required: boolean; options: string[] | null };
+type ToolDef = { name: string; title: string | null; description: string | null; input: Record<string, ToolField> };
+type ToolOut = { text: string; table: { columns: string[]; rows: (string | number | null)[][] } | null; isError: boolean };
+
+const parseArgs = (s: unknown): Record<string, string> => {
+  try {
+    const v = JSON.parse(String(s ?? '{}'));
+    return v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'string')) as Record<string, string> : {};
+  } catch {
+    return {};
+  }
+};
+
+export function ToolWin({ win, input, publish, set }: WinProps) {
+  const { ws, base, canEdit } = useWs();
+  const src = useSources().data;
+  const apps = src?.connections.filter((c) => c.kind === 'tool') ?? [];
+  const cid: number | null = win.props.connection_id ?? null;
+  const conn = apps.find((c) => c.id === cid);
+  const toolName: string = win.props.tool ?? '';
+  const args = parseArgs(win.props.args);
+  const auto = win.props.auto === true;
+  const tools = useQuery({ queryKey: [ws.id, 'studio', 'tools', cid], queryFn: () => api.get<ToolDef[]>(`${base}/connections/${cid}/tools`), enabled: !!conn && canEdit, staleTime: 5 * 60_000, retry: false });
+  const tool = tools.data?.find((t) => t.name === toolName);
+  const [out, setOut] = useState<ToolOut | null>(win.props.last ? { text: String(win.props.last), table: null, isError: false } : null);
+  const wired = input.text ?? (input.table ? JSON.stringify(input.table.rows.slice(0, 50)) : input.series.length ? input.series.map((s) => `${s.name}: ${s.points.at(-1)?.value ?? ''}`).join('\n') : '');
+  const fill = (v: string) => v.split('{{input}}').join(wired);
+  const run = useMutation({
+    mutationFn: () => {
+      const a: Record<string, unknown> = {};
+      for (const [k, f] of Object.entries(tool?.input ?? {})) {
+        const raw = args[k];
+        if (raw == null || raw === '') continue;
+        const v = fill(raw);
+        if (f.type === 'number') a[k] = Number(v);
+        else if (f.type === 'boolean') a[k] = v === 'true';
+        else if (f.type === 'json') {
+          try {
+            a[k] = JSON.parse(v);
+          } catch {
+            a[k] = v;
+          }
+        } else a[k] = v;
+      }
+      return api.post<ToolOut>(`${base}/connections/${cid}/call`, { tool: toolName, arguments: a });
+    },
+    onSuccess: (r) => {
+      setOut(r);
+      set({ last: r.text.slice(0, 3900) });
+    },
+  });
+  useSend(publish, out ? { ...EMPTY, text: out.text || null, table: out.table ? { name: toolName, ...out.table } : null } : null);
+  const runRef = useRef(run.mutate);
+  runRef.current = run.mutate;
+  useEffect(() => {
+    if (!auto || !wired || !tool) return;
+    const t = setTimeout(() => runRef.current(), 1500);
+    return () => clearTimeout(t);
+  }, [auto, wired, tool?.name]);
+
+  if (!apps.length)
+    return (
+      <p className="tiny faint">
+        Connect an app first: any MCP server, a program on this Mac or your Shortcuts. <Link to={`/w/${ws.id}/connect`}>Connect</Link>
+      </p>
+    );
+  return (
+    <div className="col" style={{ gap: 8, height: '100%' }}>
+      <div className="row gap-4">
+        <select className="select select-sm grow" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null, tool: '', args: '{}' })} aria-label="App">
+          <option value="">Choose an app…</option>
+          {apps.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {conn && (
+          <select className="select select-sm grow" value={toolName} onChange={(e) => set({ tool: e.target.value, args: '{}' })} aria-label="Action">
+            <option value="">{tools.isLoading ? 'Loading…' : 'Choose an action…'}</option>
+            {tools.data?.map((t) => (
+              <option key={t.name} value={t.name}>
+                {t.title ?? t.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <ErrorLine error={tools.error} />
+      {tool && (
+        <>
+          {tool.description && <p className="tiny muted" style={{ margin: 0 }}>{tool.description}</p>}
+          {Object.entries(tool.input).map(([k, f]) => (
+            <label key={k} className="col" style={{ gap: 2 }}>
+              <span className="tiny muted">
+                {k}
+                {f.required ? ' *' : ''}
+                {f.description ? ` · ${f.description}` : ''}
+              </span>
+              {f.options ? (
+                <select className="select select-sm" value={args[k] ?? ''} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }) })}>
+                  <option value="" />
+                  {f.options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : f.type === 'boolean' ? (
+                <select className="select select-sm" value={args[k] ?? ''} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }) })}>
+                  <option value="" />
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              ) : (
+                <input className="input" style={{ height: 30 }} value={args[k] ?? ''} placeholder={f.type === 'json' ? 'JSON' : f.type === 'number' ? '0' : 'Text, or {{input}} for wired data'} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }).slice(0, 3900) })} />
+              )}
+            </label>
+          ))}
+          <div className="row gap-8">
+            {canEdit && (
+              <button className="btn btn-primary btn-sm" onClick={() => run.mutate()} disabled={run.isPending}>
+                {run.isPending ? 'Running…' : 'Run'}
+              </button>
+            )}
+            {Object.values(tool.input).some((f) => f.type === 'string') && (
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  const k = Object.entries(tool.input).find(([, f]) => f.type === 'string' && !f.options)?.[0];
+                  if (k) set({ args: JSON.stringify({ ...args, [k]: '{{input}}' }) });
+                }}
+              >
+                Use wired data
+              </button>
+            )}
+            <label className="tiny row gap-4" style={{ marginLeft: 'auto' }} title="Runs again by itself when the wired data changes">
+              <input type="checkbox" checked={auto} onChange={(e) => set({ auto: e.target.checked })} disabled={!canEdit} /> Run on new data
+            </label>
+          </div>
+        </>
+      )}
+      <ErrorLine error={run.error} />
+      {out && (
+        <div className="s-preview grow" style={{ maxHeight: 'none', overflow: 'auto' }}>
+          {out.isError && <b className="down">The app reported a problem. </b>}
+          {out.table ? <MiniTable t={out.table} max={30} /> : out.text || <span className="faint">Done, nothing came back.</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const PAGES = ['home', 'ideas', 'roadmap', 'metrics', 'finance', 'investors', 'discovery', 'calendar', 'graph', 'insights', 'automations', 'team', 'apps', 'docs'];
 
 export function PageWin({ win, set }: WinProps) {
@@ -537,7 +688,7 @@ export function PageWin({ win, set }: WinProps) {
   );
 }
 
-const DOTS: Record<string, string> = { stripe: '#635bff', github: '#24292f', sheets: '#1f8a4c', telegram: '#2aa3dd', api: '#9c4f86', claude: '#d97757', chatgpt: '#10a37f', higgsfield: '#c2352e' };
+const DOTS: Record<string, string> = { mcp: '#007aff', mcp_local: '#1d1d1f', shortcuts: '#af52de', stripe: '#635bff', github: '#24292f', sheets: '#1f8a4c', telegram: '#2aa3dd', api: '#9c4f86', claude: '#d97757', chatgpt: '#10a37f', higgsfield: '#c2352e' };
 export const ProviderDot = ({ p }: { p: string }) => <span className="p-dot" style={{ background: DOTS[p] ?? 'var(--hi)' }} />;
 
-export const BODY = { metrics: MetricsWin, connection: ConnectionWin, list: ListWin, chart: ChartWin, table: TableWin, analysis: AnalysisWin, ai: AiWin, image: ImageWin, tasks: TasksWin, telegram: TelegramWin, note: NoteWin, page: PageWin };
+export const BODY = { metrics: MetricsWin, connection: ConnectionWin, list: ListWin, chart: ChartWin, table: TableWin, analysis: AnalysisWin, ai: AiWin, image: ImageWin, tasks: TasksWin, telegram: TelegramWin, note: NoteWin, page: PageWin, tool: ToolWin };

@@ -14,7 +14,8 @@ export type Provider = {
   blurb: string;
   icon: string;
   color: string;
-  kind: 'data' | 'ai' | 'image' | 'message';
+  kind: 'data' | 'ai' | 'image' | 'message' | 'tool';
+  local?: 'spawn' | 'shortcuts';
   secret?: { label: string; placeholder: string; pattern: RegExp; help: string; optional?: boolean };
   settings: Setting[];
   demo?: (id: number, config: Record<string, string>) => Synced;
@@ -424,5 +425,48 @@ const higgsfield: Provider = {
   settings: [{ key: 'model', label: 'Model', default: 'higgsfield-ai/soul/v2/standard', pattern: /^[a-z0-9-]+(\/[a-z0-9._-]+){1,4}$/ }],
 };
 
-export const PROVIDERS: Provider[] = [stripe, github, sheets, telegram, api, claude, chatgpt, higgsfield];
+const mcp: Provider = {
+  key: 'mcp',
+  name: 'Any app with MCP',
+  blurb: 'Paste the MCP address of any app (Notion, Slack, Linear, Figma, Spotify and thousands more). Its actions become a window you can wire to everything else.',
+  icon: 'plug',
+  color: 'sky',
+  kind: 'tool',
+  secret: { label: 'Access token (if the app gives you one)', placeholder: 'token', pattern: /^[\x21-\x7e]{8,2000}$/, help: 'Sent as a Bearer token. Stored encrypted and never shown again.', optional: true },
+  settings: [
+    { key: 'url', label: 'MCP server address', placeholder: 'https://…/mcp', required: true, pattern: /^https:\/\/[^\s]{4,2000}$/, help: 'Only https addresses. Find it in the app’s settings or docs under MCP.' },
+    { key: 'name', label: 'Name in Surge', placeholder: 'Notion', pattern: /^.{1,60}$/ },
+  ],
+};
+
+const mcpLocal: Provider = {
+  key: 'mcp_local',
+  name: 'MCP program on this Mac',
+  blurb: 'Run an MCP server that lives on your computer, such as files, Apple Notes or a database. Only in the desktop app.',
+  icon: 'terminal',
+  color: 'navy',
+  kind: 'tool',
+  local: 'spawn',
+  secret: { label: 'Secret for the program (optional)', placeholder: 'value', pattern: /^[\x20-\x7e]{1,2000}$/, help: 'Passed to the program as the variable you name below. Stored encrypted.', optional: true },
+  settings: [
+    { key: 'command', label: 'Program', placeholder: 'npx', required: true, pattern: /^[\w./@+-]{1,200}$/, help: 'For example npx, uvx, node or a full path. It runs without a shell.' },
+    { key: 'args', label: 'Arguments', placeholder: '-y @modelcontextprotocol/server-filesystem /Users/me/Documents', pattern: /^[^\n\r\0]{0,1500}$/ },
+    { key: 'envname', label: 'Name of the secret variable', placeholder: 'API_KEY', pattern: /^[A-Z][A-Z0-9_]{0,60}$/ },
+    { key: 'name', label: 'Name in Surge', placeholder: 'My files', pattern: /^.{1,60}$/ },
+    { key: 'trust', label: 'I trust this program and want Surge to run it on this computer', required: true, options: ['yes'] },
+  ],
+};
+
+const shortcuts: Provider = {
+  key: 'shortcuts',
+  name: 'Mac Shortcuts',
+  blurb: 'Run any of your Shortcuts and use what they return. Reaches Music, Notes, Reminders, Mail, Home and most Mac apps.',
+  icon: 'lightning',
+  color: 'violet',
+  kind: 'tool',
+  local: 'shortcuts',
+  settings: [],
+};
+
+export const PROVIDERS: Provider[] = [stripe, github, sheets, telegram, api, mcp, mcpLocal, shortcuts, claude, chatgpt, higgsfield];
 export const provider = (key: string) => PROVIDERS.find((p) => p.key === key);

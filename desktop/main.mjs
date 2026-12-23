@@ -89,6 +89,7 @@ async function boot() {
     migrations: path.join(build, 'migrations'),
     secure: false,
     lockHost: true,
+    localTools: true,
     devicePort: readSettings().devices === true ? 47220 : undefined,
   });
   origin = local.url;
@@ -155,17 +156,86 @@ const clampBounds = (b) => {
   return { width, height, x: Math.min(Math.max(want.x, area.x), area.x + area.width - width), y: Math.min(Math.max(want.y, area.y), area.y + area.height - height) };
 };
 
+const boards = new Map();
+const overlays = new Map();
+let overlayT = null;
+let surgeActive = true;
+const WID = /^[a-z0-9]{4,16}$/;
+const BOARD = /^\d{1,9}:\d{1,9}$/;
+
 const saveFloating = () => {
   clearTimeout(floatSave);
   floatSave = setTimeout(() => {
     if (quitting) return;
-    const list = [...floating.values()].filter((f) => !f.win.isDestroyed()).map((f) => ({ route: f.route, ...f.win.getBounds(), onTop: f.win.isAlwaysOnTop() }));
-    writeSettings({ ...readSettings(), floating: list.slice(0, 24) });
+    const list = [...floating.values()].filter((f) => !f.win.isDestroyed()).map((f) => ({ route: f.route, group: f.group, wid: f.wid, ...f.win.getBounds(), onTop: f.win.isAlwaysOnTop() }));
+    writeSettings({ ...readSettings(), floating: list.slice(0, 64), boards: Object.fromEntries(boards) });
   }, 400);
 };
 
-function float(route, bounds, onTop = false) {
-  if (floating.size >= 24) return null;
+const anchor = (b, side) => ({ x: side === 'out' ? b.x + b.width : b.x, y: b.y + Math.min(b.height / 2, 140) });
+
+function paintOverlays() {
+  overlayT = null;
+  const segs = [];
+  for (const [key, wires] of boards) {
+    const wins = new Map([...floating.values()].filter((f) => f.group === `board:${key}` && !f.win.isDestroyed() && f.win.isVisible() && !f.win.isMinimized()).map((f) => [f.wid, f.win]));
+    for (const w of wires) {
+      const a = wins.get(w.from);
+      const b = wins.get(w.to);
+      if (!a || !b) continue;
+      const p = anchor(a.getBounds(), 'out');
+      const q = anchor(b.getBounds(), 'in');
+      segs.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y });
+    }
+  }
+  if (!segs.length) {
+    for (const o of overlays.values()) o.destroy();
+    overlays.clear();
+    return;
+  }
+  const displays = screen.getAllDisplays();
+  for (const [id, o] of overlays) if (!displays.some((d) => d.id === id)) (o.destroy(), overlays.delete(id));
+  for (const d of displays) {
+    let o = overlays.get(d.id);
+    if (!o || o.isDestroyed()) {
+      o = new BrowserWindow({
+        ...d.bounds,
+        transparent: true,
+        frame: false,
+        hasShadow: false,
+        focusable: false,
+        resizable: false,
+        movable: false,
+        skipTaskbar: true,
+        show: false,
+        backgroundColor: '#00000000',
+        webPreferences: { preload: path.join(here, 'overlay.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
+      });
+      o.setIgnoreMouseEvents(true);
+      o.setAlwaysOnTop(true, 'floating');
+      o.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+      o.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      o.webContents.on('will-navigate', (e) => e.preventDefault());
+      o.loadFile(path.join(here, 'overlay.html'));
+      o.once('ready-to-show', () => surgeActive && o.showInactive());
+      overlays.set(d.id, o);
+    }
+    const send = () => o.webContents.send('surge:wires', { origin: { x: d.bounds.x, y: d.bounds.y }, segs });
+    if (o.webContents.isLoading()) o.webContents.once('did-finish-load', send);
+    else send();
+    if (surgeActive && !o.isVisible()) o.showInactive();
+  }
+}
+const repaint = () => {
+  if (!overlayT) overlayT = setTimeout(paintOverlays, 16);
+};
+const showWires = (on) => {
+  surgeActive = on;
+  for (const o of overlays.values()) if (!o.isDestroyed()) on ? o.showInactive() : o.hide();
+};
+
+function float(route, bounds, onTop = false, group = 'desk', wid = null) {
+  if (floating.size >= 64 || (group === 'desk' && [...floating.values()].filter((f) => f.group === 'desk').length >= 24)) return null;
   const b = clampBounds(bounds);
   const win = harden(
     new BrowserWindow({
@@ -182,12 +252,14 @@ function float(route, bounds, onTop = false) {
   );
   if (onTop) win.setAlwaysOnTop(true, 'floating');
   const id = win.id;
-  floating.set(id, { win, route });
-  win.once('ready-to-show', () => win.showInactive());
+  floating.set(id, { win, route, group, wid });
+  win.once('ready-to-show', () => (win.showInactive(), repaint()));
   win.on('moved', saveFloating);
   win.on('resized', saveFloating);
+  for (const ev of ['move', 'resize', 'minimize', 'restore', 'show', 'hide']) win.on(ev, repaint);
   win.on('closed', () => {
     floating.delete(id);
+    repaint();
     if (!quitting) saveFloating();
   });
   const sep = route.includes('?') ? '&' : '?';
@@ -309,7 +381,7 @@ ipcMain.handle('surge:float', (e, items) => {
 ipcMain.handle('surge:gather', (e, ws) => {
   if (!fromMain(e) || !Number.isInteger(ws)) return [];
   const mine = (r) => r === `/w/${ws}` || r.startsWith(`/w/${ws}/`) || r.startsWith(`/w/${ws}?`);
-  const picked = [...floating.values()].filter((f) => !f.win.isDestroyed() && mine(f.route));
+  const picked = [...floating.values()].filter((f) => !f.win.isDestroyed() && f.group === 'desk' && mine(f.route));
   const out = picked.map((f) => {
     const b = f.win.getBounds();
     return { route: f.route, w: b.width, h: b.height };
@@ -319,7 +391,43 @@ ipcMain.handle('surge:gather', (e, ws) => {
   main.focus();
   return out;
 });
-ipcMain.handle('surge:floating', (e, ws) => (fromMain(e) && Number.isInteger(ws) ? [...floating.values()].filter((f) => f.route === `/w/${ws}` || f.route.startsWith(`/w/${ws}/`)).length : 0));
+ipcMain.handle('surge:floating', (e, ws) => (fromMain(e) && Number.isInteger(ws) ? [...floating.values()].filter((f) => f.group === 'desk' && (f.route === `/w/${ws}` || f.route.startsWith(`/w/${ws}/`))).length : 0));
+const cleanWires = (wires) => (Array.isArray(wires) ? wires.slice(0, 80).filter((w) => WID.test(String(w?.from)) && WID.test(String(w?.to))).map((w) => ({ from: String(w.from), to: String(w.to) })) : []);
+ipcMain.handle('surge:float-board', (e, key, wires, items) => {
+  if (!fromMain(e) || !BOARD.test(String(key)) || !Array.isArray(items)) return 0;
+  const [ws, space] = String(key).split(':');
+  for (const f of [...floating.values()]) if (f.group === `board:${key}`) f.win.destroy();
+  boards.set(String(key), cleanWires(wires));
+  let n = 0;
+  for (const it of items.slice(0, 40)) {
+    const wid = String(it?.win ?? '');
+    if (!WID.test(wid)) continue;
+    const r = routeFrom(`${origin}/w/${ws}/studio?space=${space}&win=${wid}`);
+    if (!r) continue;
+    if (float(r, { x: Number(it.x), y: Number(it.y), w: Number(it.w), h: Number(it.h) }, false, `board:${key}`, wid)) n++;
+  }
+  saveFloating();
+  repaint();
+  return n;
+});
+ipcMain.handle('surge:gather-board', (e, key) => {
+  if (!fromMain(e) || !BOARD.test(String(key))) return 0;
+  let n = 0;
+  for (const f of [...floating.values()]) if (f.group === `board:${key}`) (f.win.destroy(), n++);
+  boards.delete(String(key));
+  saveFloating();
+  repaint();
+  main.focus();
+  return n;
+});
+ipcMain.handle('surge:board-count', (e, key) => (fromMain(e) && BOARD.test(String(key)) ? [...floating.values()].filter((f) => f.group === `board:${key}`).length : 0));
+ipcMain.handle('surge:board-wires', (e, key, wires) => {
+  if (!fromMain(e) || !BOARD.test(String(key)) || !boards.has(String(key))) return false;
+  boards.set(String(key), cleanWires(wires));
+  saveFloating();
+  repaint();
+  return true;
+});
 ipcMain.handle('surge:pin', (e, on) => {
   const f = floatOf(e);
   if (!f) return null;
@@ -381,10 +489,18 @@ app.whenReady().then(async () => {
   const arg = process.argv.find((a) => a.startsWith('surge://'));
   if (arg) pendingRoute = routeFrom(arg);
   createMain();
-  const saved = readSettings().floating;
-  if (Array.isArray(saved))
-    for (const f of saved.slice(0, 24)) {
+  const st = readSettings();
+  if (st.boards && typeof st.boards === 'object') for (const [k, w] of Object.entries(st.boards).slice(0, 20)) if (BOARD.test(k)) boards.set(k, cleanWires(w));
+  if (Array.isArray(st.floating))
+    for (const f of st.floating.slice(0, 64)) {
       const r = routeFrom(`${origin}${String(f?.route ?? '')}`);
-      if (r && r.startsWith('/w/')) float(r, { x: f.x, y: f.y, w: f.width, h: f.height }, f.onTop === true);
+      if (!r || !r.startsWith('/w/')) continue;
+      const g = typeof f.group === 'string' && /^board:\d{1,9}:\d{1,9}$/.test(f.group) && WID.test(String(f.wid)) ? f.group : 'desk';
+      float(r, { x: f.x, y: f.y, w: f.width, h: f.height }, f.onTop === true, g, g === 'desk' ? null : String(f.wid));
     }
+  app.on('browser-window-focus', () => showWires(true));
+  app.on('browser-window-blur', () => setTimeout(() => !BrowserWindow.getFocusedWindow() && showWires(false), 120));
+  screen.on('display-added', repaint);
+  screen.on('display-removed', repaint);
+  screen.on('display-metrics-changed', repaint);
 });

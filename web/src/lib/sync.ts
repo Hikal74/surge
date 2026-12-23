@@ -42,6 +42,10 @@ export const desktop =
         floating?: (ws: number) => Promise<number>;
         pin?: (on: boolean) => Promise<boolean | null>;
         pinned?: () => Promise<boolean | null>;
+        floatBoard?: (key: string, wires: { from: string; to: string }[], items: { win: string; x: number; y: number; w: number; h: number }[]) => Promise<number>;
+        gatherBoard?: (key: string) => Promise<number>;
+        boardCount?: (key: string) => Promise<number>;
+        boardWires?: (key: string, wires: { from: string; to: string }[]) => Promise<boolean>;
       };
     }
   ).surgeDesktop ?? null;

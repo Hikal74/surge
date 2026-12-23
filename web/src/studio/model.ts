@@ -13,6 +13,7 @@ import {
   Plugs,
   Table,
   AppWindow,
+  PuzzlePiece,
 } from '@phosphor-icons/react';
 
 export type Point = { on: string; value: number };
@@ -21,7 +22,7 @@ export type TableData = { name?: string; columns: string[]; rows: (string | numb
 export type Bundle = { series: Series[]; table: TableData | null; text: string | null; image: string | null };
 export const EMPTY: Bundle = { series: [], table: null, text: null, image: null };
 
-export type Kind = 'metrics' | 'connection' | 'list' | 'chart' | 'table' | 'analysis' | 'ai' | 'image' | 'telegram' | 'tasks' | 'note' | 'page';
+export type Kind = 'metrics' | 'connection' | 'list' | 'chart' | 'table' | 'analysis' | 'ai' | 'image' | 'telegram' | 'tasks' | 'note' | 'page' | 'tool';
 export type Win = { id: string; kind: Kind; title?: string; x: number; y: number; w: number; h: number; min?: boolean; props: Record<string, any> };
 export type Wire = { id: string; from: string; to: string };
 export type Layout = { windows: Win[]; wires: Wire[]; view?: { x: number; y: number; z: number } };
@@ -40,6 +41,7 @@ export const KINDS: Record<Kind, { label: string; group: Group; icon: typeof Plu
   ai: { label: 'Assistant', group: 'Think', icon: ChatCircleDots, w: 420, h: 420, input: true, output: true, hint: 'Claude, ChatGPT or the built-in analyst' },
   image: { label: 'Image', group: 'Make', icon: Image, w: 340, h: 400, input: true, output: true, hint: 'Higgsfield images from wired text' },
   tasks: { label: 'Make tasks', group: 'Act', icon: CheckSquare, w: 320, h: 280, input: true, output: false, hint: 'Next steps become tasks' },
+  tool: { label: 'Any app', group: 'Act', icon: PuzzlePiece, w: 400, h: 400, input: true, output: true, hint: 'Run an action in any connected app' },
   telegram: { label: 'Send to Telegram', group: 'Act', icon: PaperPlaneTilt, w: 320, h: 260, input: true, output: false, hint: 'Send wired text to your chat' },
 };
 export const GROUPS: Group[] = ['Sources', 'See', 'Think', 'Make', 'Act'];

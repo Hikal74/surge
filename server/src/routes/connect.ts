@@ -17,7 +17,7 @@ const settings = z.record(z.string().regex(/^[a-z]{1,20}$/), z.string().trim().m
 
 const win = z.object({
   id: z.string().regex(/^[a-z0-9]{4,16}$/),
-  kind: z.enum(['metrics', 'connection', 'list', 'chart', 'table', 'analysis', 'ai', 'image', 'telegram', 'tasks', 'note', 'page']),
+  kind: z.enum(['metrics', 'connection', 'list', 'chart', 'table', 'analysis', 'ai', 'image', 'telegram', 'tasks', 'note', 'page', 'tool']),
   title: z.string().max(80).optional(),
   x: z.number().finite().min(-20_000).max(20_000),
   y: z.number().finite().min(-20_000).max(20_000),
@@ -69,16 +69,19 @@ export function connectRouter(db: DB, h: Hub) {
     return secret;
   };
 
+  const available = (p: NonNullable<ReturnType<typeof provider>>) => !p.local || (p.local === 'spawn' ? !!h.local?.spawn : !!h.local?.shortcuts);
+  const tooling = limiter(db, 'tool', 300, 60 * 60_000, 'Too many app actions this hour. Try again later.');
+
   r.get('/connectors', (_req, res) => {
     res.json(
-      PROVIDERS.map((p) => ({
+      PROVIDERS.filter(available).map((p) => ({
         key: p.key,
         name: p.name,
         blurb: p.blurb,
         icon: p.icon,
         color: p.color,
         kind: p.kind,
-        demo: !!p.demo || p.kind !== 'data',
+        demo: !!p.demo || p.kind === 'ai' || p.kind === 'image' || p.kind === 'message',
         secret: p.secret ? { label: p.secret.label, placeholder: p.secret.placeholder, help: p.secret.help, optional: !!p.secret.optional } : null,
         settings: p.settings.map((s) => ({ key: s.key, label: s.label, placeholder: s.placeholder ?? null, required: !!s.required, help: s.help ?? null, default: s.default ?? null, options: s.options ?? null })),
       })),
@@ -92,12 +95,13 @@ export function connectRouter(db: DB, h: Hub) {
   r.post('/connections', ownerOnly, async (req, res) => {
     const b = z.object({ provider: z.string().max(20), name: name.optional(), demo: z.boolean().default(false), secret: z.string().trim().max(600).optional(), config: settings.default({}), every: z.enum(['off', 'hour', 'day']).default('off') }).parse(req.body);
     const p = provider(b.provider);
-    if (!p) throw new HttpError(400, 'Unknown connector');
+    if (!p || !available(p)) throw new HttpError(400, 'Unknown connector');
+    if (p.kind === 'tool' && b.demo) throw new HttpError(400, 'This connector has no sample data');
     const ws = req.ws!.id;
     if ((db.prepare('SELECT COUNT(*) n FROM connections WHERE workspace_id = ?').get(ws) as any).n >= 50) throw new HttpError(400, 'At most 50 connections per workspace');
     const config = check(p, b.config, b.demo);
     const secret = checkSecret(p, b.secret, b.demo);
-    const label = b.name ?? (b.demo ? `${p.name} (sample)` : p.name);
+    const label = b.name ?? (b.demo ? `${p.name} (sample)` : p.kind === 'tool' && config.name ? config.name : p.kind === 'tool' && config.url ? new URL(config.url).hostname.slice(0, 60) : p.name);
     const row = db
       .prepare('INSERT INTO connections (workspace_id, provider, name, secret, hint, config, demo, every, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
       .get(ws, p.key, label, secret ? h.box.seal(ws, secret) : null, secret ? `…${secret.slice(-4)}` : null, JSON.stringify(config), b.demo ? 1 : 0, p.kind === 'data' || p.kind === 'message' ? b.every : 'off', req.user!.id) as { id: number };
@@ -107,6 +111,14 @@ export function connectRouter(db: DB, h: Hub) {
     if (p.kind === 'data' || p.kind === 'message') {
       try {
         synced = await h.sync(row.id, { ws, user: req.user!.id, source: 'user' });
+      } catch (e) {
+        error = (e as Error).message;
+      }
+    }
+    if (p.kind === 'tool') {
+      try {
+        const list = await h.tools(ws, row.id);
+        synced = { note: `${list.length} action${list.length === 1 ? '' : 's'} available` };
       } catch (e) {
         error = (e as Error).message;
       }
@@ -144,6 +156,38 @@ export function connectRouter(db: DB, h: Hub) {
     } catch (e) {
       throw new HttpError(502, (e as Error).message);
     }
+  });
+
+  r.get('/connections/:id/tools', canEdit, async (req, res) => {
+    const c = own(req);
+    tooling.check(String(req.ws!.id));
+    tooling.hit(String(req.ws!.id));
+    if (provider(c.provider)?.kind !== 'tool') throw new HttpError(400, 'This connection has no actions');
+    try {
+      res.json(await h.tools(req.ws!.id, c.id));
+    } catch (e) {
+      throw new HttpError(502, (e as Error).message);
+    }
+  });
+
+  r.post('/connections/:id/call', canEdit, async (req, res) => {
+    const c = own(req);
+    tooling.check(String(req.ws!.id));
+    tooling.hit(String(req.ws!.id));
+    const p = provider(c.provider);
+    if (p?.kind !== 'tool') throw new HttpError(400, 'This connection has no actions');
+    if (p.local && req.ws!.role !== 'owner') throw new HttpError(403, 'Only the owner can run programs on this computer');
+    const b = z.object({ tool: z.string().min(1).max(128), arguments: z.record(z.string().regex(/^[\w.-]{1,64}$/), z.unknown()).default({}) }).parse(req.body);
+    if (JSON.stringify(b.arguments).length > 20_000) throw new HttpError(400, 'Those inputs are too large');
+    const args = Object.fromEntries(Object.entries(b.arguments).filter(([k]) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype'));
+    let out;
+    try {
+      out = await h.call(req.ws!.id, c.id, b.tool, args);
+    } catch (e) {
+      throw new HttpError(502, (e as Error).message);
+    }
+    log(db, req, 'connection', c.id, 'run', `Ran ${b.tool.slice(0, 60)} in ${c.name}`);
+    res.json(out);
   });
 
   r.get('/connections/:id/data', (req, res) => {

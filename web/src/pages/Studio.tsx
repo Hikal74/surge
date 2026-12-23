@@ -2,12 +2,13 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEv
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowsOut, CaretDown, CaretUp, FlowArrow, MagnifyingGlassMinus, MagnifyingGlassPlus, Plus, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowSquareIn, ArrowSquareOut, ArrowsOut, CaretDown, CaretUp, FlowArrow, MagnifyingGlassMinus, MagnifyingGlassPlus, Plus, Sparkle, X } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useWs } from '../lib/session';
 import { ConfirmButton, Empty, ErrorLine, Skeleton, useToast } from '../ui';
 import { createsLoop, describe, EMPTY, flavour, GROUPS, KINDS, merge, sig, uid, type Bundle, type Kind, type Layout, type Space, type Win, type Wire } from '../studio/model';
 import { BODY, useSources, type Sources } from '../studio/windows';
+import { desktop } from '../lib/sync';
 
 type Drag = { kind: 'move' | 'size' | 'pan'; id?: string; sx: number; sy: number; ox: number; oy: number; ow?: number; oh?: number } | null;
 type Pending = { from: string; x: number; y: number } | null;
@@ -16,7 +17,17 @@ const GRID = 10;
 const snap = (n: number) => Math.round(n / GRID) * GRID;
 const portY = (w: Win) => w.y + (w.min ? 20 : Math.min(w.h / 2, 120));
 
+const studioChannel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('surge-studio');
+
 export function Studio() {
+  const [params] = useSearchParams();
+  const solo = params.get('win');
+  const sid = Number(params.get('space'));
+  if (solo && /^[a-z0-9]{4,16}$/.test(solo) && sid) return <SoloWin spaceId={sid} winId={solo} />;
+  return <Board />;
+}
+
+function Board() {
   const { ws, base, canEdit, isOwner } = useWs();
   const qc = useQueryClient();
   const toast = useToast();
@@ -100,6 +111,50 @@ export function Studio() {
   const setProps = useCallback((id: string, p: Record<string, any>) => change((l) => ({ ...l, windows: l.windows.map((w) => (w.id === id ? { ...w, props: { ...w.props, ...p } } : w)) })), [change]);
   const front = useCallback((id: string) => setLayout((l) => (l.windows.at(-1)?.id === id ? l : { ...l, windows: [...l.windows.filter((w) => w.id !== id), l.windows.find((w) => w.id === id)!] })), []);
   const publish = useCallback((id: string, b: Bundle) => setOutputs((o) => (o[id] && sig(o[id]) === sig(b) ? o : { ...o, [id]: b })), []);
+  const boardKey = active ? `${ws.id}:${active.id}` : '';
+  const [onDesktop, setOnDesktop] = useState(0);
+  useEffect(() => {
+    if (!desktop?.boardCount || !boardKey) return;
+    const check = () => desktop?.boardCount?.(boardKey).then(setOnDesktop);
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, [boardKey]);
+  useEffect(() => {
+    if (onDesktop && boardKey) desktop?.boardWires?.(boardKey, layout.wires.map((w) => ({ from: w.from, to: w.to })));
+  }, [layout.wires, onDesktop, boardKey]);
+  useEffect(() => {
+    if (!studioChannel || !boardKey) return;
+    const h = (e: MessageEvent) => {
+      const m = e.data;
+      if (m?.key !== boardKey) return;
+      if (m.t === 'out' && typeof m.from === 'string' && m.b) publish(m.from, m.b as Bundle);
+    };
+    studioChannel.addEventListener('message', h);
+    return () => studioChannel.removeEventListener('message', h);
+  }, [boardKey, publish]);
+  const toDesktop = async () => {
+    if (!desktop?.floatBoard || !stage.current || !layout.windows.length) return;
+    const r = stage.current.getBoundingClientRect();
+    const x0 = Math.min(...layout.windows.map((w) => w.x));
+    const y0 = Math.min(...layout.windows.map((w) => w.y));
+    const x1 = Math.max(...layout.windows.map((w) => w.x + w.w));
+    const y1 = Math.max(...layout.windows.map((w) => w.y + w.h));
+    const k = Math.min(1, (window.screen.availWidth - 80) / (x1 - x0), (window.screen.availHeight - 120) / (y1 - y0));
+    const left = Math.max(window.screenX + r.left, 20);
+    const top = window.screenY + (window.outerHeight - window.innerHeight) + r.top;
+    const n = await desktop.floatBoard(
+      boardKey,
+      layout.wires.map((w) => ({ from: w.from, to: w.to })),
+      layout.windows.map((w) => ({ win: w.id, x: left + (w.x - x0) * k, y: top + (w.y - y0) * k, w: Math.max(320, w.w * Math.max(k, 0.8)), h: Math.max(240, (w.min ? 220 : w.h) * Math.max(k, 0.8)) })),
+    );
+    setOnDesktop(n);
+    if (n) toast(`${n} windows are on your desktop. The wires show while Surge is in front.`);
+  };
+  const fromDesktop = async () => {
+    await desktop?.gatherBoard?.(boardKey);
+    setOnDesktop(0);
+  };
 
   const idsKey = layout.windows.map((w) => w.id).join(',');
   const inputs = useMemo(() => {
@@ -359,6 +414,15 @@ export function Studio() {
           <button className="btn btn-icon btn-sm" onClick={fit} aria-label="Fit everything">
             <ArrowsOut size={13} />
           </button>
+          {desktop?.floatBoard && (onDesktop ? (
+            <button className="btn btn-sm" onClick={fromDesktop} title="Close the desktop windows of this board">
+              <ArrowSquareIn size={13} /> Bring back {onDesktop}
+            </button>
+          ) : (
+            <button className="btn btn-sm" onClick={toDesktop} disabled={!layout.windows.length} title="Open every window of this board on your real desktop, wired together">
+              <ArrowSquareOut size={13} /> Put on desktop
+            </button>
+          ))}
           <Link className="btn btn-sm" to={`/w/${ws.id}/connect`}>
             Connect tools
           </Link>
@@ -390,13 +454,22 @@ export function Studio() {
           }
         }}
       >
+        {onDesktop > 0 && (
+          <div className="studio-hint" style={{ pointerEvents: 'auto' }}>
+            <ArrowSquareOut size={22} />
+            <p>This board is on your desktop: {onDesktop} windows, wired together. The wires show while Surge is in front.</p>
+            <button className="btn btn-sm" onClick={fromDesktop}>
+              <ArrowSquareIn size={13} /> Bring it back here
+            </button>
+          </div>
+        )}
         {!layout.windows.length && (
           <div className="studio-hint">
             <FlowArrow size={22} />
             <p>Add a window, then drag from its right edge to another window to wire them together.</p>
           </div>
         )}
-        <div ref={worldEl} className="studio-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+        <div ref={worldEl} className="studio-world" hidden={onDesktop > 0} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <svg className="studio-wires">
             {layout.wires.map((x) => {
               const a = byId.get(x.from);
@@ -413,7 +486,7 @@ export function Studio() {
                 return <path className="wire pending" d={`M${x1},${y1} C${x1 + dx},${y1} ${pending.x - dx},${pending.y} ${pending.x},${pending.y}`} />;
               })()}
           </svg>
-          {layout.windows.map((w) => (
+          {!onDesktop && layout.windows.map((w) => (
             <WinBox
               key={w.id}
               w={w}
@@ -561,5 +634,98 @@ function AddMenu({ onPick, onClose }: { onPick: (k: Kind) => void; onClose: () =
         </div>
       ))}
     </motion.div>
+  );
+}
+
+
+function SoloWin({ spaceId, winId }: { spaceId: number; winId: string }) {
+  const { ws, base, canEdit } = useWs();
+  const qc = useQueryClient();
+  const key = `${ws.id}:${spaceId}`;
+  const spaces = useQuery({ queryKey: [ws.id, 'studio', 'spaces'], queryFn: () => api.get<Space[]>(`${base}/spaces`) });
+  const space = spaces.data?.find((x) => x.id === spaceId);
+  const [local, setLocal] = useState<Layout | null>(null);
+  const layout = local ?? space?.layout ?? null;
+  const w = layout?.windows.find((x) => x.id === winId);
+  const up = useMemo(() => new Set(layout?.wires.filter((x) => x.to === winId).map((x) => x.from) ?? []), [layout?.wires, winId]);
+  const [outs, setOuts] = useState<Record<string, Bundle>>({});
+  const mine = useRef<Bundle | null>(null);
+  const save = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!studioChannel) return;
+    const h = (e: MessageEvent) => {
+      const m = e.data;
+      if (m?.key !== key) return;
+      if (m.t === 'hello' && mine.current) studioChannel.postMessage({ t: 'out', key, from: winId, b: mine.current });
+      if (m.t === 'out' && typeof m.from === 'string' && m.from !== winId && m.b) setOuts((o) => (o[m.from] && sig(o[m.from]) === sig(m.b) ? o : { ...o, [m.from]: m.b }));
+    };
+    studioChannel.addEventListener('message', h);
+    studioChannel.postMessage({ t: 'hello', key });
+    return () => studioChannel.removeEventListener('message', h);
+  }, [key, winId]);
+  useEffect(() => {
+    if (w) document.title = `${w.title ?? KINDS[w.kind].label} · Surge`;
+  }, [w?.kind, w?.title]);
+  const input = useMemo(() => {
+    const from = [...up].map((id) => outs[id]).filter(Boolean);
+    return from.length ? merge(from) : EMPTY;
+  }, [up, outs]);
+  const publish = useCallback(
+    (b: Bundle) => {
+      if (mine.current && sig(mine.current) === sig(b)) return;
+      mine.current = b;
+      studioChannel?.postMessage({ t: 'out', key, from: winId, b });
+    },
+    [key, winId],
+  );
+  const set = useCallback(
+    (p: Record<string, any>) => {
+      if (!canEdit || !layout) return;
+      const next = { ...layout, windows: layout.windows.map((x) => (x.id === winId ? { ...x, props: { ...x.props, ...p } } : x)) };
+      setLocal(next);
+      if (save.current) clearTimeout(save.current);
+      save.current = setTimeout(async () => {
+        const fresh = (await api.get<Space[]>(`${base}/spaces`)).find((x) => x.id === spaceId);
+        if (!fresh) return;
+        const merged = { ...fresh.layout, windows: fresh.layout.windows.map((x) => (x.id === winId ? { ...x, props: next.windows.find((y) => y.id === winId)!.props } : x)) };
+        await api.put(`${base}/spaces/${spaceId}`, { layout: merged }).catch(() => {});
+        qc.invalidateQueries({ queryKey: [ws.id, 'studio', 'spaces'] });
+      }, 700);
+    },
+    [canEdit, layout, winId, base, spaceId, qc, ws.id],
+  );
+  const chain = useCallback(() => {
+    const l = layout ?? { windows: [], wires: [] };
+    const walk = (dir: 'up' | 'down') => {
+      const seen = new Set<string>();
+      const stack = [winId];
+      while (stack.length) {
+        const n = stack.pop()!;
+        for (const x of l.wires) {
+          const next = dir === 'up' ? (x.to === n ? x.from : null) : x.from === n ? x.to : null;
+          if (next && !seen.has(next)) seen.add(next), stack.push(next);
+        }
+      }
+      return l.windows.filter((x) => seen.has(x.id));
+    };
+    return { up: walk('up'), down: walk('down') };
+  }, [layout, winId]);
+  if (spaces.isLoading) return <Skeleton rows={3} h={50} />;
+  if (!w) return <div className="page small muted">This window was removed from the board.</div>;
+  const K = KINDS[w.kind];
+  const Body = BODY[w.kind];
+  return (
+    <div className={`solo-win k-${w.kind}`}>
+      <div className="solo-head">
+        <span className="s-icon">
+          <K.icon size={13} weight="bold" />
+        </span>
+        <b className="small truncate">{w.title ?? K.label}</b>
+        {K.input && up.size > 0 && <span className="tiny faint truncate" style={{ marginLeft: 'auto' }}>{describe(input) || 'waiting for data'}</span>}
+      </div>
+      <div className="solo-body">
+        <Body win={w} input={input} publish={publish} set={set} chain={chain} space={space?.name ?? 'Studio'} />
+      </div>
+    </div>
   );
 }

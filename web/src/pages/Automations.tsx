@@ -44,6 +44,15 @@ const STEP_LABEL: Record<string, string> = {
   webhook: 'Send to another service',
 };
 
+const MORE_LABEL: Record<string, string> = {
+  sync: 'Sync a connected tool',
+  ask: 'Ask an assistant',
+  tasks_from_answer: 'Turn the answer into tasks',
+  send_telegram: 'Send to Telegram',
+  call_tool: 'Run an app action',
+};
+const stepLabel = (t: string) => STEP_LABEL[t] ?? MORE_LABEL[t] ?? t;
+
 const blank: Draft = { name: '', enabled: true, trigger: { type: 'change', kind: 'task', action: 'create' }, conditions: [], steps: [{ type: 'notify', to: ['owners'], message: '' }] };
 
 const RECIPES: { name: string; text: string; draft: (ctx: { general?: number }) => Draft }[] = [
@@ -182,7 +191,7 @@ export function Automations() {
               <button className="grow col auto-main" onClick={() => canEdit && setEditing({ id: a.id, draft: a })} disabled={!canEdit}>
                 <b>{a.name}</b>
                 <span className="small muted">
-                  {describe(a, kinds, metrics)} → {a.steps.map((s) => STEP_LABEL[s.type]?.toLowerCase()).join(', then ')}
+                  {describe(a, kinds, metrics)} → {a.steps.map((s) => stepLabel(s.type).toLowerCase()).join(', then ')}
                 </span>
                 {a.paused_reason && (
                   <span className="tiny down row gap-4">
@@ -264,7 +273,7 @@ function History({ a, onClose }: { a: Auto; onClose: () => void }) {
               </div>
               {r.steps.map((s, i) => (
                 <div key={i} className={`tiny run-step${s.ok ? '' : ' bad'}`}>
-                  {STEP_LABEL[s.type] ?? s.type}: {s.note}
+                  {stepLabel(s.type)}: {s.note}
                 </div>
               ))}
             </div>

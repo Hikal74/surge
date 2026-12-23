@@ -4,6 +4,7 @@ import { bus } from './bus';
 import type { Box } from './secrets';
 import type { Fetcher } from './outbound';
 import { provider, type Synced, type Table } from './providers';
+import { localSession, remoteSession, resultFrom, splitArgs, toolsFrom, type LocalTools, type ToolDef, type ToolResult } from './tools';
 import { analystAnswer, askClaude, askOpenAI, higgsfieldImage, previewImage, type Bundle } from './ai';
 
 export type Conn = {
@@ -32,7 +33,8 @@ export const publicConn = (c: Conn) => {
     kind: p?.kind ?? 'data',
     name: c.name,
     hint: c.hint,
-    config: JSON.parse(c.config),
+    config: c.provider === 'mcp' ? (({ url, ...rest }: Record<string, string>) => ({ ...rest, host: url ? new URL(url).hostname : null }))(JSON.parse(c.config)) : JSON.parse(c.config),
+    actions: (JSON.parse(c.state) as { tools?: number }).tools ?? null,
     demo: !!c.demo,
     every: c.every,
     status: c.status,
@@ -43,7 +45,7 @@ export const publicConn = (c: Conn) => {
   };
 };
 
-export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number) => Promise<void> }) {
+export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number) => Promise<void>; local?: LocalTools }) {
   const running = new Set<number>();
   const get = (id: number) => db.prepare('SELECT * FROM connections WHERE id = ?').get(id) as Conn | undefined;
   const secretOf = (c: Conn) => (c.secret ? opts.box.open(c.workspace_id, c.secret) : '');
@@ -179,6 +181,59 @@ export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number
     return 'Sent';
   };
 
+  const toolConn = (ws: number, connId: number) => {
+    const c = db.prepare("SELECT * FROM connections WHERE id = ? AND workspace_id = ? AND provider IN ('mcp', 'mcp_local', 'shortcuts')").get(connId, ws) as Conn | undefined;
+    if (!c) throw new Error('That app is not connected');
+    const p = provider(c.provider)!;
+    if (p.local === 'spawn' && !opts.local?.spawn) throw new Error('Programs on this computer only run in the desktop app');
+    if (p.local === 'shortcuts' && !opts.local?.shortcuts) throw new Error('Shortcuts only work in the Mac app');
+    return c;
+  };
+  const session = async <T>(c: Conn, use: (rpc: (method: string, params?: object) => Promise<any>) => Promise<T>): Promise<T> => {
+    const cfg = JSON.parse(c.config) as Record<string, string>;
+    if (c.provider === 'mcp') return use(await remoteSession(opts.fetch, cfg.url, secretOf(c)));
+    return localSession(cfg.command, splitArgs(cfg.args ?? ''), cfg.envname && c.secret ? { [cfg.envname]: secretOf(c) } : {}, use);
+  };
+  const markTools = (c: Conn, list: ToolDef[] | null, err: string | null) => {
+    const state = JSON.parse(c.state) as Record<string, unknown>;
+    if (list) state.tools = list.length;
+    db.prepare("UPDATE connections SET state = ?, status = ?, last_error = ?, last_sync_at = CASE WHEN ? THEN datetime('now') ELSE last_sync_at END, updated_at = datetime('now') WHERE id = ?").run(JSON.stringify(state), err ? 'failed' : 'ok', err, err ? 0 : 1, c.id);
+  };
+  const SHORTCUT_INPUT: ToolDef['input'] = { input: { type: 'string', description: 'Text passed to the shortcut', required: false, options: null } };
+  const tools = async (ws: number, connId: number): Promise<ToolDef[]> => {
+    const c = toolConn(ws, connId);
+    try {
+      const list: ToolDef[] =
+        c.provider === 'shortcuts'
+          ? (await opts.local!.shortcuts!.list()).map((name) => ({ name, title: null, description: 'Runs this shortcut', input: SHORTCUT_INPUT }))
+          : await session(c, async (rpc) => {
+              const out: ToolDef[] = [];
+              let cursor: string | undefined;
+              for (let i = 0; i < 5; i++) {
+                const r = await rpc('tools/list', cursor ? { cursor } : undefined);
+                out.push(...toolsFrom(r?.tools));
+                cursor = typeof r?.nextCursor === 'string' && r.nextCursor.length < 500 ? r.nextCursor : undefined;
+                if (!cursor || out.length >= 200) break;
+              }
+              return out.slice(0, 200);
+            });
+      markTools(c, list, null);
+      return list;
+    } catch (e) {
+      markTools(c, null, (e as Error).message.slice(0, 300) || 'Something went wrong');
+      throw e;
+    }
+  };
+  const call = async (ws: number, connId: number, name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const c = toolConn(ws, connId);
+    if (c.provider === 'shortcuts') {
+      const names = await opts.local!.shortcuts!.list();
+      if (!names.includes(name)) throw new Error('That shortcut is not on this Mac');
+      return resultFrom({ content: [{ type: 'text', text: await opts.local!.shortcuts!.run(name, typeof args.input === 'string' ? args.input : '') }] });
+    }
+    return session(c, async (rpc) => resultFrom(await rpc('tools/call', { name, arguments: args })));
+  };
+
   const due = db.prepare(
     "SELECT id, workspace_id, created_by FROM connections WHERE every != 'off' AND (status != 'failed' OR last_sync_at < datetime('now', '-6 hours')) AND (last_sync_at IS NULL OR (every = 'hour' AND last_sync_at < datetime('now', '-1 hour')) OR (every = 'day' AND last_sync_at < datetime('now', '-1 day'))) LIMIT 20",
   );
@@ -196,7 +251,7 @@ export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number
   const timer = setInterval(() => void tick(), 5 * 60_000);
   timer.unref();
 
-  return { sync, ask, image, message, tick, secretOf, get, box: opts.box, stop: () => ((stopped = true), clearInterval(timer)) };
+  return { sync, ask, image, message, tools, call, local: opts.local ?? null, tick, secretOf, get, box: opts.box, stop: () => ((stopped = true), clearInterval(timer)) };
 }
 
 export type Hub = ReturnType<typeof hub>;

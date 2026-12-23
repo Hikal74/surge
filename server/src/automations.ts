@@ -54,6 +54,7 @@ export const stepSpec = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ask'), connection_id: id.nullable().default(null), question: tmpl(2000).min(1, 'Required'), metric_ids: z.array(id).max(8).default([]), days: z.number().int().min(7).max(120).default(30) }),
   z.object({ type: z.literal('tasks_from_answer'), max: z.number().int().min(1).max(10).default(5) }),
   z.object({ type: z.literal('send_telegram'), connection_id: id, text: tmpl(4000).min(1, 'Required') }),
+  z.object({ type: z.literal('call_tool'), connection_id: id, tool: z.string().min(1, 'Required').max(128), arguments: z.record(z.string().regex(/^[\w.-]{1,64}$/), tmpl(4000)).refine((a) => Object.keys(a).length <= 20 && !Object.keys(a).some((k) => ['__proto__', 'constructor', 'prototype'].includes(k)), 'Too many inputs').default({}) }),
 ]);
 
 export const automationBody = z.object({
@@ -187,8 +188,9 @@ export function check(db: DB, ws: number, a: Automation, role: string) {
       for (const m of s.metric_ids) if (!db.prepare('SELECT 1 FROM metrics WHERE id = ? AND workspace_id = ?').get(m, ws)) bad('That metric does not exist');
     }
     if (s.type === 'send_telegram') conn(s.connection_id, ['telegram']);
+    if (s.type === 'call_tool') conn(s.connection_id, ['mcp', 'mcp_local', 'shortcuts']);
     if (s.type === 'tasks_from_answer' && !a.steps.some((x) => x.type === 'ask')) bad('Add an “Ask” step before turning the answer into tasks');
-    if ((s.type === 'send_telegram' || (s.type === 'ask' && s.connection_id != null)) && role !== 'owner') throw new HttpError(403, 'Only the owner can use connected AI or messages in automations');
+    if ((s.type === 'send_telegram' || s.type === 'call_tool' || (s.type === 'ask' && s.connection_id != null)) && role !== 'owner') throw new HttpError(403, 'Only the owner can use connected AI or messages in automations');
     if (s.type === 'post_message' && !db.prepare('SELECT 1 FROM channels WHERE id = ? AND workspace_id = ?').get(s.channel_id, ws)) bad('That channel does not exist');
     if (s.type === 'add_metric' && !db.prepare('SELECT 1 FROM metrics WHERE id = ? AND workspace_id = ?').get(s.metric_id, ws)) bad('That metric does not exist');
     if (s.type === 'webhook') {
@@ -482,6 +484,14 @@ export function engine(db: DB, opts: { send?: Sender; hub?: Hub } = {}) {
         if (!opts.hub) throw new Error('Connections are not available');
         if (role !== 'owner') throw new Error('Only the owner can send messages from automations');
         return await opts.hub.message(ws, s.connection_id, r(s.text));
+      }
+      case 'call_tool': {
+        if (!opts.hub) throw new Error('Connections are not available');
+        if (role !== 'owner') throw new Error('Only the owner can run connected apps from automations');
+        const out = await opts.hub.call(ws, s.connection_id, s.tool, Object.fromEntries(Object.entries(s.arguments).map(([k, v]) => [k, r(v)])));
+        if (out.isError) throw new Error(`The app said: ${out.text.slice(0, 200)}`);
+        ctx.answer = out.text;
+        return `Ran ${s.tool} (${out.text.length} characters back)`;
       }
     }
   };

@@ -35,7 +35,7 @@ const rpc = (k: string, method: string, params?: object, id: number | null = 1) 
 describe('connectors', () => {
   it('lists connectors without secrets, and only owners can connect', async () => {
     const list = (await t.ana.get(t.w('/connectors'))).body;
-    expect(list.map((p: any) => p.key)).toEqual(PROVIDERS.map((p) => p.key));
+    expect(list.map((p: any) => p.key)).toEqual(PROVIDERS.filter((p) => !p.local).map((p) => p.key));
     expect(JSON.stringify(list)).not.toMatch(/pattern/);
     await join('editor');
     expect((await t.ben.post(t.w('/connections')).send({ provider: 'stripe', demo: true })).status).toBe(403);
