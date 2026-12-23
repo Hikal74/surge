@@ -46,11 +46,13 @@ export function forget(db: DB, ws: number, ref: string | null) {
   if (ref) {
     db.prepare('DELETE FROM comments WHERE workspace_id = ? AND ref = ?').run(ws, ref);
     db.prepare('DELETE FROM notifications WHERE workspace_id = ? AND ref = ?').run(ws, ref);
+    db.prepare('DELETE FROM links WHERE workspace_id = ? AND (a = ? OR b = ?)').run(ws, ref, ref);
     return;
   }
   const gone = "ref LIKE 'record:%' AND CAST(substr(ref, 8) AS INTEGER) NOT IN (SELECT id FROM app_records WHERE workspace_id = ?)";
   db.prepare(`DELETE FROM comments WHERE workspace_id = ? AND ${gone}`).run(ws, ws);
   db.prepare(`DELETE FROM notifications WHERE workspace_id = ? AND ${gone}`).run(ws, ws);
+  for (const col of ['a', 'b']) db.prepare(`DELETE FROM links WHERE workspace_id = ? AND ${col} LIKE 'record:%' AND CAST(substr(${col}, 8) AS INTEGER) NOT IN (SELECT id FROM app_records WHERE workspace_id = ?)`).run(ws, ws);
 }
 
 export function notify(db: DB, ws: number, actor: number | null, users: Iterable<number>, kind: 'mention' | 'reply' | 'assign' | 'automation', ref: string | null, summary: string) {

@@ -11,6 +11,7 @@ import { publicRouter } from './routes/public';
 import { deskRouter } from './routes/desk';
 import { appsRouter } from './routes/apps';
 import { teamRouter } from './routes/team';
+import { linksRouter } from './routes/links';
 import { automationsRouter, hooksRouter } from './routes/automations';
 import { engine } from './automations';
 import type { Sender } from './outbound';
@@ -96,6 +97,7 @@ export function createApp(db: DB, opts: Options = {}) {
   scoped.use(deskRouter(db));
   scoped.use(appsRouter(db));
   scoped.use(teamRouter(db));
+  scoped.use(linksRouter(db));
   scoped.use(automationsRouter(db, eng));
   scoped.use('/keys', ownerOnly, keysRouter(db, opts.devices));
 

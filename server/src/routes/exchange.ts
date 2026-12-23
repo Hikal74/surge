@@ -87,6 +87,7 @@ function dump(db: DB, ws: number) {
   data.apps = all('SELECT id, name, icon, color, description, source, template, position FROM apps WHERE workspace_id = ? ORDER BY id');
   data.app_types = all('SELECT id, app_id, name, fields, title_field, views, position FROM app_types WHERE workspace_id = ? ORDER BY id');
   data.app_records = all('SELECT id, type_id, data, position FROM app_records WHERE workspace_id = ? ORDER BY id');
+  data.links = all('SELECT a, b, label FROM links WHERE workspace_id = ? ORDER BY id');
   return data;
 }
 
@@ -238,6 +239,14 @@ export function importWorkspace(db: DB, userId: number, raw: unknown) {
         if (refs.length) data[f.key] = refs;
       }
       db.prepare('UPDATE app_records SET data = ? WHERE id = ?').run(JSON.stringify(data), id);
+    }
+    const addLink = db.prepare('INSERT OR IGNORE INTO links (workspace_id, a, b, label, created_by) VALUES (?, ?, ?, ?, ?)');
+    for (const l of rows('links').slice(0, 50_000)) {
+      const a = remap(l.a);
+      const b = remap(l.b);
+      if (!a || !b || a === b) continue;
+      const label = typeof l.label === 'string' ? l.label.slice(0, 60) : null;
+      addLink.run(ws, a < b ? a : b, a < b ? b : a, label, userId);
     }
     return ws;
   })();

@@ -19,6 +19,8 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 - Build your own apps when the built-in parts aren't enough: hiring, suppliers, a content calendar, grants, or anything else. You pick the fields and look at them as a table, a board, a calendar or a gallery, and any record can link to any other record in the workspace
 - Invite co-founders as owners, editors or viewers, share a read-only link, and subscribe to the calendar from your phone
 - Talk in team channels, comment on anything and @mention people. Everyone gets an inbox for mentions, replies and tasks given to them, and you can see who's online and what they're looking at. Changes show up for the whole team straight away, without reloading
+- Link anything to anything: a task to the people you need to call, an idea to a supplier in one of your apps. Every record shows what it is connected to, the Graph shows the whole workspace at once, and search covers your own apps too
+- See what actually happened in Insights: twelve weeks of activity, where the work went, who did it and how your automations are doing
 - Set up automations: when something happens (a task is finished, an investor says yes, a metric crosses a line, another tool calls Surge) or on a schedule, Surge creates tasks, adds or updates records, notifies people, posts in a channel, records a metric or sends the data on to another service. Every run is kept in a history you can check
 - Connect your own scripts, spreadsheets and devices with API keys, so a door counter or a sales script can feed your metrics directly
 

@@ -7,6 +7,8 @@ import {
   AppWindow,
   CalendarBlank,
   CaretUpDown,
+  ChartPieSlice,
+  Graph,
   Cube,
   ChartLineUp,
   ChatsCircle,
@@ -52,6 +54,8 @@ const NAV: [string | null, Nav[]][] = [
       { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
       { to: 'apps', label: 'Apps', icon: Cube, key: 'x' },
       { to: 'automations', label: 'Automations', icon: Lightning, key: 'z' },
+      { to: 'graph', label: 'Graph', icon: Graph, key: 'y' },
+      { to: 'insights', label: 'Insights', icon: ChartPieSlice, key: 'w' },
     ],
   ],
   [
@@ -113,6 +117,7 @@ const TYPE_PATH: Record<string, (id: number) => string> = {
   experiment: (id) => `experiments?open=${id}`,
   investor: (id) => `investors?open=${id}`,
   doc: (id) => `docs/${id}`,
+  milestone: () => 'roadmap',
 };
 
 export function useTheme() {
@@ -146,7 +151,7 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
   }, [open]);
   const found = useQuery({
     queryKey: [ws.id, 'search', debounced],
-    queryFn: () => api.get<{ type: string; id: number; title: string; meta: string | null }[]>(`/workspaces/${ws.id}/search?q=${encodeURIComponent(debounced)}`),
+    queryFn: () => api.get<{ type: string; id: number; title: string; meta: string | null; path?: string }[]>(`/workspaces/${ws.id}/search?q=${encodeURIComponent(debounced)}`),
     enabled: open && debounced.length > 0,
   });
   const go = (path: string) => {
@@ -162,10 +167,10 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
           {debounced && !!found.data?.length && (
             <Command.Group heading="Results">
               {found.data.map((r) => (
-                <Command.Item key={`${r.type}${r.id}`} value={`${r.type}-${r.id}-${r.title}`} onSelect={() => go(TYPE_PATH[r.type](r.id))}>
-                  <span className="badge plain tiny">{r.type}</span>
+                <Command.Item key={`${r.type}${r.id}`} value={`${r.type}-${r.id}-${r.title}`} onSelect={() => go(r.path ?? TYPE_PATH[r.type]?.(r.id) ?? '')}>
+                  <span className="badge plain tiny">{r.type === 'record' ? r.meta : r.type}</span>
                   <span className="grow truncate">{r.title}</span>
-                  {r.meta && <span className="faint small">{r.meta}</span>}
+                  {r.meta && r.type !== 'record' && <span className="faint small">{r.meta}</span>}
                 </Command.Item>
               ))}
             </Command.Group>

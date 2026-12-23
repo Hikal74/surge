@@ -5,6 +5,7 @@ import { useWs } from './lib/session';
 import { useRemove, useSave } from './lib/data';
 import { ConfirmButton, ErrorLine, Field, fieldErrors, Sheet, spring } from './ui';
 import { Comments } from './comments';
+import { Connections } from './connections';
 
 const KIND: Record<string, string> = {
   ideas: 'idea',
@@ -204,6 +205,7 @@ export function EntitySheet({
         {Object.keys(errors).length === 0 && <ErrorLine error={save.error ?? remove.error} />}
       </form>
       {children}
+      {editing && KIND[module] && <Connections refKey={`${KIND[module]}:${row!.id}`} />}
       {editing && KIND[module] && <Comments refKey={`${KIND[module]}:${row!.id}`} />}
     </Sheet>
   );

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { resolve } from '../registry';
 import type { DB } from '../db';
 import { canEdit, createWorkspace, log, ownerOnly, workspaceAccess } from '../access';
 import { importWorkspace } from './exchange';
@@ -268,9 +269,14 @@ export function workspacesRouter(db: DB) {
       ...find('task', "SELECT id, title, status AS meta FROM tasks WHERE workspace_id = ? AND title LIKE ? ESCAPE '\\' LIMIT 5", 1),
       ...find('contact', "SELECT id, name AS title, company AS meta FROM contacts WHERE workspace_id = ? AND (name LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\') LIMIT 5", 2),
       ...find('hypothesis', "SELECT id, statement AS title, status AS meta FROM hypotheses WHERE workspace_id = ? AND statement LIKE ? ESCAPE '\\' LIMIT 5", 1),
+      ...find('milestone', "SELECT id, title, status AS meta FROM milestones WHERE workspace_id = ? AND title LIKE ? ESCAPE '\\' LIMIT 5", 1),
       ...find('experiment', "SELECT id, title, status AS meta FROM experiments WHERE workspace_id = ? AND title LIKE ? ESCAPE '\\' LIMIT 5", 1),
       ...find('investor', "SELECT id, name AS title, firm AS meta FROM investors WHERE workspace_id = ? AND (name LIKE ? ESCAPE '\\' OR firm LIKE ? ESCAPE '\\') LIMIT 5", 2),
       ...find('doc', "SELECT id, title, NULL AS meta FROM docs WHERE workspace_id = ? AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') LIMIT 5", 2),
+      ...(db.prepare("SELECT id FROM app_records WHERE workspace_id = ? AND data LIKE ? ESCAPE '\\' ORDER BY updated_at DESC LIMIT 8").all(req.ws!.id, p) as { id: number }[]).flatMap((r) => {
+        const x = resolve(db, req.ws!.id, `record:${r.id}`);
+        return x ? [{ type: 'record', id: r.id, title: x.title, meta: x.label, path: x.path }] : [];
+      }),
     ]);
   });
 

@@ -178,6 +178,23 @@ try {
     assert.match(await text(), /Score the idea “Automated idea”/);
   });
 
+  await check('links', async () => {
+    await go('roadmap');
+    const [card] = await page.$$('xpath/.//*[contains(text(), "Score the idea")]');
+    await card.click();
+    await pause(700);
+    const [btn] = await page.$$('xpath/.//section[contains(@class,"connections")]//button[contains(., "Link")]');
+    await btn.click();
+    await pause(700);
+    const [hit] = await page.$$('xpath/.//div[contains(@class,"add-link-list")]//button');
+    await hit.click();
+    await pause(800);
+    assert.match(await text(), /Connections · \d/i);
+    await go('graph');
+    await pause(800);
+    assert.ok((await page.$$('.g-node')).length >= 2);
+  });
+
   await check('isolation', async () => {
     const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
     assert.equal(res, 404);

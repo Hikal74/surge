@@ -50,7 +50,7 @@ export const keyGuard = (req: Request, _res: Response, next: NextFunction) => {
   const m = /^\/(\d+)(\/.*)?$/.exec(req.path);
   if (k.scope === 'push' || !m || Number(m[1]) !== k.ws) return next(denied());
   const rest = m[2] ?? '/';
-  if (/^\/(members|invites|tokens|keys|stream|presence|inbox|channels|people|automations)(\/|$)/.test(rest) || ((rest === '/' || rest === '') && req.method !== 'GET')) return next(denied());
+  if (/^\/(members|invites|tokens|keys|stream|presence|inbox|channels|people|automations|insights)(\/|$)/.test(rest) || ((rest === '/' || rest === '') && req.method !== 'GET')) return next(denied());
   next();
 };
 

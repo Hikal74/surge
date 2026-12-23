@@ -32,6 +32,8 @@ import { AppView } from './pages/AppView';
 import { Inbox } from './pages/Inbox';
 import { Team } from './pages/Team';
 import { Automations } from './pages/Automations';
+import { Graph } from './pages/Graph';
+import { Insights } from './pages/Insights';
 import { Quick } from './pages/Quick';
 import { Privacy } from './pages/Privacy';
 
@@ -71,6 +73,8 @@ const router = createBrowserRouter([
           { path: 'inbox', element: <Inbox /> },
           { path: 'team', element: <Team /> },
           { path: 'automations', element: <Automations /> },
+          { path: 'graph', element: <Graph /> },
+          { path: 'insights', element: <Insights /> },
           { path: 'apps/:aid', element: <AppView /> },
           { path: 'ideas', element: <Ideas /> },
           { path: 'canvas', element: <Canvas /> },
