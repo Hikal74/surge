@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -13,10 +14,10 @@ type Metric = { id: number; name: string; unit: string; goal: number | null; dir
 type Point = { id: number; on_date: string; value: number };
 
 const FIELDS: F[] = [
-  { name: 'name', label: 'Metric', placeholder: 'Weekly active users' },
-  { name: 'unit', label: 'Unit', type: 'select', options: [['count', 'Number'], ['currency', 'Money'], ['percent', 'Percent']], half: true },
-  { name: 'direction', label: 'Good when it goes', type: 'select', options: [['up', 'Up'], ['down', 'Down']], half: true },
-  { name: 'goal', label: 'Goal', type: 'number' },
+  { name: 'name', label: tr('Metric'), placeholder: tr('Weekly active users') },
+  { name: 'unit', label: tr('Unit'), type: 'select', options: [['count', tr('Number')], ['currency', tr('Money')], ['percent', tr('Percent')]], half: true },
+  { name: 'direction', label: tr('Good when it goes'), type: 'select', options: [['up', tr('Up')], ['down', tr('Down')]], half: true },
+  { name: 'goal', label: tr('Goal'), type: 'number' },
 ];
 
 function Chart({ points, unit, goal }: { points: Point[]; unit: string; goal: number | null }) {
@@ -32,7 +33,7 @@ function Chart({ points, unit, goal }: { points: Point[]; unit: string; goal: nu
   }, []);
   const H = 240;
   const P = { l: 8, r: 8, t: 16, b: 24 };
-  if (points.length < 2) return <p ref={box} className="small muted" style={{ padding: '30px 0' }}>Add at least two data points to see the chart.</p>;
+  if (points.length < 2) return <p ref={box} className="small muted" style={{ padding: '30px 0' }}>{tr('Add at least two data points to see the chart.')}</p>;
   const vals = points.map((p) => p.value);
   const max = Math.max(...vals, goal ?? -Infinity);
   const min = Math.min(0, ...vals);
@@ -55,7 +56,7 @@ function Chart({ points, unit, goal }: { points: Point[]; unit: string; goal: nu
         }}
         onMouseLeave={() => setHover(null)}
         role="img"
-        aria-label="Metric chart"
+        aria-label={tr('Metric chart')}
       >
         <defs>
           <linearGradient id="mfill" x1="0" x2="0" y1="0" y2="1">
@@ -69,8 +70,7 @@ function Chart({ points, unit, goal }: { points: Point[]; unit: string; goal: nu
         {goal !== null && (
           <g>
             <line x1={P.l} x2={W - P.r} y1={y(goal)} y2={y(goal)} stroke="var(--text-3)" strokeDasharray="4 4" />
-            <text x={W - P.r} y={y(goal) - 6} textAnchor="end" fontSize="11" fill="var(--text-3)">
-              goal {metricValue(goal, unit, ws.currency)}
+            <text x={W - P.r} y={y(goal) - 6} textAnchor="end" fontSize="11" fill="var(--text-3)">{tr('goal')}{' '}{metricValue(goal, unit, ws.currency)}
             </text>
           </g>
         )}
@@ -116,24 +116,20 @@ function Detail({ m, onEdit }: { m: Metric; onEdit: () => void }) {
         <div>
           <h2 style={{ margin: 0 }}>{m.name}</h2>
           <div className="small muted">
-            {m.goal !== null ? `Goal ${metricValue(m.goal, m.unit, ws.currency)}` : 'No goal set'} · better when {m.direction}
+            {m.goal !== null ? tr('Goal {0}', metricValue(m.goal, m.unit, ws.currency)) : tr('No goal set')}{' '}{tr('· better when')}{' '}{m.direction}
           </div>
         </div>
         {canEdit && (
-          <button className="btn btn-sm" onClick={onEdit}>
-            Edit metric
-          </button>
+          <button className="btn btn-sm" onClick={onEdit}>{tr('Edit metric')}</button>
         )}
       </div>
       {points.data ? <Chart points={points.data} unit={m.unit} goal={m.goal} /> : <Skeleton rows={1} h={200} />}
       {canEdit && (
         <form className="row wrap" style={{ marginTop: 16 }} onSubmit={(e) => (e.preventDefault(), v.value !== '' && add.mutate())}>
-          <input className="input" type="date" value={v.on_date} onChange={(e) => setV({ ...v, on_date: e.target.value })} style={{ width: 160 }} aria-label="Date" />
-          <input className="input mono" type="number" step="any" placeholder="Value" value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} style={{ width: 160 }} aria-label="Value" />
-          <button className="btn btn-primary" disabled={v.value === '' || add.isPending}>
-            Add point
-          </button>
-          <span className="tiny faint">Same date overwrites.</span>
+          <input className="input" type="date" value={v.on_date} onChange={(e) => setV({ ...v, on_date: e.target.value })} style={{ width: 160 }} aria-label={tr('Date')} />
+          <input className="input mono" type="number" step="any" placeholder={tr('Value')} value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} style={{ width: 160 }} aria-label={tr('Value')} />
+          <button className="btn btn-primary" disabled={v.value === '' || add.isPending}>{tr('Add point')}</button>
+          <span className="tiny faint">{tr('Same date overwrites.')}</span>
         </form>
       )}
       <ErrorLine error={add.error ?? del.error} />
@@ -146,7 +142,7 @@ function Detail({ m, onEdit }: { m: Metric; onEdit: () => void }) {
               </span>
               <span className="mono grow">{metricValue(p.value, m.unit, ws.currency)}</span>
               {canEdit && (
-                <button className="btn btn-ghost btn-sm btn-icon" onClick={() => del.mutate(p.id)} aria-label="Delete point">
+                <button className="btn btn-ghost btn-sm btn-icon" onClick={() => del.mutate(p.id)} aria-label={tr('Delete point')}>
                   <Trash size={13} />
                 </button>
               )}
@@ -167,13 +163,12 @@ export function Metrics() {
   const current = items.find((m) => m.id === sel) ?? items[0];
   return (
     <Page
-      title="Metrics"
-      sub="Pick a few numbers that prove progress. Update them weekly."
+      title={tr('Metrics')}
+      sub={tr('Pick a few numbers that prove progress. Update them weekly.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => sheet.create()}>
-            <Plus size={14} weight="bold" /> Metric
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('Metric')}</button>
         )
       }
     >
@@ -209,9 +204,9 @@ export function Metrics() {
           {current && <Detail m={current} onEdit={() => sheet.edit(current.id)} />}
         </div>
       ) : (
-        <Empty icon={<ChartLineUp size={26} />} title="What will you measure?" text="Revenue, active users, retention, conversion: start with one number you check every week." />
+        <Empty icon={<ChartLineUp size={26} />} title={tr('What will you measure?')} text={tr('Revenue, active users, retention, conversion: start with one number you check every week.')} />
       )}
-      <EntitySheet module="metrics" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={['New metric', 'Metric']} />
+      <EntitySheet module="metrics" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={[tr('New metric'), tr('Metric')]} />
     </Page>
   );
 }

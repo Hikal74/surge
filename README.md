@@ -4,7 +4,9 @@ Surge is a workspace for people who are starting a company.
 
 If you've ever tried to start something, you know how scattered it gets. Interview notes sit in a phone, the numbers live in a spreadsheet nobody updates, the pitch is a slide deck from two months ago, and the actual plan is mostly in someone's head. So we built one place for all of it, where the pieces know about each other. Log an interview and it sits next to the hypothesis it was testing. Add an expense and your runway changes on the home screen.
 
-You can use it in the browser or install it on Mac and Windows. The desktop version works with no internet at all, and it keeps your data encrypted on your own computer.
+You can use it in the browser or install it on Mac and Windows. The desktop version works with no internet at all, and it keeps your data encrypted on your own computer. When you're back online, connected tools catch up by themselves, and if your team shares a Surge server you can point the desktop app at it from File → Data and devices.
+
+Surge speaks English, Kazakh and Russian. It picks the language of your system the first time, and you can switch at the bottom of the sidebar.
 
 ## What you can do with it
 

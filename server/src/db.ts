@@ -90,11 +90,18 @@ export class DB {
     }
     fs.renameSync(tmp, this.vault.file);
   }
+  private cache = new Map<string, Statement>();
   prepare(sql: string) {
-    return new Statement(
-      wrap(() => this.raw.prepare(sql)),
-      this.touch,
-    );
+    let st = this.cache.get(sql);
+    if (!st) {
+      if (this.cache.size >= 400) this.cache.clear();
+      st = new Statement(
+        wrap(() => this.raw.prepare(sql)),
+        this.touch,
+      );
+      this.cache.set(sql, st);
+    }
+    return st;
   }
   exec(sql: string) {
     wrap(() => this.raw.exec(sql));
@@ -133,7 +140,7 @@ export function openDb(file: string, migrationsDir = process.env.SURGE_MIGRATION
   const raw = new DatabaseSync(file);
   raw.enableDefensive(true);
   const db = new DB(raw);
-  if (file !== ':memory:') db.pragma('journal_mode = WAL');
+  if (file !== ':memory:') db.pragma('journal_mode = WAL'), db.pragma('synchronous = NORMAL');
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   migrate(db, migrationsDir);

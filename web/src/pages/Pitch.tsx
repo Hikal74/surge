@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -12,16 +13,16 @@ import { Page, Skeleton, ease } from '../ui';
 type Slide = { key: string; label: string; position: number; body: string; updated_at: string | null };
 
 const HINTS: Record<string, string> = {
-  problem: 'Who has the problem, how often, and what it costs them. Use a real quote.',
-  solution: 'What you do, in one sentence. Show, do not tell.',
-  why_now: 'What changed that makes this possible or urgent today?',
-  market: 'How many customers could pay, and how much. Bottom-up beats top-down.',
-  product: 'Screens, a demo link, or how it works in 3 steps.',
-  model: 'Who pays, how much, how often. Unit economics if you have them.',
-  traction: 'Numbers with dates: users, revenue, pilots, growth rate.',
-  competition: 'Alternatives customers use today and why you win.',
-  team: 'Why this team will win. Relevant experience only.',
-  ask: 'How much, what it buys, which milestones it gets you to.',
+  problem: tr('Who has the problem, how often, and what it costs them. Use a real quote.'),
+  solution: tr('What you do, in one sentence. Show, do not tell.'),
+  why_now: tr('What changed that makes this possible or urgent today?'),
+  market: tr('How many customers could pay, and how much. Bottom-up beats top-down.'),
+  product: tr('Screens, a demo link, or how it works in 3 steps.'),
+  model: tr('Who pays, how much, how often. Unit economics if you have them.'),
+  traction: tr('Numbers with dates: users, revenue, pilots, growth rate.'),
+  competition: tr('Alternatives customers use today and why you win.'),
+  team: tr('Why this team will win. Relevant experience only.'),
+  ask: tr('How much, what it buys, which milestones it gets you to.'),
 };
 
 function Present({ slides, start, onClose }: { slides: Slide[]; start: number; onClose: () => void }) {
@@ -50,7 +51,7 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
   return (
     <motion.div
       role="dialog"
-      aria-label="Presentation"
+      aria-label={tr('Presentation')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -61,7 +62,7 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
           <Logo size={22} />
         </span>
         <span style={{ color: '#a9b6cb', fontSize: 14 }}>{ws.name}</span>
-        <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close" style={{ color: '#f4ebf1' }}>
+        <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={tr('Close')} style={{ color: '#f4ebf1' }}>
           <X size={18} />
         </button>
       </div>
@@ -88,7 +89,7 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
         </AnimatePresence>
       </div>
       <div className="row" style={{ padding: '18px 28px', gap: 16 }}>
-        <button className="btn btn-ghost btn-icon" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous" style={{ color: '#f4ebf1' }}>
+        <button className="btn btn-ghost btn-icon" onClick={() => go(-1)} disabled={i === 0} aria-label={tr('Previous')} style={{ color: '#f4ebf1' }}>
           <CaretLeft size={18} />
         </button>
         <div style={{ flex: 1, height: 3, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
@@ -97,7 +98,7 @@ function Present({ slides, start, onClose }: { slides: Slide[]; start: number; o
         <span className="mono" style={{ color: '#a9b6cb', fontSize: 13 }}>
           {i + 1}/{slides.length}
         </span>
-        <button className="btn btn-ghost btn-icon" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Next" style={{ color: '#f4ebf1' }}>
+        <button className="btn btn-ghost btn-icon" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label={tr('Next')} style={{ color: '#f4ebf1' }}>
           <CaretRight size={18} />
         </button>
       </div>
@@ -135,12 +136,11 @@ export function Pitch() {
   return (
     <Page
       wide
-      title="Pitch"
-      sub={`The classic 10-slide story. ${filled} of 10 written. Investors read it in under 3 minutes, so keep every slide short.`}
+      title={tr('Pitch')}
+      sub={tr('The classic 10-slide story. {0} of 10 written. Investors read it in under 3 minutes, so keep every slide short.', filled)}
       actions={
         <button className="btn btn-primary" onClick={() => setPresenting(0)} disabled={!deck.length}>
-          <Play size={14} weight="fill" /> Present
-        </button>
+          <Play size={14} weight="fill" />{' '}{tr('Present')}</button>
       }
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 260px) 1fr', gap: 16 }} className="pitch-grid">
@@ -161,7 +161,7 @@ export function Pitch() {
             <div className="card col" style={{ gap: 10 }}>
               <div className="row between">
                 <h3 style={{ margin: 0 }}>{current.label}</h3>
-                <span className="tiny faint">{save.isPending ? 'Saving…' : draft === current.body ? 'Saved' : 'Editing'}</span>
+                <span className="tiny faint">{save.isPending ? tr('Saving…') : draft === current.body ? tr('Saved') : tr('Editing')}</span>
               </div>
               <p className="small muted">{HINTS[current.key]}</p>
               <textarea
@@ -170,14 +170,14 @@ export function Pitch() {
                 value={draft}
                 readOnly={!canEdit}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={'# Headline\n\n- Point one\n- Point two\n\n**Bold** for the number that matters'}
-                aria-label={`${current.label} slide`}
+                placeholder={tr('# Headline\n\n- Point one\n- Point two\n\n**Bold** for the number that matters')}
+                aria-label={tr('{0} slide', current.label)}
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}
               />
-              <span className="tiny faint">Markdown: # heading, - list, **bold**, [link](https://…)</span>
+              <span className="tiny faint">{tr('Markdown: # heading, - list, **bold**, [link](https://…)')}</span>
             </div>
             <div className="col" style={{ gap: 10 }}>
-              <div className="eyebrow">Preview</div>
+              <div className="eyebrow">{tr('Preview')}</div>
               <motion.div
                 key={current.key}
                 initial={{ opacity: 0, scale: 0.98 }}

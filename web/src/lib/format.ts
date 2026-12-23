@@ -1,8 +1,11 @@
+import { tr } from './i18n';
+import { locale } from './i18n';
+
 const toDate = (s: string) => new Date(s.length === 10 ? `${s}T00:00:00` : s.includes('T') ? s : s.replace(' ', 'T') + 'Z');
 
-const dFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
-const dyFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const tFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+const dyFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+const tFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
 
 export const date = (s?: string | null) => {
   if (!s) return '—';
@@ -14,30 +17,25 @@ export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-export const addDays = (s: string, n: number) => {
-  const d = toDate(s);
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 export function ago(s: string) {
   const mins = Math.max(0, Math.round((Date.now() - toDate(s).getTime()) / 60000));
-  if (mins < 1) return 'now';
-  if (mins < 60) return `${mins}m`;
+  if (mins < 1) return tr('now');
+  if (mins < 60) return tr('{0}m', mins);
   const h = Math.floor(mins / 60);
-  if (h < 24) return `${h}h`;
+  if (h < 24) return tr('{0}h', h);
   const d = Math.floor(h / 24);
-  return d < 30 ? `${d}d` : date(s);
+  return d < 30 ? tr('{0}d', d) : date(s);
 }
 
 export function relDay(s?: string | null) {
   if (!s) return null;
   const diff = Math.round((toDate(s.slice(0, 10)).getTime() - toDate(today()).getTime()) / 86400000);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff === -1) return 'Yesterday';
-  if (diff < 0) return `${-diff}d late`;
-  if (diff < 7) return `In ${diff}d`;
+  if (diff === 0) return tr('Today');
+  if (diff === 1) return tr('Tomorrow');
+  if (diff === -1) return tr('Yesterday');
+  if (diff < 0) return tr('{0}d late', -diff);
+  if (diff < 7) return tr('In {0}d', diff);
   return date(s);
 }
 
@@ -45,7 +43,7 @@ export const isLate = (s?: string | null) => !!s && s.slice(0, 10) < today();
 
 export function num(n: number | null | undefined, digits = 0) {
   if (n === null || n === undefined || Number.isNaN(n)) return '—';
-  return n.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  return n.toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
 export function compact(n: number | null | undefined) {

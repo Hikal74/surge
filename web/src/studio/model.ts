@@ -1,12 +1,11 @@
+import { tr } from '../lib/i18n';
 import {
-  Broadcast,
   ChartLine,
   ChartLineUp,
   ChatCircleDots,
   CheckSquare,
   Database,
   Image,
-  ListBullets,
   MagnifyingGlassPlus,
   NoteBlank,
   PaperPlaneTilt,
@@ -30,23 +29,21 @@ export type Space = { id: number; name: string; layout: Layout; updated_at: stri
 
 export type Group = 'Sources' | 'See' | 'Think' | 'Make' | 'Act';
 export const KINDS: Record<Kind, { label: string; group: Group; icon: typeof Plugs; w: number; h: number; input: boolean; output: boolean; hint: string }> = {
-  connection: { label: 'Connected tool', group: 'Sources', icon: Plugs, w: 340, h: 300, input: false, output: true, hint: 'Stripe, GitHub, Sheets, Telegram or any API' },
-  metrics: { label: 'Metrics', group: 'Sources', icon: ChartLineUp, w: 320, h: 280, input: false, output: true, hint: 'Pick metrics to send on' },
-  list: { label: 'Records', group: 'Sources', icon: Database, w: 360, h: 300, input: false, output: true, hint: 'Ideas, tasks, people or any app table' },
-  note: { label: 'Note', group: 'Sources', icon: NoteBlank, w: 280, h: 220, input: false, output: true, hint: 'Your own text, sent on as a prompt' },
-  chart: { label: 'Chart', group: 'See', icon: ChartLine, w: 460, h: 300, input: true, output: true, hint: 'Every wired series on one chart' },
-  table: { label: 'Table', group: 'See', icon: Table, w: 460, h: 300, input: true, output: true, hint: 'Filter a wired table' },
-  page: { label: 'Surge page', group: 'See', icon: AppWindow, w: 640, h: 460, input: false, output: false, hint: 'Any screen of Surge in a window' },
-  analysis: { label: 'Analysis', group: 'Think', icon: MagnifyingGlassPlus, w: 380, h: 320, input: true, output: true, hint: 'Trends, outliers and what leads what' },
-  ai: { label: 'Assistant', group: 'Think', icon: ChatCircleDots, w: 420, h: 420, input: true, output: true, hint: 'Claude, ChatGPT or the built-in analyst' },
-  image: { label: 'Image', group: 'Make', icon: Image, w: 340, h: 400, input: true, output: true, hint: 'Higgsfield images from wired text' },
-  tasks: { label: 'Make tasks', group: 'Act', icon: CheckSquare, w: 320, h: 280, input: true, output: false, hint: 'Next steps become tasks' },
-  tool: { label: 'Any app', group: 'Act', icon: PuzzlePiece, w: 400, h: 400, input: true, output: true, hint: 'Run an action in any connected app' },
-  telegram: { label: 'Send to Telegram', group: 'Act', icon: PaperPlaneTilt, w: 320, h: 260, input: true, output: false, hint: 'Send wired text to your chat' },
+  connection: { label: tr('Connected tool'), group: 'Sources', icon: Plugs, w: 340, h: 300, input: false, output: true, hint: tr('Stripe, GitHub, Sheets, Telegram or any API') },
+  metrics: { label: tr('Metrics'), group: 'Sources', icon: ChartLineUp, w: 320, h: 280, input: false, output: true, hint: tr('Pick metrics to send on') },
+  list: { label: tr('Records'), group: 'Sources', icon: Database, w: 360, h: 300, input: false, output: true, hint: tr('Ideas, tasks, people or any app table') },
+  note: { label: tr('Note'), group: 'Sources', icon: NoteBlank, w: 280, h: 220, input: false, output: true, hint: tr('Your own text, sent on as a prompt') },
+  chart: { label: tr('Chart'), group: 'See', icon: ChartLine, w: 460, h: 300, input: true, output: true, hint: tr('Every wired series on one chart') },
+  table: { label: tr('Table'), group: 'See', icon: Table, w: 460, h: 300, input: true, output: true, hint: tr('Filter a wired table') },
+  page: { label: tr('Surge page'), group: 'See', icon: AppWindow, w: 640, h: 460, input: false, output: false, hint: tr('Any screen of Surge in a window') },
+  analysis: { label: tr('Analysis'), group: 'Think', icon: MagnifyingGlassPlus, w: 380, h: 320, input: true, output: true, hint: tr('Trends, outliers and what leads what') },
+  ai: { label: tr('Assistant'), group: 'Think', icon: ChatCircleDots, w: 420, h: 420, input: true, output: true, hint: tr('Claude, ChatGPT or the built-in analyst') },
+  image: { label: tr('Image'), group: 'Make', icon: Image, w: 340, h: 400, input: true, output: true, hint: tr('Higgsfield images from wired text') },
+  tasks: { label: tr('Make tasks'), group: 'Act', icon: CheckSquare, w: 320, h: 280, input: true, output: false, hint: tr('Next steps become tasks') },
+  tool: { label: tr('Any app'), group: 'Act', icon: PuzzlePiece, w: 400, h: 400, input: true, output: true, hint: tr('Run an action in any connected app') },
+  telegram: { label: tr('Send to Telegram'), group: 'Act', icon: PaperPlaneTilt, w: 320, h: 260, input: true, output: false, hint: tr('Send wired text to your chat') },
 };
 export const GROUPS: Group[] = ['Sources', 'See', 'Think', 'Make', 'Act'];
-export const ICON_FOR = { broadcast: Broadcast, list: ListBullets };
-
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function merge(list: Bundle[]): Bundle {

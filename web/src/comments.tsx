@@ -1,3 +1,4 @@
+import { tr } from './lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { useMembers, type Member } from './lib/apps';
 import { usePresence } from './lib/live';
 import { Avatar, ErrorLine } from './ui';
 
-export type Comment = { id: number; ref: string; user_id: number | null; user_name: string | null; automation?: string | null; body: string; created_at: string; edited_at: string | null };
+type Comment = { id: number; ref: string; user_id: number | null; user_name: string | null; automation?: string | null; body: string; created_at: string; edited_at: string | null };
 
 export function useComments(ref: string) {
   const { ws, base } = useWs();
@@ -31,7 +32,7 @@ export function useComments(ref: string) {
   return { items, loading: q.isLoading, more: more ?? q.data?.more ?? false, loadMore, refresh };
 }
 
-export function renderBody(body: string, members: Member[]) {
+function renderBody(body: string, members: Member[]) {
   const names = members.map((m) => m.name).sort((a, b) => b.length - a.length);
   if (!names.length) return body;
   const esc = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -39,7 +40,7 @@ export function renderBody(body: string, members: Member[]) {
   return parts.map((p, i) => (i % 2 ? <span key={i} className="mention">{p}</span> : p));
 }
 
-export function Composer({ onSend, placeholder = 'Write a comment… use @ to mention someone', busy, autoFocus, initial = '', onCancel }: { onSend: (body: string, mentions: number[]) => void; placeholder?: string; busy?: boolean; autoFocus?: boolean; initial?: string; onCancel?: () => void }) {
+export function Composer({ onSend, placeholder = tr('Write a comment… use @ to mention someone'), busy, autoFocus, initial = '', onCancel }: { onSend: (body: string, mentions: number[]) => void; placeholder?: string; busy?: boolean; autoFocus?: boolean; initial?: string; onCancel?: () => void }) {
   const members = useMembers().data ?? [];
   const me = useMe().data;
   const [body, setBody] = useState(initial);
@@ -102,7 +103,7 @@ export function Composer({ onSend, placeholder = 'Write a comment… use @ to me
           }
         }}
       />
-      <button className="btn btn-primary btn-icon" onClick={send} disabled={!body.trim() || busy} aria-label="Send">
+      <button className="btn btn-primary btn-icon" onClick={send} disabled={!body.trim() || busy} aria-label={tr('Send')}>
         <PaperPlaneRight size={15} weight="fill" />
       </button>
       <AnimatePresence>
@@ -141,16 +142,16 @@ export function Message({ c, members, compact, onChanged }: { c: Comment; member
       <div className="grow" style={{ minWidth: 0 }}>
         {!compact && (
           <div className="row gap-8">
-            <b className="small">{c.automation ?? c.user_name ?? 'Former member'}</b>
-            {c.automation && <span className="tiny faint">automation</span>}
+            <b className="small">{c.automation ?? c.user_name ?? tr('Former member')}</b>
+            {c.automation && <span className="tiny faint">{tr('automation')}</span>}
             <span className="tiny faint" title={c.created_at}>
               {ago(c.created_at)}
-              {c.edited_at ? ' · edited' : ''}
+              {c.edited_at ? tr(' · edited') : ''}
             </span>
           </div>
         )}
         {editing ? (
-          <Composer initial={c.body} autoFocus busy={edit.isPending} onSend={(b) => edit.mutate(b)} onCancel={() => setEditing(false)} placeholder="Edit your message" />
+          <Composer initial={c.body} autoFocus busy={edit.isPending} onSend={(b) => edit.mutate(b)} onCancel={() => setEditing(false)} placeholder={tr('Edit your message')} />
         ) : (
           <div className="msg-body">{renderBody(c.body, members)}</div>
         )}
@@ -159,11 +160,11 @@ export function Message({ c, members, compact, onChanged }: { c: Comment; member
       {!editing && (mine || isOwner) && (
         <div className="msg-tools">
           {mine && (
-            <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setEditing(true)} aria-label="Edit message">
+            <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setEditing(true)} aria-label={tr('Edit message')}>
               <PencilSimple size={12} />
             </button>
           )}
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => del.mutate()} aria-label="Delete message">
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => del.mutate()} aria-label={tr('Delete message')}>
             <Trash size={12} />
           </button>
         </div>
@@ -172,7 +173,7 @@ export function Message({ c, members, compact, onChanged }: { c: Comment; member
   );
 }
 
-export function HereToo() {
+function HereToo() {
   const loc = useLocation();
   const { ws } = useWs();
   const me = useMe().data;
@@ -185,12 +186,11 @@ export function HereToo() {
       {others.map((o) => (
         <Avatar key={o.id} name={o.name} size={18} />
       ))}
-      {others.map((o) => o.name).join(', ')} {others.length === 1 ? 'is' : 'are'} looking at this too
-    </div>
+      {others.map((o) => o.name).join(', ')} {others.length === 1 ? 'is' : 'are'}{' '}{tr('looking at this too')}</div>
   );
 }
 
-export function Comments({ refKey, title = 'Discussion', children }: { refKey: string; title?: string; children?: ReactNode }) {
+export function Comments({ refKey, title = tr('Discussion'), children }: { refKey: string; title?: string; children?: ReactNode }) {
   const { base } = useWs();
   const members = useMembers().data ?? [];
   const c = useComments(refKey);
@@ -205,9 +205,7 @@ export function Comments({ refKey, title = 'Discussion', children }: { refKey: s
       </div>
       <HereToo />
       {c.more && (
-        <button className="btn btn-ghost btn-sm" onClick={c.loadMore}>
-          Show earlier
-        </button>
+        <button className="btn btn-ghost btn-sm" onClick={c.loadMore}>{tr('Show earlier')}</button>
       )}
       <div className="col gap-4">
         {c.items.map((m) => (

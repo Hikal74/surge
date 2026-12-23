@@ -2,7 +2,7 @@ import type { DB } from './db';
 import { record, type Actor } from './access';
 import { bus } from './bus';
 import type { Box } from './secrets';
-import type { Fetcher } from './outbound';
+import { Offline, type Fetcher } from './outbound';
 import { provider, type Synced, type Table } from './providers';
 import { localSession, remoteSession, resultFrom, splitArgs, toolsFrom, type LocalTools, type ToolDef, type ToolResult } from './tools';
 import { analystAnswer, askClaude, askOpenAI, higgsfieldImage, previewImage, type Bundle } from './ai';
@@ -132,6 +132,7 @@ export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number
       const out = c.demo ? p.demo!(c.id, config) : await p.sync!({ fetch: opts.fetch, secret: secretOf(c), config, state: JSON.parse(c.state) });
       return write(get(id) ?? c, out, actor);
     } catch (e) {
+      if (e instanceof Offline) throw e;
       const msg = (e as Error).message.slice(0, 300) || 'Something went wrong';
       db.prepare("UPDATE connections SET status = 'failed', last_error = ?, last_sync_at = datetime('now') WHERE id = ?").run(msg, id);
       throw new Error(msg);
@@ -246,9 +247,15 @@ export function hub(db: DB, opts: { fetch: Fetcher; box: Box; wait?: (ms: number
     } catch {
       return;
     }
-    for (const r of rows) await sync(r.id, { ws: r.workspace_id, user: r.created_by, source: 'connector' }).catch(() => {});
+    for (const r of rows) {
+      const e = await sync(r.id, { ws: r.workspace_id, user: r.created_by, source: 'connector' }).then(
+        () => null,
+        (x) => x,
+      );
+      if (e instanceof Offline) return;
+    }
   };
-  const timer = setInterval(() => void tick(), 5 * 60_000);
+  const timer = setInterval(() => void tick(), 60_000);
   timer.unref();
 
   return { sync, ask, image, message, tools, call, local: opts.local ?? null, tick, secretOf, get, box: opts.box, stop: () => ((stopped = true), clearInterval(timer)) };

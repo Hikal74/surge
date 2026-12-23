@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useEffect } from 'react';
 import { api } from './api';
 
@@ -20,7 +21,7 @@ export function useReminders(ws: number) {
         if (at - now > 0 && at - now <= 10 * 60_000 && !seen.has(key)) {
           seen.add(key);
           sessionStorage.setItem('reminded', JSON.stringify([...seen].slice(-200)));
-          new Notification(a.title, { body: `Starts at ${a.at.slice(11, 16)}`, tag: key, icon: '/icon-192.png' });
+          new Notification(a.title, { body: tr('Starts at {0}', a.at.slice(11, 16)), tag: key, icon: '/icon-192.png' });
         }
       }
     };

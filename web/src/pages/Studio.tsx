@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -75,8 +76,8 @@ function Board() {
     if (w.title) return w.title;
     const c = src?.connections.find((x) => x.id === w.props.connection_id);
     if (w.kind === 'connection' && c) return c.name;
-    if (w.kind === 'ai') return c ? c.name : 'Surge analysis';
-    if (w.kind === 'image' && c) return `Image · ${c.name}`;
+    if (w.kind === 'ai') return c ? c.name : tr('Surge analysis');
+    if (w.kind === 'image' && c) return tr('Image · {0}', c.name);
     if (w.kind === 'list' && w.props.kind) return src?.kinds.find((k) => k.key === w.props.kind)?.label ?? KINDS.list.label;
     return KINDS[w.kind].label;
   };
@@ -98,7 +99,7 @@ function Board() {
       api
         .put(`${base}/spaces/${active.id}`, { layout })
         .then(() => setLoadedFor(`${active.id}:saved`))
-        .catch((e) => toast(e.message ?? 'Could not save the space'));
+        .catch((e) => toast(e.message ?? tr('Could not save the space')));
     }, 700);
     return () => clearTimeout(t);
   }, [layout]);
@@ -149,7 +150,7 @@ function Board() {
       layout.windows.map((w) => ({ win: w.id, x: left + (w.x - x0) * k, y: top + (w.y - y0) * k, w: Math.max(320, w.w * Math.max(k, 0.8)), h: Math.max(240, (w.min ? 220 : w.h) * Math.max(k, 0.8)) })),
     );
     setOnDesktop(n);
-    if (n) toast(`${n} windows are on your desktop. The wires show while Surge is in front.`);
+    if (n) toast(tr('{0} windows are on your desktop. The wires show while Surge is in front.', n));
   };
   const fromDesktop = async () => {
     await desktop?.gatherBoard?.(boardKey);
@@ -203,7 +204,7 @@ function Board() {
     const t = layout.windows.find((w) => w.id === to);
     if (!t || from === to || !KINDS[t.kind].input) return;
     if (layout.wires.some((x) => x.from === from && x.to === to)) return;
-    if (createsLoop(layout.wires, from, to)) return toast('That wire would make a loop');
+    if (createsLoop(layout.wires, from, to)) return toast(tr('That wire would make a loop'));
     change((l) => ({ ...l, wires: [...l.wires, { id: uid(), from, to }] }));
   };
   const cut = (id: string) => change((l) => ({ ...l, wires: l.wires.filter((x) => x.id !== id) }));
@@ -319,7 +320,7 @@ function Board() {
           { id: 'assist06', kind: 'ai', x: 1100, y: 40, w: 460, h: 540, props: { connection_id: claude } },
           { id: 'tasks007', kind: 'tasks', x: 1670, y: 40, w: 360, h: 320, props: {} },
           { id: 'tgsend08', kind: 'telegram', x: 1670, y: 420, w: 360, h: 270, props: { connection_id: telegram } },
-          { id: 'image009', kind: 'image', x: 1100, y: 640, w: 460, h: 420, props: { prompt: 'Warm morning light on fresh bakery bags, Astana street, poster for a weekend sale' } },
+          { id: 'image009', kind: 'image', x: 1100, y: 640, w: 460, h: 420, props: { prompt: tr('Warm morning light on fresh bakery bags, Astana street, poster for a weekend sale') } },
         ],
         wires: [
           { id: 'w1aaaa', from: 'stripe01', to: 'chart004' },
@@ -334,7 +335,7 @@ function Board() {
         ],
         view: { x: 20, y: 20, z: 0.62 },
       };
-      return api.post<{ id: number }>(`${base}/spaces`, { name: 'Revenue radar', layout: L });
+      return api.post<{ id: number }>(`${base}/spaces`, { name: tr('Revenue radar'), layout: L });
     },
     onSuccess: (r) => (qc.invalidateQueries({ queryKey: [ws.id] }), setParams({ space: String(r.id) })),
   });
@@ -346,19 +347,17 @@ function Board() {
       <div className="page">
         <Empty
           icon={<FlowArrow size={28} />}
-          title="Studio: all your tools on one board"
-          text="Open your tools, numbers and assistants as windows, then wire them together. Data flows along the wires, so a Stripe window can feed a chart, an analysis, an assistant and your roadmap at once."
+          title={tr('Studio: all your tools on one board')}
+          text={tr('Open your tools, numbers and assistants as windows, then wire them together. Data flows along the wires, so a Stripe window can feed a chart, an analysis, an assistant and your roadmap at once.')}
           action={
             <div className="row wrap gap-8" style={{ justifyContent: 'center' }}>
               {isOwner && (
                 <button className="btn btn-primary" onClick={() => demo.mutate()} disabled={demo.isPending}>
-                  <Sparkle size={14} /> {demo.isPending ? 'Building…' : 'Build a demo with sample data'}
+                  <Sparkle size={14} /> {demo.isPending ? tr('Building…') : tr('Build a demo with sample data')}
                 </button>
               )}
               {canEdit && (
-                <button className="btn" onClick={() => createSpace.mutate({ name: 'My space' })}>
-                  Start empty
-                </button>
+                <button className="btn" onClick={() => createSpace.mutate({ name: tr('My space') })}>{tr('Start empty')}</button>
               )}
               <ErrorLine error={demo.error ?? createSpace.error} />
             </div>
@@ -380,18 +379,18 @@ function Board() {
                 autoFocus
                 defaultValue={s.name}
                 maxLength={60}
-                aria-label="Space name"
+                aria-label={tr('Space name')}
                 onBlur={(e) => rename(s, e.target.value)}
                 onKeyDown={(e) => (e.key === 'Enter' ? rename(s, e.currentTarget.value) : e.key === 'Escape' ? setRenaming(null) : undefined)}
               />
             ) : (
-              <button key={s.id} className={`studio-tab${s.id === active?.id ? ' on' : ''}`} onClick={() => setParams({ space: String(s.id) })} onDoubleClick={() => canEdit && setRenaming(s.id)} title="Double-click to rename">
+              <button key={s.id} className={`studio-tab${s.id === active?.id ? ' on' : ''}`} onClick={() => setParams({ space: String(s.id) })} onDoubleClick={() => canEdit && setRenaming(s.id)} title={tr('Double-click to rename')}>
                 {s.name}
               </button>
             ),
           )}
           {canEdit && (
-            <button className="btn btn-ghost btn-icon btn-sm" onClick={() => createSpace.mutate({ name: `Space ${list.length + 1}` })} aria-label="New space">
+            <button className="btn btn-ghost btn-icon btn-sm" onClick={() => createSpace.mutate({ name: tr('Space {0}', list.length + 1) })} aria-label={tr('New space')}>
               <Plus size={13} />
             </button>
           )}
@@ -400,33 +399,29 @@ function Board() {
           {canEdit && (
             <div style={{ position: 'relative' }}>
               <button className="btn btn-primary btn-sm" onClick={() => setAdding((a) => !a)}>
-                <Plus size={13} /> Window
-              </button>
+                <Plus size={13} />{' '}{tr('Window')}</button>
               <AnimatePresence>{adding && <AddMenu onPick={add} onClose={() => setAdding(false)} />}</AnimatePresence>
             </div>
           )}
-          <button className="btn btn-icon btn-sm" onClick={() => zoom(1.2)} aria-label="Zoom in">
+          <button className="btn btn-icon btn-sm" onClick={() => zoom(1.2)} aria-label={tr('Zoom in')}>
             <MagnifyingGlassPlus size={13} />
           </button>
-          <button className="btn btn-icon btn-sm" onClick={() => zoom(1 / 1.2)} aria-label="Zoom out">
+          <button className="btn btn-icon btn-sm" onClick={() => zoom(1 / 1.2)} aria-label={tr('Zoom out')}>
             <MagnifyingGlassMinus size={13} />
           </button>
-          <button className="btn btn-icon btn-sm" onClick={fit} aria-label="Fit everything">
+          <button className="btn btn-icon btn-sm" onClick={fit} aria-label={tr('Fit everything')}>
             <ArrowsOut size={13} />
           </button>
           {desktop?.floatBoard && (onDesktop ? (
-            <button className="btn btn-sm" onClick={fromDesktop} title="Close the desktop windows of this board">
-              <ArrowSquareIn size={13} /> Bring back {onDesktop}
+            <button className="btn btn-sm" onClick={fromDesktop} title={tr('Close the desktop windows of this board')}>
+              <ArrowSquareIn size={13} />{' '}{tr('Bring back')}{' '}{onDesktop}
             </button>
           ) : (
-            <button className="btn btn-sm" onClick={toDesktop} disabled={!layout.windows.length} title="Open every window of this board on your real desktop, wired together">
-              <ArrowSquareOut size={13} /> Put on desktop
-            </button>
+            <button className="btn btn-sm" onClick={toDesktop} disabled={!layout.windows.length} title={tr('Open every window of this board on your real desktop, wired together')}>
+              <ArrowSquareOut size={13} />{' '}{tr('Put on desktop')}</button>
           ))}
-          <Link className="btn btn-sm" to={`/w/${ws.id}/connect`}>
-            Connect tools
-          </Link>
-          {canEdit && active && <ConfirmButton label="Delete space" onConfirm={() => removeSpace.mutate(active.id)} />}
+          <Link className="btn btn-sm" to={`/w/${ws.id}/connect`}>{tr('Connect tools')}</Link>
+          {canEdit && active && <ConfirmButton label={tr('Delete space')} onConfirm={() => removeSpace.mutate(active.id)} />}
         </div>
       </div>
       <div
@@ -457,16 +452,15 @@ function Board() {
         {onDesktop > 0 && (
           <div className="studio-hint" style={{ pointerEvents: 'auto' }}>
             <ArrowSquareOut size={22} />
-            <p>This board is on your desktop: {onDesktop} windows, wired together. The wires show while Surge is in front.</p>
+            <p>{tr('This board is on your desktop:')}{' '}{onDesktop}{' '}{tr('windows, wired together. The wires show while Surge is in front.')}</p>
             <button className="btn btn-sm" onClick={fromDesktop}>
-              <ArrowSquareIn size={13} /> Bring it back here
-            </button>
+              <ArrowSquareIn size={13} />{' '}{tr('Bring it back here')}</button>
           </div>
         )}
         {!layout.windows.length && (
           <div className="studio-hint">
             <FlowArrow size={22} />
-            <p>Add a window, then drag from its right edge to another window to wire them together.</p>
+            <p>{tr('Add a window, then drag from its right edge to another window to wire them together.')}</p>
           </div>
         )}
         <div ref={worldEl} className="studio-world" hidden={onDesktop > 0} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
@@ -496,7 +490,7 @@ function Board() {
               out={flavour(outputs[w.id])}
               target={!!pending && !!KINDS[w.kind].input && pending.from !== w.id}
               canEdit={canEdit}
-              space={active?.name ?? 'Studio'}
+              space={active?.name ?? tr('Studio')}
               front={front}
               down={down}
               startWire={startWire}
@@ -550,19 +544,19 @@ const WinBox = memo(function WinBox({ w, title, input, wired, out, target, canEd
           <K.icon size={13} weight="bold" />
         </span>
         <span className="s-title truncate">{title}</span>
-        {wired && K.input && <span className="s-in tiny faint truncate">{describe(input) || 'waiting for data'}</span>}
-        <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setWin(w.id, { min: !w.min })} aria-label={w.min ? 'Open' : 'Fold'}>
+        {wired && K.input && <span className="s-in tiny faint truncate">{describe(input) || tr('waiting for data')}</span>}
+        <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setWin(w.id, { min: !w.min })} aria-label={w.min ? tr('Open') : tr('Fold')}>
           {w.min ? <CaretDown size={11} /> : <CaretUp size={11} />}
         </button>
         {canEdit && (
-          <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => close(w.id)} aria-label="Close window">
+          <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => close(w.id)} aria-label={tr('Close window')}>
             <X size={11} />
           </button>
         )}
       </div>
       {!w.min && <MemoBody Body={Body} win={w} input={input} publish={pub} set={set} chain={getChain} space={space} />}
       {K.input && <span className="s-port in" style={{ top: portY(w) - w.y }} />}
-      {K.output && canEdit && <span className={`s-port out f-${out}`} style={{ top: portY(w) - w.y }} title="Drag to another window" onPointerDown={(e) => startWire(w.id, e)} />}
+      {K.output && canEdit && <span className={`s-port out f-${out}`} style={{ top: portY(w) - w.y }} title={tr('Drag to another window')} onPointerDown={(e) => startWire(w.id, e)} />}
       {canEdit && !w.min && <span className="s-size" onPointerDown={(e) => down(e, { kind: 'size', id: w.id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y, ow: w.w, oh: w.h })} />}
     </div>
   );
@@ -614,7 +608,7 @@ function AddMenu({ onPick, onClose }: { onPick: (k: Kind) => void; onClose: () =
     <motion.div className="add-menu" initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}>
       {GROUPS.map((g) => (
         <div key={g} className="add-group">
-          <div className="eyebrow">{g}</div>
+          <div className="eyebrow">{tr(g)}</div>
           {(Object.keys(KINDS) as Kind[])
             .filter((k) => KINDS[k].group === g)
             .map((k) => {
@@ -626,7 +620,7 @@ function AddMenu({ onPick, onClose }: { onPick: (k: Kind) => void; onClose: () =
                   </span>
                   <span className="col" style={{ gap: 0, minWidth: 0 }}>
                     <b className="small">{K.label}</b>
-                    <span className="tiny faint truncate">{k === 'connection' && src ? `${src.connections.filter((c) => c.kind === 'data' || c.kind === 'message').length} connected` : K.hint}</span>
+                    <span className="tiny faint truncate">{k === 'connection' && src ? tr('{0} connected', src.connections.filter((c) => c.kind === 'data' || c.kind === 'message').length) : K.hint}</span>
                   </span>
                 </button>
               );
@@ -711,7 +705,7 @@ function SoloWin({ spaceId, winId }: { spaceId: number; winId: string }) {
     return { up: walk('up'), down: walk('down') };
   }, [layout, winId]);
   if (spaces.isLoading) return <Skeleton rows={3} h={50} />;
-  if (!w) return <div className="page small muted">This window was removed from the board.</div>;
+  if (!w) return <div className="page small muted">{tr('This window was removed from the board.')}</div>;
   const K = KINDS[w.kind];
   const Body = BODY[w.kind];
   return (
@@ -721,10 +715,10 @@ function SoloWin({ spaceId, winId }: { spaceId: number; winId: string }) {
           <K.icon size={13} weight="bold" />
         </span>
         <b className="small truncate">{w.title ?? K.label}</b>
-        {K.input && up.size > 0 && <span className="tiny faint truncate" style={{ marginLeft: 'auto' }}>{describe(input) || 'waiting for data'}</span>}
+        {K.input && up.size > 0 && <span className="tiny faint truncate" style={{ marginLeft: 'auto' }}>{describe(input) || tr('waiting for data')}</span>}
       </div>
       <div className="solo-body">
-        <Body win={w} input={input} publish={publish} set={set} chain={chain} space={space?.name ?? 'Studio'} />
+        <Body win={w} input={input} publish={publish} set={set} chain={chain} space={space?.name ?? tr('Studio')} />
       </div>
     </div>
   );

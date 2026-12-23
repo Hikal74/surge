@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -42,22 +43,22 @@ type Layout = { active: number; spaces: Space[] };
 type Snap = 'left' | 'right' | 'max' | null;
 
 const APPS: Record<App, { label: string; icon: typeof House; w: number; h: number }> = {
-  home: { label: 'Home', icon: House, w: 760, h: 560 },
-  ideas: { label: 'Ideas', icon: Lightbulb, w: 720, h: 520 },
-  canvas: { label: 'Canvas', icon: SquaresFour, w: 900, h: 560 },
-  discovery: { label: 'Discovery', icon: ChatsCircle, w: 760, h: 560 },
-  experiments: { label: 'Experiments', icon: Flask, w: 700, h: 520 },
-  roadmap: { label: 'Roadmap', icon: Kanban, w: 900, h: 580 },
-  calendar: { label: 'Calendar', icon: CalendarBlank, w: 860, h: 600 },
-  metrics: { label: 'Metrics', icon: ChartLineUp, w: 720, h: 520 },
-  finance: { label: 'Finance', icon: Wallet, w: 760, h: 560 },
-  investors: { label: 'Investors', icon: HandCoins, w: 860, h: 560 },
-  pitch: { label: 'Pitch', icon: PresentationChart, w: 880, h: 560 },
-  playbooks: { label: 'Playbooks', icon: ListChecks, w: 760, h: 560 },
-  docs: { label: 'Docs', icon: FileText, w: 760, h: 600 },
-  activity: { label: 'Activity', icon: Pulse, w: 520, h: 560 },
-  note: { label: 'Note', icon: NoteBlank, w: 300, h: 260 },
-  timer: { label: 'Focus', icon: Timer, w: 280, h: 300 },
+  home: { label: tr('Home'), icon: House, w: 760, h: 560 },
+  ideas: { label: tr('Ideas'), icon: Lightbulb, w: 720, h: 520 },
+  canvas: { label: tr('Canvas'), icon: SquaresFour, w: 900, h: 560 },
+  discovery: { label: tr('Discovery'), icon: ChatsCircle, w: 760, h: 560 },
+  experiments: { label: tr('Experiments'), icon: Flask, w: 700, h: 520 },
+  roadmap: { label: tr('Roadmap'), icon: Kanban, w: 900, h: 580 },
+  calendar: { label: tr('Calendar'), icon: CalendarBlank, w: 860, h: 600 },
+  metrics: { label: tr('Metrics'), icon: ChartLineUp, w: 720, h: 520 },
+  finance: { label: tr('Finance'), icon: Wallet, w: 760, h: 560 },
+  investors: { label: tr('Investors'), icon: HandCoins, w: 860, h: 560 },
+  pitch: { label: tr('Pitch'), icon: PresentationChart, w: 880, h: 560 },
+  playbooks: { label: tr('Playbooks'), icon: ListChecks, w: 760, h: 560 },
+  docs: { label: tr('Docs'), icon: FileText, w: 760, h: 600 },
+  activity: { label: tr('Activity'), icon: Pulse, w: 520, h: 560 },
+  note: { label: tr('Note'), icon: NoteBlank, w: 300, h: 260 },
+  timer: { label: tr('Focus'), icon: Timer, w: 280, h: 300 },
 };
 const DOCK: App[] = ['home', 'ideas', 'canvas', 'discovery', 'experiments', 'roadmap', 'calendar', 'metrics', 'finance', 'investors', 'pitch', 'playbooks', 'docs', 'activity'];
 const TINT: Record<Color, string> = { volt: '#c48cb3', blue: '#6aa8ff', violet: '#b190ff', amber: '#ffb84d', rose: '#ff7aa2' };
@@ -74,7 +75,7 @@ function starter(W: number, H: number): Layout {
     spaces: [
       {
         id: 'build',
-        name: 'Build',
+        name: tr('Build'),
         windows: [
           { id: uid(), app: 'roadmap', path: 'roadmap', x: g, y: g, w: lw, h: H - g * 2 - 90, z: 2, min: false, max: false, note: null, color: null },
           { id: uid(), app: 'metrics', path: 'metrics', x: lw + g * 2, y: g, w: W - lw - g * 3, h: Math.round((H - 90) * 0.55), z: 1, min: false, max: false, note: null, color: null },
@@ -89,12 +90,12 @@ function starter(W: number, H: number): Layout {
             z: 3,
             min: false,
             max: false,
-            note: 'Today\n- Talk to 2 customers\n- Ship one thing\n- Update the numbers',
+            note: tr('Today\n- Talk to 2 customers\n- Ship one thing\n- Update the numbers'),
             color: 'volt',
           },
         ],
       },
-      { id: 'raise', name: 'Raise', windows: [] },
+      { id: 'raise', name: tr('Raise'), windows: [] },
     ],
   };
 }
@@ -104,18 +105,18 @@ function Note({ win, onChange }: { win: Win; onChange: (p: Partial<Win>) => void
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: `color-mix(in oklab, ${tint} 9%, var(--surface))` }}>
       <textarea
-        aria-label="Note"
+        aria-label={tr('Note')}
         value={win.note ?? ''}
         maxLength={4000}
         onChange={(e) => onChange({ note: e.target.value })}
-        placeholder="Write anything…"
+        placeholder={tr('Write anything…')}
         style={{ flex: 1, border: 0, outline: 0, resize: 'none', background: 'none', padding: '12px 14px', font: '450 14px/1.6 var(--font-ui)', color: 'var(--text)' }}
       />
       <div className="row" style={{ padding: '6px 10px', gap: 6 }}>
         {(Object.keys(TINT) as Color[]).map((c) => (
           <button
             key={c}
-            aria-label={`${c} note`}
+            aria-label={tr('{0} note', c)}
             onClick={() => onChange({ color: c })}
             style={{ width: 14, height: 14, borderRadius: 14, border: 0, cursor: 'pointer', background: TINT[c], boxShadow: (win.color ?? 'volt') === c ? '0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-3)' : undefined }}
           />
@@ -141,7 +142,7 @@ function Focus() {
   useEffect(() => {
     if (left > 0 || !run) return;
     setRun(false);
-    if (canNotify()) new Notification(mode === 'focus' ? 'Focus block done' : 'Break over', { body: mode === 'focus' ? 'Take five.' : 'Back to it.', icon: '/icon-192.png' });
+    if (canNotify()) new Notification(mode === 'focus' ? tr('Focus block done') : tr('Break over'), { body: mode === 'focus' ? tr('Take five.') : tr('Back to it.'), icon: '/icon-192.png' });
     setMode(mode === 'focus' ? 'break' : 'focus');
   }, [left, run, mode]);
   const r = 62;
@@ -158,17 +159,15 @@ function Focus() {
             <div className="mono" style={{ fontSize: 30, fontWeight: 600 }}>
               {String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}
             </div>
-            <div className="tiny faint">{mode === 'focus' ? 'Focus' : 'Break'}</div>
+            <div className="tiny faint">{mode === 'focus' ? tr('Focus') : tr('Break')}</div>
           </div>
         </div>
       </div>
       <div className="row">
         <button className="btn btn-primary btn-sm" onClick={() => setRun(!run)}>
-          {run ? 'Pause' : left < total ? 'Resume' : 'Start'}
+          {run ? tr('Pause') : left < total ? tr('Resume') : tr('Start')}
         </button>
-        <button className="btn btn-sm" onClick={() => (setRun(false), setLeft(total))}>
-          Reset
-        </button>
+        <button className="btn btn-sm" onClick={() => (setRun(false), setLeft(total))}>{tr('Reset')}</button>
       </div>
     </div>
   );
@@ -268,21 +267,21 @@ function Window({
         <span className="truncate grow">{meta.label}</span>
         {win.path && win.app !== 'note' && win.app !== 'timer' && (
           <>
-            <button className="win-btn" onClick={pop} aria-label="Pop out" title="Pop out into its own window">
+            <button className="win-btn" onClick={pop} aria-label={tr('Pop out')} title={tr('Pop out into its own window')}>
               <ArrowSquareOut size={13} />
             </button>
-            <button className="win-btn" onClick={onOpenPage} aria-label="Open as page" title="Open as full page">
+            <button className="win-btn" onClick={onOpenPage} aria-label={tr('Open as page')} title={tr('Open as full page')}>
               <SquaresFour size={13} />
             </button>
           </>
         )}
-        <button className="win-btn" onClick={() => onChange({ min: true })} aria-label="Minimize">
+        <button className="win-btn" onClick={() => onChange({ min: true })} aria-label={tr('Minimize')}>
           <Minus size={13} />
         </button>
-        <button className="win-btn" onClick={() => onChange({ max: !win.max })} aria-label={win.max ? 'Restore' : 'Maximize'}>
+        <button className="win-btn" onClick={() => onChange({ max: !win.max })} aria-label={win.max ? tr('Restore') : tr('Maximize')}>
           {win.max ? <CornersIn size={13} /> : <CornersOut size={13} />}
         </button>
-        <button className="win-btn close" onClick={onClose} aria-label="Close">
+        <button className="win-btn close" onClick={onClose} aria-label={tr('Close')}>
           <X size={13} />
         </button>
       </div>
@@ -310,7 +309,7 @@ function DockItem({ app, open, onClick }: { app: App; open: number; onClick: (e:
   const m = APPS[app];
   const Icon = m.icon;
   return (
-    <motion.button className="dock-item" onClick={onClick} whileHover={{ y: -6, scale: 1.14 }} whileTap={{ scale: 0.92 }} transition={spring} aria-label={`Open ${m.label}`}>
+    <motion.button className="dock-item" onClick={onClick} whileHover={{ y: -6, scale: 1.14 }} whileTap={{ scale: 0.92 }} transition={spring} aria-label={tr('Open {0}', m.label)}>
       <Icon size={20} weight={open ? 'fill' : 'regular'} />
       <span className="dock-tip">{m.label}</span>
       {open > 0 && <span className="dock-dot" />}
@@ -523,7 +522,7 @@ export function Desk() {
   return (
     <div className="desk">
       <div className="desk-top">
-        <div className="seg" role="tablist" aria-label="Spaces">
+        <div className="seg" role="tablist" aria-label={tr('Spaces')}>
           {layout.spaces.map((s, i) =>
             renaming === i ? (
               <input
@@ -539,7 +538,7 @@ export function Desk() {
                   setRenaming(null);
                 }}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && (e.target as HTMLInputElement).blur()}
-                aria-label="Space name"
+                aria-label={tr('Space name')}
               />
             ) : (
               <button
@@ -549,7 +548,7 @@ export function Desk() {
                 className={i === layout.active ? 'on' : undefined}
                 onClick={() => update((l) => ({ ...l, active: i }))}
                 onDoubleClick={() => setRenaming(i)}
-                title={`${s.name} · Alt+${i + 1} · double-click to rename`}
+                title={tr('{0} · Alt+{1} · double-click to rename', s.name, i + 1)}
               >
                 {i === layout.active && <motion.span layoutId="space-pill" className="pill" transition={spring} />}
                 <span>
@@ -561,25 +560,23 @@ export function Desk() {
           )}
         </div>
         {layout.spaces.length < 8 && (
-          <button className="btn btn-ghost btn-sm btn-icon" aria-label="New space" onClick={() => update((l) => ({ active: l.spaces.length, spaces: [...l.spaces, { id: uid(), name: `Space ${l.spaces.length + 1}`, windows: [] }] }))}>
+          <button className="btn btn-ghost btn-sm btn-icon" aria-label={tr('New space')} onClick={() => update((l) => ({ active: l.spaces.length, spaces: [...l.spaces, { id: uid(), name: tr('Space {0}', l.spaces.length + 1), windows: [] }] }))}>
             <Plus size={14} />
           </button>
         )}
         <span className="grow" />
         <span className="tiny faint" style={{ marginRight: 8 }}>
-          {save.isPending ? 'Saving…' : 'Synced'}
+          {save.isPending ? tr('Saving…') : tr('Synced')}
         </span>
         <button className="btn btn-sm" onClick={tile} disabled={!space.windows.length}>
-          <GridFour size={13} /> Tile
-        </button>
+          <GridFour size={13} />{' '}{tr('Tile')}</button>
         {desktop?.float && (
           <>
-            <button className="btn btn-sm" onClick={toDesktop} disabled={!space.windows.some((w) => w.app !== 'note' && w.app !== 'timer' && !w.min)} title="Open these windows as real windows on your computer, right where they are now">
-              <ArrowSquareOut size={13} /> Put on desktop
-            </button>
+            <button className="btn btn-sm" onClick={toDesktop} disabled={!space.windows.some((w) => w.app !== 'note' && w.app !== 'timer' && !w.min)} title={tr('Open these windows as real windows on your computer, right where they are now')}>
+              <ArrowSquareOut size={13} />{' '}{tr('Put on desktop')}</button>
             {out > 0 && (
-              <button className="btn btn-sm" onClick={fromDesktop} title="Close the desktop windows and bring them back onto the Desk">
-                <ArrowSquareIn size={13} /> Bring back {out}
+              <button className="btn btn-sm" onClick={fromDesktop} title={tr('Close the desktop windows and bring them back onto the Desk')}>
+                <ArrowSquareIn size={13} />{' '}{tr('Bring back')}{' '}{out}
               </button>
             )}
           </>
@@ -588,10 +585,8 @@ export function Desk() {
           <button
             className="btn btn-sm btn-ghost"
             onClick={() => update((l) => ({ active: Math.max(0, l.active - 1), spaces: l.spaces.filter((_, i) => i !== l.active) }))}
-            title="Remove this space"
-          >
-            Remove space
-          </button>
+            title={tr('Remove this space')}
+          >{tr('Remove space')}</button>
         )}
       </div>
 
@@ -603,17 +598,14 @@ export function Desk() {
           {space.windows.length === 0 && (
             <motion.div key="empty" className="desk-empty" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 650, color: 'var(--text)' }}>{space.name}</div>
-              <p>Open apps from the dock. Drag windows by their bar, snap to the edges, Shift-click to open another copy.</p>
+              <p>{tr('Open apps from the dock. Drag windows by their bar, snap to the edges, Shift-click to open another copy.')}</p>
               <div className="row" style={{ justifyContent: 'center' }}>
                 <button className="btn btn-sm" onClick={() => open('note')}>
-                  <NoteBlank size={13} /> Note
-                </button>
+                  <NoteBlank size={13} />{' '}{tr('Note')}</button>
                 <button className="btn btn-sm" onClick={() => open('investors')}>
-                  <HandCoins size={13} /> Investors
-                </button>
+                  <HandCoins size={13} />{' '}{tr('Investors')}</button>
                 <button className="btn btn-sm" onClick={() => open('pitch')}>
-                  <PresentationChart size={13} /> Pitch
-                </button>
+                  <PresentationChart size={13} />{' '}{tr('Pitch')}</button>
               </div>
             </motion.div>
           )}
@@ -638,7 +630,7 @@ export function Desk() {
             ))}
         </AnimatePresence>
 
-        <div className="dock" role="toolbar" aria-label="Dock">
+        <div className="dock" role="toolbar" aria-label={tr('Dock')}>
           {DOCK.map((a) => (
             <DockItem key={a} app={a} open={space.windows.filter((w) => w.app === a).length} onClick={dockClick(a)} />
           ))}
@@ -655,7 +647,7 @@ export function Desk() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.4 }}
                 onClick={() => (patch(w.id, { min: false }), focus(w.id))}
-                aria-label={`Restore ${APPS[w.app].label}`}
+                aria-label={tr('Restore {0}', APPS[w.app].label)}
               >
                 {APPS[w.app].label}
               </motion.button>
@@ -671,7 +663,7 @@ export function Desk() {
 function Narrow(): ReactNode {
   return (
     <div className="desk-narrow">
-      <p>The Desk needs a wider screen. Open Surge on a laptop or the desktop app to arrange windows.</p>
+      <p>{tr('The Desk needs a wider screen. Open Surge on a laptop or the desktop app to arrange windows.')}</p>
     </div>
   );
 }

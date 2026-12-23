@@ -1,3 +1,4 @@
+import { locale, tr } from './lib/i18n';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { animate, AnimatePresence, motion, useInView, useMotionValue } from 'motion/react';
 import { CaretDown, CaretUp, Check, MagnifyingGlass, Trash, Warning, X } from '@phosphor-icons/react';
@@ -8,7 +9,7 @@ export const spring = { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 }
 export const soft = { type: 'spring', stiffness: 260, damping: 30 } as const;
 export const ease = [0.2, 0, 0, 1] as const;
 
-export const rise = {
+const rise = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease } },
   exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
@@ -99,7 +100,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
           >
             <div className="sheet-head">
               <h2 className="grow truncate">{title}</h2>
-              <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+              <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={tr('Close')}>
                 <X size={16} />
               </button>
             </div>
@@ -175,7 +176,7 @@ export function ConfirmButton({ onConfirm, label = 'Delete', busy }: { onConfirm
     <button type="button" className={`btn btn-danger${armed ? ' armed' : ''}`} disabled={busy} onClick={() => (armed ? onConfirm() : setArmed(true))}>
       <Trash size={14} />
       <motion.span key={String(armed)} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-        {armed ? 'Click again to confirm' : label}
+        {armed ? tr('Click again to confirm') : label}
       </motion.span>
     </button>
   );
@@ -244,7 +245,7 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
   );
 }
 
-export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function SearchBox({ value, onChange, placeholder = tr('Search') }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [v, setV] = useState(value);
   useEffect(() => {
     setV(value);
@@ -274,7 +275,7 @@ export function SortTh({ label, k, sort, onSort, right }: { label: string; k: st
   );
 }
 
-export function Counter({ value, format = (n: number) => Math.round(n).toLocaleString('en-US') }: { value: number; format?: (n: number) => string }) {
+export function Counter({ value, format = (n: number) => Math.round(n).toLocaleString(locale) }: { value: number; format?: (n: number) => string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const mv = useMotionValue(0);
   const inView = useInView(ref, { once: true });

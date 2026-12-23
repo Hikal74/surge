@@ -1,3 +1,5 @@
+import { trActivity } from '../lib/activity';
+import { tr } from '../lib/i18n';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { Pulse } from '@phosphor-icons/react';
@@ -26,7 +28,7 @@ export function Activity() {
     else days.push([d, [r]]);
   }
   return (
-    <Page title="Activity" sub="Everything your team changed, newest first.">
+    <Page title={tr('Activity')} sub={tr('Everything your team changed, newest first.')}>
       {q.isLoading ? (
         <Skeleton rows={8} h={30} />
       ) : rows.length ? (
@@ -42,7 +44,7 @@ export function Activity() {
                     <span style={{ position: 'absolute', left: -25, top: 8, width: 9, height: 9, borderRadius: 9, background: DOT[a.action] ?? 'var(--text-3)', boxShadow: '0 0 0 3px var(--bg)' }} />
                     {a.user && <Avatar name={a.user} size={22} />}
                     <span className="grow small">
-                      <b style={{ fontWeight: 600 }}>{a.user ?? 'Someone'}</b> <span className="muted">{a.summary.charAt(0).toLowerCase() + a.summary.slice(1)}</span>
+                      <b style={{ fontWeight: 600 }}>{a.user ?? tr('Someone')}</b> <span className="muted">{((s) => s.charAt(0).toLowerCase() + s.slice(1))(trActivity(a.summary))}</span>
                     </span>
                     <span className="tiny faint mono">{ago(a.created_at)}</span>
                   </motion.div>
@@ -52,12 +54,12 @@ export function Activity() {
           ))}
           {q.hasNextPage && (
             <button className="btn" style={{ alignSelf: 'center' }} onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>
-              {q.isFetchingNextPage ? 'Loading…' : 'Load older'}
+              {q.isFetchingNextPage ? tr('Loading…') : tr('Load older')}
             </button>
           )}
         </div>
       ) : (
-        <Empty icon={<Pulse size={26} />} title="Quiet so far" text="Changes made by anyone on the team show up here." />
+        <Empty icon={<Pulse size={26} />} title={tr('Quiet so far')} text={tr('Changes made by anyone on the team show up here.')} />
       )}
     </Page>
   );

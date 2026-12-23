@@ -1,3 +1,4 @@
+import { trActivity } from './activity';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { useWs } from './session';
 import { canNotify } from './reminders';
 import { useToast } from '../ui';
 
-export type Here = { id: number; name: string; path: string; at: number };
+type Here = { id: number; name: string; path: string; at: number };
 export type Note = { id: number; kind: 'mention' | 'reply' | 'assign' | 'automation'; ref: string | null; summary: string; read_at: string | null; created_at: string; actor: string | null; path: string | null };
 
 let here: Here[] = [];
@@ -60,8 +61,9 @@ export function useLive(me: number | undefined) {
       const c = JSON.parse((e as MessageEvent).data) as { user: number | null; entity: string; summary: string; source: string };
       if (c.entity === 'inbox') {
         qc.invalidateQueries({ queryKey: [ws.id, 'inbox'] });
-        toast(c.summary.length > 90 ? `${c.summary.slice(0, 88)}…` : c.summary);
-        if (canNotify() && document.hidden) new Notification('Surge', { body: c.summary, tag: `inbox-${ws.id}` });
+        const text = trActivity(c.summary);
+        toast(text.length > 90 ? `${text.slice(0, 88)}…` : text);
+        if (canNotify() && document.hidden) new Notification('Surge', { body: text, tag: `inbox-${ws.id}` });
         return;
       }
       if (c.user !== me || c.source === 'key') refresh();

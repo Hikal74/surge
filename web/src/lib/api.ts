@@ -1,8 +1,10 @@
-export type FieldError = { path: string; message: string };
+import { tr } from './i18n';
+type FieldError = { path: string; message: string };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public fields: FieldError[] = []) {
-    super(message);
+    super(tr(message));
+    this.fields = fields.map((f) => ({ ...f, message: tr(f.message) }));
   }
 }
 
@@ -14,6 +16,8 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     credentials: 'same-origin',
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    throw new ApiError(0, navigator.onLine ? 'Surge cannot be reached right now. Try again in a moment.' : 'You are offline and this Surge server is on the internet. It works again once you are back online.');
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -42,3 +46,6 @@ export async function wipeOffline() {
 }
 
 export const safeNext = (next: string | null) => (next && /^\/(?![/\\])[\w\-./?=&%]*$/.test(next) ? next : '/w');
+
+export const getKinds = <K extends { label: string; plural: string; app?: string }>(base: string) =>
+  api.get<K[]>(`${base}/kinds`).then((l) => l.map((k) => (k.app ? k : { ...k, label: tr(k.label), plural: tr(k.plural) })));

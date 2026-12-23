@@ -7,7 +7,7 @@ import { day, getId, HttpError, notFound, title } from './http';
 import { bus } from './bus';
 import { limiter } from './limit';
 
-export type Scope = 'push' | 'read' | 'write';
+type Scope = 'push' | 'read' | 'write';
 
 declare global {
   namespace Express {

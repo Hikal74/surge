@@ -68,9 +68,29 @@ export function checkUrl(raw: string) {
 export type Sent = { status: number; body: string };
 export type Sender = (url: string, body: string) => Promise<Sent>;
 
+const NET = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN']);
+
+export class Offline extends Error {
+  constructor() {
+    super('No internet connection. Surge tries again by itself once you are back online.');
+  }
+}
+
+const internet = () => lookup('one.one.one.one').then(
+  () => true,
+  () => false,
+);
+
+const netError = async (e: unknown) => {
+  const code = (e as { code?: string }).code;
+  if (code && NET.has(code) && !(await internet())) return new Offline();
+  if (code === 'ENOTFOUND') return new Error('That address could not be found');
+  return e;
+};
+
 async function pinned(u: URL) {
   const host = u.hostname.replace(/^\[|\]$/g, '');
-  const addrs = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true, verbatim: true });
+  const addrs = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true, verbatim: true }).catch(async (e) => Promise.reject(await netError(e)));
   if (!addrs.length || addrs.some((a) => !isPublic(a.address))) throw new Error('That address points to a private network');
   return { host, pin: addrs[0] };
 }
@@ -116,7 +136,7 @@ const once = async (u: URL, o: FetchOptions): Promise<Fetched> => {
       },
     );
     req.on('timeout', () => req.destroy(new Error(`No answer within ${Math.round(timeout / 1000)} seconds`)));
-    req.on('error', reject);
+    req.on('error', (e) => void netError(e).then(reject));
     req.end(o.body);
   });
 };
@@ -163,7 +183,7 @@ export const send: Sender = async (raw, body) => {
       },
     );
     req.on('timeout', () => req.destroy(new Error('No answer within 5 seconds')));
-    req.on('error', reject);
+    req.on('error', (e) => void netError(e).then(reject));
     req.end(body);
   });
 };

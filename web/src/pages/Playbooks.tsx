@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -38,7 +39,7 @@ export function Playbooks() {
   if (!list.data) return <div className="page"><Skeleton rows={4} h={90} /></div>;
   const current = list.data.find((p) => p.key === sel) ?? list.data.find((p) => p.done < p.total) ?? list.data[0];
   return (
-    <Page wide title="Playbooks" sub="Step-by-step guides for the things every founder in Kazakhstan has to do. Tick steps as you go; the whole team sees progress.">
+    <Page wide title={tr('Playbooks')} sub={tr('Step-by-step guides for the things every founder in Kazakhstan has to do. Tick steps as you go; the whole team sees progress.')}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 320px) 1fr', gap: 18 }} className="pb-grid">
         <div className="col" style={{ gap: 8 }}>
           {list.data.map((p, i) => (
@@ -54,20 +55,19 @@ export function Playbooks() {
               </Ring>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }} className="truncate">
-                  {p.title}
+                  {tr(p.title)}
                 </div>
                 <div className="tiny faint">
-                  {p.done}/{p.total} steps
-                </div>
+                  {p.done}/{p.total}{' '}{tr('steps')}</div>
               </div>
             </motion.button>
           ))}
         </div>
         <AnimatePresence mode="wait">
           <motion.section key={current.key} className="card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}>
-            <h2 style={{ margin: 0 }}>{current.title}</h2>
+            <h2 style={{ margin: 0 }}>{tr(current.title)}</h2>
             <p className="muted" style={{ margin: '6px 0 14px' }}>
-              {current.blurb}
+              {tr(current.blurb)}
             </p>
             <Progress value={(current.done / current.total) * 100} />
             <ol style={{ listStyle: 'none', padding: 0, margin: '18px 0 0' }}>
@@ -79,7 +79,7 @@ export function Playbooks() {
                     disabled={!canEdit}
                     onClick={() => toggle.mutate({ pb: current.key, step: s.key, done: !s.done })}
                     aria-pressed={!!s.done}
-                    aria-label={`${s.done ? 'Reopen' : 'Complete'} ${s.title}`}
+                    aria-label={`${s.done ? tr('Reopen') : tr('Complete')} ${tr(s.title)}`}
                     style={{
                       width: 24,
                       height: 24,
@@ -107,10 +107,10 @@ export function Playbooks() {
                       <span className="mono faint tiny" style={{ marginRight: 8 }}>
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      {s.title}
+                      {tr(s.title)}
                     </div>
                     <p className="small muted" style={{ marginTop: 4 }}>
-                      {s.detail}
+                      {tr(s.detail)}
                     </p>
                     <div className="row small" style={{ marginTop: 6 }}>
                       {s.link && (
@@ -119,9 +119,7 @@ export function Playbooks() {
                         </a>
                       )}
                       {s.done?.by && (
-                        <span className="tiny faint">
-                          Done by {s.done.by} {ago(s.done.done_at)} ago
-                        </span>
+                        <span className="tiny faint">{tr('Done by')}{' '}{s.done.by} {ago(s.done.done_at)}{' '}{tr('ago')}</span>
                       )}
                     </div>
                   </div>

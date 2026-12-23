@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,18 +18,16 @@ export function Logo({ size = 28 }: { size?: number }) {
         animate={{ rotate: 0, scale: 1, transition: spring }}
       >
         <Lightning size={size * 0.6} weight="fill" />
-      </motion.span>
-      Surge
-    </span>
+      </motion.span>{tr('Surge')}</span>
   );
 }
 
 function Art() {
   const lines = Array.from({ length: 9 }, (_, i) => i);
   const cards: [string, string, string][] = [
-    ['Runway', '6.7 months', 'up'],
-    ['Hypothesis', 'Validated by 4 interviews', 'volt'],
-    ['Bags sold this week', '151  ▲ 26%', 'up'],
+    [tr('Runway'), '6.7 months', 'up'],
+    [tr('Hypothesis'), tr('Validated by 4 interviews'), 'volt'],
+    [tr('Bags sold this week'), '151  ▲ 26%', 'up'],
   ];
   return (
     <div className="auth-art" aria-hidden>
@@ -71,9 +70,7 @@ function Art() {
             <div style={{ font: '600 19px var(--font-display)', marginTop: 4, color: tone === 'volt' ? '#8a4878' : '#0b1b32' }}>{v}</div>
           </motion.div>
         ))}
-        <motion.p style={{ color: '#0b1b32', maxWidth: 330, marginTop: 18, marginLeft: 34, fontSize: 15, lineHeight: 1.6 }} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }}>
-          Ideas, customers, experiments, money and the pitch. One place, from the first note to the first round.
-        </motion.p>
+        <motion.p style={{ color: '#0b1b32', maxWidth: 330, marginTop: 18, marginLeft: 34, fontSize: 15, lineHeight: 1.6 }} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }}>{tr('Ideas, customers, experiments, money and the pitch. One place, from the first note to the first round.')}</motion.p>
       </div>
     </div>
   );
@@ -104,46 +101,41 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <motion.form onSubmit={submit} className="col gap-16" noValidate initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: soft }}>
           <Logo />
           <div style={{ margin: '18px 0 6px' }}>
-            <h1 style={{ fontSize: 34 }}>{mode === 'login' ? 'Welcome back' : 'Start building'}</h1>
+            <h1 style={{ fontSize: 34 }}>{mode === 'login' ? tr('Welcome back') : tr('Start building')}</h1>
             <p className="muted" style={{ marginTop: 8 }}>
-              {mode === 'login' ? 'Pick up where your team left off.' : 'Free, works offline, your data stays yours.'}
+              {mode === 'login' ? tr('Pick up where your team left off.') : tr('Free, works offline, your data stays yours.')}
             </p>
           </div>
           {mode === 'register' && (
-            <Field label="Name" htmlFor="name" error={errs.name}>
+            <Field label={tr('Name')} htmlFor="name" error={errs.name}>
               <input id="name" className="input" autoComplete="name" value={v.name} onChange={set('name')} autoFocus />
             </Field>
           )}
-          <Field label="Email" htmlFor="email" error={errs.email}>
+          <Field label={tr('Email')} htmlFor="email" error={errs.email}>
             <input id="email" className="input" type="email" autoComplete="email" value={v.email} onChange={set('email')} autoFocus={mode === 'login'} />
           </Field>
-          <Field label="Password" htmlFor="password" error={errs.password} hint={mode === 'register' ? 'At least 10 characters' : undefined}>
+          <Field label={tr('Password')} htmlFor="password" error={errs.password} hint={mode === 'register' ? tr('At least 10 characters') : undefined}>
             <input id="password" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={v.password} onChange={set('password')} />
           </Field>
           {mode === 'register' && (
             <div className="col gap-4">
               <label className="check small" style={{ alignItems: 'flex-start', lineHeight: 1.5 }}>
                 <input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3, flex: 'none' }} />
-                <span className="muted">
-                  I agree to the{' '}
-                  <Link to="/privacy" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-                    privacy notice
-                  </Link>
-                  . If I’m under 18, a parent or guardian agrees too.
-                </span>
+                <span className="muted">{tr('I agree to the')}{' '}
+                  <Link to="/privacy" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{tr('privacy notice')}</Link>{tr('. If I’m under 18, a parent or guardian agrees too.')}</span>
               </label>
               {errs.consent && <span className="small" style={{ color: 'var(--red)' }}>{errs.consent}</span>}
             </div>
           )}
           {!Object.keys(errs).length && <ErrorLine error={m.error} />}
           <motion.button whileTap={{ scale: 0.98 }} className="btn btn-primary btn-lg" disabled={m.isPending || (mode === 'register' && !consent)}>
-            {m.isPending ? 'One moment…' : mode === 'login' ? 'Sign in' : 'Create account'}
+            {m.isPending ? tr('One moment…') : mode === 'login' ? tr('Sign in') : tr('Create account')}
             <ArrowRight size={15} weight="bold" />
           </motion.button>
           <p className="small muted" style={{ textAlign: 'center' }}>
-            {mode === 'login' ? 'New here? ' : 'Have an account? '}
+            {mode === 'login' ? tr('New here? ') : tr('Have an account? ')}
             <Link to={`/${mode === 'login' ? 'register' : 'login'}${loc.search}`} style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-              {mode === 'login' ? 'Create an account' : 'Sign in'}
+              {mode === 'login' ? tr('Create an account') : tr('Sign in')}
             </Link>
           </p>
         </motion.form>
@@ -179,17 +171,17 @@ function NewWorkspace({ open, onClose }: { open: boolean; onClose: () => void })
   });
   const errs = fieldErrors(m.error);
   return (
-    <Dialog open={open} onClose={onClose} label="New workspace">
+    <Dialog open={open} onClose={onClose} label={tr('New workspace')}>
       <form className="col gap-16" style={{ padding: 22 }} onSubmit={(e) => (e.preventDefault(), m.mutate())} noValidate>
-        <h2>New workspace</h2>
-        <p className="muted small">One workspace per startup or idea. Invite your co-founders later.</p>
-        <Field label="Startup name" htmlFor="ws-name" error={errs.name}>
+        <h2>{tr('New workspace')}</h2>
+        <p className="muted small">{tr('One workspace per startup or idea. Invite your co-founders later.')}</p>
+        <Field label={tr('Startup name')} htmlFor="ws-name" error={errs.name}>
           <input id="ws-name" className="input" autoFocus value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} disabled={!!file} />
         </Field>
-        <Field label="One-line pitch" htmlFor="ws-tag" error={errs.tagline}>
-          <input id="ws-tag" className="input" value={v.tagline} onChange={(e) => setV({ ...v, tagline: e.target.value })} disabled={!!file} placeholder="Who you help and how" />
+        <Field label={tr('One-line pitch')} htmlFor="ws-tag" error={errs.tagline}>
+          <input id="ws-tag" className="input" value={v.tagline} onChange={(e) => setV({ ...v, tagline: e.target.value })} disabled={!!file} placeholder={tr('Who you help and how')} />
         </Field>
-        <Field label="Currency" htmlFor="ws-cur" error={errs.currency}>
+        <Field label={tr('Currency')} htmlFor="ws-cur" error={errs.currency}>
           <select id="ws-cur" className="select" value={v.currency} onChange={(e) => setV({ ...v, currency: e.target.value })} disabled={!!file}>
             {['KZT', 'USD', 'EUR', 'RUB'].map((c) => (
               <option key={c}>{c}</option>
@@ -198,7 +190,7 @@ function NewWorkspace({ open, onClose }: { open: boolean; onClose: () => void })
         </Field>
         <label className="btn" style={{ justifyContent: 'flex-start' }}>
           <UploadSimple size={14} />
-          {file ? 'Backup loaded: importing instead' : 'Or import a .surge.json backup'}
+          {file ? tr('Backup loaded: importing instead') : tr('Or import a .surge.json backup')}
           <input
             type="file"
             accept=".json,application/json"
@@ -209,14 +201,12 @@ function NewWorkspace({ open, onClose }: { open: boolean; onClose: () => void })
             }}
           />
         </label>
-        <ErrorLine error={m.error instanceof SyntaxError ? new Error('That file is not valid JSON') : Object.keys(errs).length ? null : m.error} />
+        <ErrorLine error={m.error instanceof SyntaxError ? new Error(tr('That file is not valid JSON')) : Object.keys(errs).length ? null : m.error} />
         <div className="row">
           <button className="btn btn-primary" disabled={m.isPending}>
-            {file ? 'Import workspace' : 'Create workspace'}
+            {file ? tr('Import workspace') : tr('Create workspace')}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr('Cancel')}</button>
         </div>
       </form>
     </Dialog>
@@ -240,14 +230,11 @@ export function Workspaces() {
         <div className="row between">
           <Logo />
           <button className="btn btn-primary" onClick={() => setOpen(true)}>
-            <Plus size={14} weight="bold" /> New workspace
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('New workspace')}</button>
         </div>
         <div>
-          <h1>Your workspaces</h1>
-          <p className="muted" style={{ marginTop: 6 }}>
-            Each startup gets its own space. Got an invite link? Open it and you join automatically.
-          </p>
+          <h1>{tr('Your workspaces')}</h1>
+          <p className="muted" style={{ marginTop: 6 }}>{tr('Each startup gets its own space. Got an invite link? Open it and you join automatically.')}</p>
         </div>
         {list.isLoading ? (
           <Skeleton rows={3} h={72} />
@@ -275,11 +262,10 @@ export function Workspaces() {
           </div>
         ) : (
           <motion.div className="card col gap-12" style={{ padding: 28, alignItems: 'flex-start' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <h2>Start with your first idea</h2>
-            <p className="muted">Create a workspace for the startup you are thinking about. You can rename it any time.</p>
+            <h2>{tr('Start with your first idea')}</h2>
+            <p className="muted">{tr('Create a workspace for the startup you are thinking about. You can rename it any time.')}</p>
             <button className="btn btn-primary" onClick={() => setOpen(true)}>
-              <Plus size={14} weight="bold" /> Create workspace
-            </button>
+              <Plus size={14} weight="bold" />{' '}{tr('Create workspace')}</button>
           </motion.div>
         )}
       </div>
@@ -317,14 +303,12 @@ export function Join() {
         <Logo />
         {m.isError ? (
           <>
-            <h2>Invite not valid</h2>
-            <p className="muted">{(m.error as Error).message}. Ask the owner for a new link.</p>
-            <Link className="btn" to="/w">
-              Go to your workspaces
-            </Link>
+            <h2>{tr('Invite not valid')}</h2>
+            <p className="muted">{(m.error as Error).message}{tr('. Ask the owner for a new link.')}</p>
+            <Link className="btn" to="/w">{tr('Go to your workspaces')}</Link>
           </>
         ) : (
-          <p className="muted">Joining workspace…</p>
+          <p className="muted">{tr('Joining workspace…')}</p>
         )}
       </div>
     </div>

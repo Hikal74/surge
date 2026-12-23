@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowSquareOut, HandCoins, Plus } from '@phosphor-icons/react';
@@ -13,16 +14,16 @@ import { Badge, Empty, Page, SearchBox, Seg, Skeleton, SortTh, StatusBadge, stag
 type Investor = { id: number; name: string; firm: string | null; kind: string; stage: string; amount: number | null; email: string | null; link: string | null; next_step: string | null; next_on: string | null; notes: string | null };
 
 const FIELDS: F[] = [
-  { name: 'name', label: 'Name' },
-  { name: 'firm', label: 'Fund or company', half: true },
-  { name: 'kind', label: 'Type', type: 'select', options: opts(INVESTOR_KIND), half: true },
-  { name: 'stage', label: 'Stage', type: 'select', options: opts(INVESTOR_STAGE), half: true },
-  { name: 'amount', label: 'Amount', type: 'number', half: true },
-  { name: 'email', label: 'Email', type: 'email', half: true },
-  { name: 'link', label: 'Website or profile', type: 'url', half: true, placeholder: 'https://' },
-  { name: 'next_step', label: 'Next step', half: true },
-  { name: 'next_on', label: 'By', type: 'date', half: true },
-  { name: 'notes', label: 'Notes', type: 'textarea' },
+  { name: 'name', label: tr('Name') },
+  { name: 'firm', label: tr('Fund or company'), half: true },
+  { name: 'kind', label: tr('Type'), type: 'select', options: opts(INVESTOR_KIND), half: true },
+  { name: 'stage', label: tr('Stage'), type: 'select', options: opts(INVESTOR_STAGE), half: true },
+  { name: 'amount', label: tr('Amount'), type: 'number', half: true },
+  { name: 'email', label: tr('Email'), type: 'email', half: true },
+  { name: 'link', label: tr('Website or profile'), type: 'url', half: true, placeholder: 'https://' },
+  { name: 'next_step', label: tr('Next step'), half: true },
+  { name: 'next_on', label: tr('By'), type: 'date', half: true },
+  { name: 'notes', label: tr('Notes'), type: 'textarea' },
 ];
 
 export function Investors() {
@@ -40,15 +41,14 @@ export function Investors() {
   return (
     <Page
       wide
-      title="Investors"
-      sub="Your fundraising pipeline: angels, funds, accelerators and grants."
+      title={tr('Investors')}
+      sub={tr('Your fundraising pipeline: angels, funds, accelerators and grants.')}
       actions={
         <>
           <CsvButtons module="investors" columns="name, firm, kind, stage, amount, email, link, next_step, next_on, notes" />
           {canEdit && (
             <button className="btn btn-primary" onClick={() => sheet.create()}>
-              <Plus size={14} weight="bold" /> Investor
-            </button>
+              <Plus size={14} weight="bold" />{' '}{tr('Investor')}</button>
           )}
         </>
       }
@@ -56,10 +56,10 @@ export function Investors() {
       <div className="grid g4" style={{ marginBottom: 18 }}>
         {(
           [
-            ['Committed', money(committed, ws.currency, true)],
-            ['In active talks', money(active, ws.currency, true)],
-            ['In pipeline', String(items.filter((i) => i.stage !== 'passed').length)],
-            ['Follow-ups due', String(items.filter((i) => isLate(i.next_on) || i.next_on === new Date().toISOString().slice(0, 10)).length)],
+            [tr('Committed'), money(committed, ws.currency, true)],
+            [tr('In active talks'), money(active, ws.currency, true)],
+            [tr('In pipeline'), String(items.filter((i) => i.stage !== 'passed').length)],
+            [tr('Follow-ups due'), String(items.filter((i) => isLate(i.next_on) || i.next_on === new Date().toISOString().slice(0, 10)).length)],
           ] as [string, string][]
         ).map(([k, v], i) => (
           <motion.div key={k} className="card" {...stagger(i)}>
@@ -75,16 +75,16 @@ export function Investors() {
           value={view}
           onChange={setView}
           options={[
-            ['board', 'Pipeline'],
-            ['list', 'List'],
+            ['board', tr('Pipeline')],
+            ['list', tr('List')],
           ]}
         />
-        <SearchBox value={q} onChange={setQ} placeholder="Search investors" />
+        <SearchBox value={q} onChange={setQ} placeholder={tr('Search investors')} />
       </div>
       {list.isLoading ? (
         <Skeleton rows={3} h={80} />
       ) : !items.length && !q ? (
-        <Empty icon={<HandCoins size={26} />} title="Start your investor list" text="Add 30 targets before you send the first email. Warm intros first." />
+        <Empty icon={<HandCoins size={26} />} title={tr('Start your investor list')} text={tr('Add 30 targets before you send the first email. Warm intros first.')} />
       ) : view === 'board' ? (
         <Board
           lanes={Object.entries(INVESTOR_STAGE).map(([key, [label, tone]]) => ({ key, label, tone }))}
@@ -121,12 +121,12 @@ export function Investors() {
           <table className="table">
             <thead>
               <tr>
-                <SortTh label="Name" k="name" sort={sort} onSort={setSort} />
-                <th>Type</th>
-                <SortTh label="Stage" k="stage" sort={sort} onSort={setSort} />
-                <SortTh label="Amount" k="-amount" sort={sort} onSort={setSort} right />
-                <th>Next step</th>
-                <SortTh label="By" k="next_on" sort={sort} onSort={setSort} right />
+                <SortTh label={tr('Name')} k="name" sort={sort} onSort={setSort} />
+                <th>{tr('Type')}</th>
+                <SortTh label={tr('Stage')} k="stage" sort={sort} onSort={setSort} />
+                <SortTh label={tr('Amount')} k="-amount" sort={sort} onSort={setSort} right />
+                <th>{tr('Next step')}</th>
+                <SortTh label={tr('By')} k="next_on" sort={sort} onSort={setSort} right />
               </tr>
             </thead>
             <tbody>
@@ -136,7 +136,7 @@ export function Investors() {
                     <span className="row">
                       <span style={{ fontWeight: 550 }}>{i.name}</span>
                       {i.link && (
-                        <a href={i.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label="Open link">
+                        <a href={i.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={tr('Open link')}>
                           <ArrowSquareOut size={13} className="faint" />
                         </a>
                       )}
@@ -160,7 +160,7 @@ export function Investors() {
           </table>
         </div>
       )}
-      <EntitySheet module="investors" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={['New investor', 'Investor']} />
+      <EntitySheet module="investors" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={[tr('New investor'), tr('Investor')]} />
     </Page>
   );
 }

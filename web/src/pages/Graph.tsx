@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -125,9 +126,9 @@ export function Graph() {
 
   if (data.isLoading) return <Skeleton rows={6} h={60} />;
   return (
-    <Page wide title="Graph" sub="Everything in the workspace and how it connects: links you made, link fields in your apps, and the connections Surge keeps itself.">
+    <Page wide title={tr('Graph')} sub={tr('Everything in the workspace and how it connects: links you made, link fields in your apps, and the connections Surge keeps itself.')}>
       {!data.data?.nodes.length ? (
-        <Empty icon={<GraphIcon size={26} />} title="Nothing is connected yet" text="Open any record and use Link under Connections, or add a link field to one of your apps." />
+        <Empty icon={<GraphIcon size={26} />} title={tr('Nothing is connected yet')} text={tr('Open any record and use Link under Connections, or add a link field to one of your apps.')} />
       ) : (
         <>
           <div className="row wrap between" style={{ marginBottom: 12, gap: 10 }}>
@@ -139,19 +140,19 @@ export function Graph() {
                   style={{ ['--k' as string]: v.color }}
                   onClick={() => setHidden((h) => (h.has(k) ? new Set([...h].filter((x) => x !== k)) : new Set([...h, k])))}
                 >
-                  <span className="dot" /> {v.label} <span className="faint">{v.n}</span>
+                  <span className="dot" /> {tr(v.label)} <span className="faint">{v.n}</span>
                 </button>
               ))}
             </div>
             <div className="row gap-4">
-              <SearchBox value={q} onChange={setQ} placeholder="Find in the graph" />
-              <button className="btn btn-icon" onClick={() => zoom(1.25)} aria-label="Zoom in">
+              <SearchBox value={q} onChange={setQ} placeholder={tr('Find in the graph')} />
+              <button className="btn btn-icon" onClick={() => zoom(1.25)} aria-label={tr('Zoom in')}>
                 <MagnifyingGlassPlus size={14} />
               </button>
-              <button className="btn btn-icon" onClick={() => zoom(0.8)} aria-label="Zoom out">
+              <button className="btn btn-icon" onClick={() => zoom(0.8)} aria-label={tr('Zoom out')}>
                 <MagnifyingGlassMinus size={14} />
               </button>
-              <button className="btn btn-icon" onClick={() => setView({ x: 0, y: 0, s: 1 })} aria-label="Fit">
+              <button className="btn btn-icon" onClick={() => setView({ x: 0, y: 0, s: 1 })} aria-label={tr('Fit')}>
                 <ArrowsOut size={14} />
               </button>
             </div>
@@ -162,7 +163,7 @@ export function Graph() {
               viewBox={`0 0 ${W} ${H}`}
               className="graph"
               role="img"
-              aria-label="Graph of connected records"
+              aria-label={tr('Graph of connected records')}
               onWheel={(e) => zoom(e.deltaY < 0 ? 1.1 : 0.9)}
               onPointerDown={(e) => {
                 const p = toSvg(e.clientX, e.clientY);
@@ -212,7 +213,7 @@ export function Graph() {
                       }}
                       role="link"
                       tabIndex={0}
-                      aria-label={`${n.label}: ${n.title}`}
+                      aria-label={`${tr(n.label)}: ${n.title}`}
                       onKeyDown={(e) => e.key === 'Enter' && nav(`/w/${ws.id}/${n.path}`)}
                     >
                       <circle r={r} fill={kinds.get(n.kind)?.color} />
@@ -228,15 +229,12 @@ export function Graph() {
             </svg>
             <div className="graph-legend tiny faint">
               <span>
-                <i className="l-link" /> your links
-              </span>
+                <i className="l-link" />{' '}{tr('your links')}</span>
               <span>
-                <i className="l-field" /> app link fields
-              </span>
+                <i className="l-field" />{' '}{tr('app link fields')}</span>
               <span>
-                <i className="l-built" /> built in
-              </span>
-              <span>Drag to move · scroll to zoom · click to open</span>
+                <i className="l-built" />{' '}{tr('built in')}</span>
+              <span>{tr('Drag to move · scroll to zoom · click to open')}</span>
             </div>
           </div>
         </>

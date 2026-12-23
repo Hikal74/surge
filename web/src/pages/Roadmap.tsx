@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Flag, Kanban, Plus } from '@phosphor-icons/react';
@@ -15,10 +16,10 @@ type Milestone = { id: number; title: string; description: string | null; due_on
 export type Member = { id: number; name: string; email: string; role: string };
 
 const MS_FIELDS: F[] = [
-  { name: 'title', label: 'Milestone' },
-  { name: 'description', label: 'What does done look like?', type: 'textarea', rows: 3 },
-  { name: 'due_on', label: 'Due', type: 'date', half: true },
-  { name: 'status', label: 'Status', type: 'select', options: opts(MILESTONE), half: true },
+  { name: 'title', label: tr('Milestone') },
+  { name: 'description', label: tr('What does done look like?'), type: 'textarea', rows: 3 },
+  { name: 'due_on', label: tr('Due'), type: 'date', half: true },
+  { name: 'status', label: tr('Status'), type: 'select', options: opts(MILESTONE), half: true },
 ];
 
 export function Roadmap() {
@@ -35,26 +36,25 @@ export function Roadmap() {
   const move = useSave('tasks', { quiet: true, also: ['milestones'] });
   const items = tasks.data?.items ?? [];
   const fields: F[] = [
-    { name: 'title', label: 'Task' },
-    { name: 'status', label: 'Status', type: 'select', options: opts(TASK_STATUS), half: true },
-    { name: 'priority', label: 'Priority', type: 'select', options: PRIORITY.map(([l], i) => [i, l]), half: true },
-    { name: 'due_on', label: 'Due', type: 'date', half: true },
-    { name: 'assignee_id', label: 'Owner', type: 'select', nullable: true, options: members.data?.filter((m) => m.role !== 'viewer').map((m) => [m.id, m.name]) ?? [], half: true },
-    { name: 'milestone_id', label: 'Milestone', type: 'select', nullable: true, options: milestones.data?.items.map((m) => [m.id, m.title]) ?? [] },
-    { name: 'notes', label: 'Notes', type: 'textarea', rows: 5 },
+    { name: 'title', label: tr('Task') },
+    { name: 'status', label: tr('Status'), type: 'select', options: opts(TASK_STATUS), half: true },
+    { name: 'priority', label: tr('Priority'), type: 'select', options: PRIORITY.map(([l], i) => [i, l]), half: true },
+    { name: 'due_on', label: tr('Due'), type: 'date', half: true },
+    { name: 'assignee_id', label: tr('Owner'), type: 'select', nullable: true, options: members.data?.filter((m) => m.role !== 'viewer').map((m) => [m.id, m.name]) ?? [], half: true },
+    { name: 'milestone_id', label: tr('Milestone'), type: 'select', nullable: true, options: milestones.data?.items.map((m) => [m.id, m.title]) ?? [] },
+    { name: 'notes', label: tr('Notes'), type: 'textarea', rows: 5 },
   ];
   return (
     <Page
       wide
-      title="Roadmap"
-      sub="Milestones keep you honest about dates. Tasks get them done."
+      title={tr('Roadmap')}
+      sub={tr('Milestones keep you honest about dates. Tasks get them done.')}
       actions={
         <>
           <CsvButtons module="tasks" columns="title, status, priority, due_on, notes" />
           {canEdit && (
             <button className="btn btn-primary" onClick={() => sheet.create()}>
-              <Plus size={14} weight="bold" /> Task
-            </button>
+              <Plus size={14} weight="bold" />{' '}{tr('Task')}</button>
           )}
         </>
       }
@@ -79,8 +79,7 @@ export function Roadmap() {
             <Progress value={m.tasks ? (m.done / m.tasks) * 100 : 0} />
             <div className="row between tiny faint">
               <span>
-                {m.done}/{m.tasks} tasks
-              </span>
+                {m.done}/{m.tasks}{' '}{tr('tasks')}</span>
               {canEdit && (
                 <span
                   role="button"
@@ -88,9 +87,7 @@ export function Roadmap() {
                   onClick={(e) => (e.stopPropagation(), setMsRow(m))}
                   onKeyDown={(e) => e.key === 'Enter' && (e.stopPropagation(), setMsRow(m))}
                   style={{ textDecoration: 'underline' }}
-                >
-                  Edit
-                </span>
+                >{tr('Edit')}</span>
               )}
             </div>
           </motion.button>
@@ -98,8 +95,7 @@ export function Roadmap() {
         {canEdit && (
           <button className="card card-link col" style={{ border: '1px dashed var(--line-strong)', boxShadow: 'none', minWidth: 170, display: 'grid', placeItems: 'center', color: 'var(--text-2)', cursor: 'pointer' }} onClick={() => setMsRow('new')}>
             <span className="row small">
-              <Flag size={14} /> New milestone
-            </span>
+              <Flag size={14} />{' '}{tr('New milestone')}</span>
           </button>
         )}
       </div>
@@ -109,17 +105,15 @@ export function Roadmap() {
           value={view}
           onChange={setView}
           options={[
-            ['board', 'Board'],
-            ['list', 'List'],
+            ['board', tr('Board')],
+            ['list', tr('List')],
           ]}
         />
         <div className="row wrap">
           {ms !== 'all' && (
-            <button className="btn btn-sm" onClick={() => setMs('all')}>
-              Clear milestone filter ✕
-            </button>
+            <button className="btn btn-sm" onClick={() => setMs('all')}>{tr('Clear milestone filter ✕')}</button>
           )}
-          <SearchBox value={q} onChange={setQ} placeholder="Search tasks" />
+          <SearchBox value={q} onChange={setQ} placeholder={tr('Search tasks')} />
         </div>
       </div>
 
@@ -155,12 +149,12 @@ export function Roadmap() {
           <table className="table">
             <thead>
               <tr>
-                <SortTh label="Task" k="title" sort={sort} onSort={setSort} />
-                <th>Status</th>
-                <SortTh label="Priority" k="-priority" sort={sort} onSort={setSort} />
-                <th>Milestone</th>
-                <th>Owner</th>
-                <SortTh label="Due" k="due_on" sort={sort} onSort={setSort} right />
+                <SortTh label={tr('Task')} k="title" sort={sort} onSort={setSort} />
+                <th>{tr('Status')}</th>
+                <SortTh label={tr('Priority')} k="-priority" sort={sort} onSort={setSort} />
+                <th>{tr('Milestone')}</th>
+                <th>{tr('Owner')}</th>
+                <SortTh label={tr('Due')} k="due_on" sort={sort} onSort={setSort} right />
               </tr>
             </thead>
             <tbody>
@@ -180,16 +174,16 @@ export function Roadmap() {
           </table>
         </div>
       ) : null}
-      {!tasks.isLoading && items.length === 0 && view === 'list' && <Empty icon={<Kanban size={26} />} title="No tasks" text="Break the next milestone into tasks you can finish in a day." />}
+      {!tasks.isLoading && items.length === 0 && view === 'list' && <Empty icon={<Kanban size={26} />} title={tr('No tasks')} text={tr('Break the next milestone into tasks you can finish in a day.')} />}
 
-      <EntitySheet module="tasks" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={fields} title={['New task', 'Task']} also={['milestones']} />
+      <EntitySheet module="tasks" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={fields} title={[tr('New task'), tr('Task')]} also={['milestones']} />
       <EntitySheet
         module="milestones"
         open={msRow !== null}
         onClose={() => setMsRow(null)}
         row={msRow === 'new' ? { status: 'planned' } : msRow}
         fields={MS_FIELDS}
-        title={['New milestone', 'Milestone']}
+        title={[tr('New milestone'), tr('Milestone')]}
         also={['tasks']}
       />
     </Page>

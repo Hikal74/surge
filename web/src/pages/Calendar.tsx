@@ -1,3 +1,4 @@
+import { locale, tr } from '../lib/i18n';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -13,12 +14,12 @@ type Event = { id: number; title: string; kind: string; starts_at: string; ends_
 type Item = { key: string; day: string; title: string; tone: string; at?: string; open: () => void };
 
 const FIELDS: F[] = [
-  { name: 'title', label: 'Title' },
-  { name: 'kind', label: 'Type', type: 'select', options: opts(EVENT_KIND) },
-  { name: 'starts_at', label: 'Starts', type: 'datetime', half: true },
-  { name: 'ends_at', label: 'Ends', type: 'datetime', half: true },
-  { name: 'location', label: 'Where', placeholder: 'Address or video link' },
-  { name: 'notes', label: 'Notes', type: 'textarea' },
+  { name: 'title', label: tr('Title') },
+  { name: 'kind', label: tr('Type'), type: 'select', options: opts(EVENT_KIND) },
+  { name: 'starts_at', label: tr('Starts'), type: 'datetime', half: true },
+  { name: 'ends_at', label: tr('Ends'), type: 'datetime', half: true },
+  { name: 'location', label: tr('Where'), placeholder: tr('Address or video link') },
+  { name: 'notes', label: tr('Notes'), type: 'textarea' },
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -65,50 +66,46 @@ export function Calendar() {
     setCursor((c) => new Date(c.getFullYear(), c.getMonth() + n, 1));
   };
   const t = today();
-  const title = cursor.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const title = cursor.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 
   return (
     <Page
       wide
-      title="Calendar"
+      title={tr('Calendar')}
       sub={
-        <span>
-          Meetings, deadlines, follow-ups and due dates together. Subscribe from Google or Apple Calendar in <a href={`/w/${ws.id}/settings`}>settings</a>.
+        <span>{tr('Meetings, deadlines, follow-ups and due dates together. Subscribe from Google or Apple Calendar in')}{' '}<a href={`/w/${ws.id}/settings`}>{tr('settings')}</a>.
         </span>
       }
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => sheet.create()}>
-            <Plus size={14} weight="bold" /> Event
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('Event')}</button>
         )
       }
     >
       <div className="row between wrap" style={{ marginBottom: 14 }}>
         <div className="row">
-          <button className="btn btn-icon" onClick={() => shift(-1)} aria-label="Previous month">
+          <button className="btn btn-icon" onClick={() => shift(-1)} aria-label={tr('Previous month')}>
             <CaretLeft size={14} />
           </button>
-          <button className="btn btn-icon" onClick={() => shift(1)} aria-label="Next month">
+          <button className="btn btn-icon" onClick={() => shift(1)} aria-label={tr('Next month')}>
             <CaretRight size={14} />
           </button>
-          <button className="btn btn-sm btn-ghost" onClick={() => (setDir(0), setCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))}>
-            Today
-          </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => (setDir(0), setCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))}>{tr('Today')}</button>
           <h2 style={{ margin: '0 0 0 6px', minWidth: 200 }}>{title}</h2>
         </div>
         <Seg
           value={show}
           onChange={setShow}
           options={[
-            ['all', 'Everything'],
-            ['events', 'Events only'],
+            ['all', tr('Everything')],
+            ['events', tr('Events only')],
           ]}
         />
       </div>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid var(--line)' }}>
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+          {[tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')].map((d) => (
             <div key={d} className="eyebrow" style={{ padding: '10px 12px' }}>
               {d}
             </div>
@@ -163,7 +160,7 @@ export function Calendar() {
                         {it.title}
                       </button>
                     ))}
-                    {list.length > 3 && <span className="tiny faint" style={{ paddingLeft: 6 }}>+{list.length - 3} more</span>}
+                    {list.length > 3 && <span className="tiny faint" style={{ paddingLeft: 6 }}>+{list.length - 3}{' '}{tr('more')}</span>}
                   </div>
                 </div>
               );
@@ -171,10 +168,8 @@ export function Calendar() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <p className="tiny faint" style={{ marginTop: 10 }}>
-        Double-click a day to add an event.
-      </p>
-      <EntitySheet module="events" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={['New event', 'Event']} />
+      <p className="tiny faint" style={{ marginTop: 10 }}>{tr('Double-click a day to add an event.')}</p>
+      <EntitySheet module="events" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={[tr('New event'), tr('Event')]} />
     </Page>
   );
 }

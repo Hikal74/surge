@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, qs, type Page } from './api';
 import { useWs } from './session';
@@ -38,7 +39,7 @@ export function useSave<T = unknown>(module: string, opts: { also?: string[]; qu
       id ? api.patch<T>(`${base}/${module}/${id}`, body) : api.post<T>(`${base}/${module}`, body),
     onSuccess: (row, vars) => {
       invalidate(module, ...(opts.also ?? []));
-      if (!opts.quiet) toast(vars.id ? 'Saved' : 'Created');
+      if (!opts.quiet) toast(vars.id ? tr('Saved') : tr('Created'));
       opts.onDone?.(row);
     },
   });
@@ -52,7 +53,7 @@ export function useRemove(module: string, opts: { also?: string[]; onDone?: () =
     mutationFn: (id: number) => api.del(`${base}/${module}/${id}`),
     onSuccess: () => {
       invalidate(module, ...(opts.also ?? []));
-      toast('Deleted');
+      toast(tr('Deleted'));
       opts.onDone?.();
     },
   });

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -31,7 +32,7 @@ import {
   Table as TableIcon,
   Plugs,
 } from '@phosphor-icons/react';
-import { api, qs } from './api';
+import { api, qs, getKinds } from './api';
 import { useWs } from './session';
 import { date, money, num } from './format';
 import { Avatar } from '../ui';
@@ -44,7 +45,7 @@ export type View = { kind: 'table' | 'board' | 'calendar' | 'gallery'; group?: s
 export type AppType = { id: number; app_id: number; name: string; fields: AppField[]; title_field: string | null; views: View[]; count?: number };
 export type AppT = { id: number; name: string; icon: string; color: Color; description: string | null; source: string; template: string | null; position: number; types: AppType[] };
 export type Rec = { id: number; type_id: number; data: Record<string, any>; position: number; created_at: string; updated_at: string };
-export type Ref = { ref: string; kind: string; label: string; title: string; path: string; icon: string };
+type Ref = { ref: string; kind: string; label: string; title: string; path: string; icon: string };
 export type Member = { id: number; name: string; email: string; role: string };
 
 export const ICONS = {
@@ -78,22 +79,22 @@ export const ICONS = {
 export const COLORS: Color[] = ['sky', 'orchid', 'blush', 'navy', 'green', 'amber', 'red', 'grey'];
 
 export const TYPE_LABEL: Record<FieldType, string> = {
-  text: 'Short text',
-  long: 'Long text',
-  number: 'Number',
-  money: 'Money',
-  percent: 'Percent',
-  rating: 'Rating 0–5',
-  date: 'Date',
-  datetime: 'Date and time',
-  select: 'Single choice',
-  multi: 'Multiple choice',
-  check: 'Checkbox',
-  person: 'Team member',
-  link: 'Link to records',
-  url: 'Web link',
-  email: 'Email',
-  phone: 'Phone',
+  text: tr('Short text'),
+  long: tr('Long text'),
+  number: tr('Number'),
+  money: tr('Money'),
+  percent: tr('Percent'),
+  rating: tr('Rating 0–5'),
+  date: tr('Date'),
+  datetime: tr('Date and time'),
+  select: tr('Single choice'),
+  multi: tr('Multiple choice'),
+  check: tr('Checkbox'),
+  person: tr('Team member'),
+  link: tr('Link to records'),
+  url: tr('Web link'),
+  email: tr('Email'),
+  phone: tr('Phone'),
 };
 
 export function AppIcon({ icon, color, size = 18, box = 30 }: { icon: string; color: Color; size?: number; box?: number }) {
@@ -115,7 +116,7 @@ export const useMembers = () => {
   return useQuery({ queryKey: [ws.id, 'members'], queryFn: () => api.get<Member[]>(`${base}/members`), staleTime: 60_000 });
 };
 
-export function useRefs(refs: string[]) {
+function useRefs(refs: string[]) {
   const { ws, base } = useWs();
   const key = [...new Set(refs)].sort().join(',');
   return useQuery({
@@ -144,7 +145,7 @@ export function Stars({ value, onChange, disabled }: { value: number; onChange?:
   );
 }
 
-export function RefChip({ r, fallback }: { r?: Ref | null; fallback: string }) {
+function RefChip({ r, fallback }: { r?: Ref | null; fallback: string }) {
   const { ws } = useWs();
   if (!r) return <span className="chip c-grey">{fallback}</span>;
   return (
@@ -183,7 +184,7 @@ export function Cell({ f, v, refs, members }: { f: AppField; v: any; refs: Recor
           <Avatar name={m.name} size={18} /> {m.name}
         </span>
       ) : (
-        <span className="faint">Former member</span>
+        <span className="faint">{tr('Former member')}</span>
       );
     }
     case 'link':
@@ -205,7 +206,7 @@ export function Cell({ f, v, refs, members }: { f: AppField; v: any; refs: Recor
 
 function LinkPicker({ value, onChange, target, refs, disabled }: { value: string[]; onChange: (v: string[]) => void; target?: string; refs: Record<string, Ref | null>; disabled?: boolean }) {
   const { ws, base } = useWs();
-  const kindsQ = useQuery({ queryKey: [ws.id, 'records', 'kinds'], queryFn: () => api.get<{ key: string; label: string; plural: string; app?: string }[]>(`${base}/kinds`), staleTime: 60_000 });
+  const kindsQ = useQuery({ queryKey: [ws.id, 'records', 'kinds'], queryFn: () => getKinds<{ key: string; label: string; plural: string; app?: string }>(base), staleTime: 60_000 });
   const [kind, setKind] = useState(target ?? 'task');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -221,7 +222,7 @@ function LinkPicker({ value, onChange, target, refs, disabled }: { value: string
           <span key={r} className="chip c-grey">
             {refs[r]?.title ?? r}
             {!disabled && (
-              <button type="button" className="chip-x" onClick={() => onChange(value.filter((x) => x !== r))} aria-label="Remove link">
+              <button type="button" className="chip-x" onClick={() => onChange(value.filter((x) => x !== r))} aria-label={tr('Remove link')}>
                 <X size={10} />
               </button>
             )}
@@ -231,7 +232,7 @@ function LinkPicker({ value, onChange, target, refs, disabled }: { value: string
       {!disabled && (
         <div className="row gap-4">
           {!target && (
-            <select className="select" style={{ width: 150 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of record">
+            <select className="select" style={{ width: 150 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label={tr('Kind of record')}>
               {kindsQ.data?.map((k) => (
                 <option key={k.key} value={k.key}>
                   {k.app ? `${k.app} · ${k.plural}` : k.plural}
@@ -240,7 +241,7 @@ function LinkPicker({ value, onChange, target, refs, disabled }: { value: string
             </select>
           )}
           <div className="grow" style={{ position: 'relative' }}>
-            <input className="input" placeholder="Search to link…" value={q} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e) => setQ(e.target.value)} />
+            <input className="input" placeholder={tr('Search to link…')} value={q} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e) => setQ(e.target.value)} />
             {open && !!results.data?.length && (
               <div className="pick-menu">
                 {results.data
@@ -328,7 +329,7 @@ export function FieldInput({ f, value, set, refs, members, disabled }: { f: AppF
         <input
           className="input"
           type={f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : 'text'}
-          placeholder={f.type === 'url' ? 'https://' : undefined}
+          placeholder={f.type === 'url' ? tr('https://') : undefined}
           {...common}
           value={value ?? ''}
           onChange={(e) => set(e.target.value)}

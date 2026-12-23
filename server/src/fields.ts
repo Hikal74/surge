@@ -3,14 +3,14 @@ import type { DB } from './db';
 import { HttpError } from './http';
 import { resolve } from './registry';
 
-export const FIELD_TYPES = ['text', 'long', 'number', 'money', 'percent', 'rating', 'date', 'datetime', 'select', 'multi', 'check', 'person', 'link', 'url', 'email', 'phone'] as const;
+const FIELD_TYPES = ['text', 'long', 'number', 'money', 'percent', 'rating', 'date', 'datetime', 'select', 'multi', 'check', 'person', 'link', 'url', 'email', 'phone'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 const COLORS = ['grey', 'sky', 'orchid', 'blush', 'navy', 'green', 'amber', 'red'] as const;
 
 const option = z.object({ value: z.string().trim().min(1).max(60), color: z.enum(COLORS).default('grey') });
 
-export const fieldSpec = z
+const fieldSpec = z
   .object({
     key: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/, 'Lowercase letters, digits and _'),
     name: z.string().trim().min(1, 'Required').max(60),

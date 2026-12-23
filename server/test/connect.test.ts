@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setup } from './helpers';
-import type { Fetched, FetchOptions } from '../src/outbound';
+import { Offline, type Fetched, type FetchOptions } from '../src/outbound';
 import { analyse } from '../src/ai';
 import { PROVIDERS } from '../src/providers';
 
@@ -93,6 +93,21 @@ describe('connectors', () => {
     const c = await t.ana.post(t.w('/connections')).send({ provider: 'stripe', secret: 'rk_test_' + 'a'.repeat(24) });
     expect(c.body).toMatchObject({ status: 'failed', last_error: 'Stripe did not accept the key' });
     expect((await t.ana.post(t.w(`/connections/${c.body.id}/sync`))).status).toBe(502);
+  });
+
+  it('waits for the internet instead of failing when offline', async () => {
+    answer = () => ok({ data: [], has_more: false });
+    const c = (await t.ana.post(t.w('/connections')).send({ provider: 'stripe', secret: 'rk_test_' + 'a'.repeat(24) })).body;
+    expect(c.status).not.toBe('failed');
+    answer = () => {
+      throw new Offline();
+    };
+    const r = await t.ana.post(t.w(`/connections/${c.id}/sync`));
+    expect(r.status).toBe(502);
+    expect(r.body.error).toMatch(/No internet connection/);
+    const after = (await t.ana.get(t.w('/connections'))).body.find((x: any) => x.id === c.id);
+    expect(after.status).toBe(c.status);
+    expect(after.last_sync_at).toBe(c.last_sync_at);
   });
 
   it('a Google Sheet becomes a table and dated number columns become metrics', async () => {

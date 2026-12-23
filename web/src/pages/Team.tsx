@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,8 +19,8 @@ type Person = { id: number; name: string; role: string; joined_at: string; last_
 const where = (path: string) => {
   const p = path.split(/[/?]/)[0];
   if (!p) return 'Home';
-  if (p === 'apps' && path.includes('/')) return 'an app';
-  return p.charAt(0).toUpperCase() + p.slice(1);
+  if (p === 'apps' && path.includes('/')) return tr('an app');
+  return tr(p.charAt(0).toUpperCase() + p.slice(1));
 };
 
 export function Team() {
@@ -33,13 +34,13 @@ export function Team() {
   const [making, setMaking] = useState(false);
   const onlineIds = new Set(here.map((h) => h.id));
   return (
-    <Page wide title="Team" sub="Talk in channels, see who is around, and what everyone is working on.">
+    <Page wide title={tr('Team')} sub={tr('Talk in channels, see who is around, and what everyone is working on.')}>
       <div className="team-grid">
         <aside className="card team-col">
           <div className="row between" style={{ marginBottom: 6 }}>
-            <span className="eyebrow">Channels</span>
+            <span className="eyebrow">{tr('Channels')}</span>
             {canEdit && (
-              <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setMaking(true)} aria-label="New channel">
+              <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setMaking(true)} aria-label={tr('New channel')}>
                 <Plus size={13} />
               </button>
             )}
@@ -58,9 +59,9 @@ export function Team() {
         <section className="card team-chat">{current ? <Chat c={current} /> : <Skeleton rows={4} />}</section>
         <aside className="card team-col">
           <div className="row between" style={{ marginBottom: 8 }}>
-            <span className="eyebrow">People</span>
+            <span className="eyebrow">{tr('People')}</span>
             <span className="row gap-4 tiny faint">
-              <span className={`live-dot${live ? '' : ' off'}`} /> {live ? 'Live' : 'Offline'}
+              <span className={`live-dot${live ? '' : ' off'}`} /> {live ? tr('Live') : tr('Offline')}
             </span>
           </div>
           {people.data?.map((p, i) => {
@@ -69,7 +70,7 @@ export function Team() {
               <motion.div key={p.id} className="person" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.04 } }}>
                 <span className="avatar-wrap">
                   <Avatar name={p.name} size={30} />
-                  {onlineIds.has(p.id) && <span className="online-dot" aria-label="Online" />}
+                  {onlineIds.has(p.id) && <span className="online-dot" aria-label={tr('Online')} />}
                 </span>
                 <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
                   <span className="row gap-4">
@@ -78,23 +79,22 @@ export function Team() {
                   </span>
                   <span className="tiny muted truncate">
                     {h ? (
-                      <Link to={`/w/${ws.id}/${h.path}`}>In {where(h.path)}</Link>
+                      <Link to={`/w/${ws.id}/${h.path}`}>{tr('In')}{' '}{where(h.path)}</Link>
                     ) : p.last_active ? (
-                      `Active ${ago(p.last_active)}`
+                      tr('Active {0}', ago(p.last_active))
                     ) : (
-                      'No activity yet'
+                      tr('No activity yet')
                     )}
                   </span>
                   <span className="tiny faint">
-                    {p.week} changes this week · {p.open_tasks} open {p.open_tasks === 1 ? 'task' : 'tasks'}
+                    {p.week}{' '}{tr('changes this week ·')}{' '}{p.open_tasks}{' '}{tr('open')}{' '}{p.open_tasks === 1 ? tr('task') : tr('tasks')}
                   </span>
                 </div>
               </motion.div>
             );
           })}
           <Link to={`/w/${ws.id}/settings`} className="btn btn-sm" style={{ marginTop: 10 }}>
-            <UserPlus size={13} /> Invite people
-          </Link>
+            <UserPlus size={13} />{' '}{tr('Invite people')}</Link>
         </aside>
       </div>
       {making && <NewChannel onClose={() => setMaking(false)} onMade={(id) => setParams({ c: String(id) })} />}
@@ -111,7 +111,7 @@ function Chat({ c }: { c: Channel }) {
   const msgs = useComments(`channel:${c.id}`);
   const end = useRef<HTMLDivElement>(null);
   const post = useMutation({ mutationFn: (v: { body: string; mentions: number[] }) => api.post(`${base}/comments`, { ref: `channel:${c.id}`, ...v }), onSuccess: () => (msgs.refresh(), qc.invalidateQueries({ queryKey: [ws.id, 'channels'] })) });
-  const del = useMutation({ mutationFn: () => api.del(`${base}/channels/${c.id}`), onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id, 'channels'] }), toast(`#${c.name} closed`)) });
+  const del = useMutation({ mutationFn: () => api.del(`${base}/channels/${c.id}`), onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id, 'channels'] }), toast(tr('#{0} closed', c.name))) });
   const last = msgs.items.at(-1)?.id;
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -126,18 +126,16 @@ function Chat({ c }: { c: Channel }) {
           {c.topic && <span className="tiny muted truncate">{c.topic}</span>}
         </div>
         {(isOwner || c.created_by === me?.id) && (
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => del.mutate()} aria-label={`Close #${c.name}`}>
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => del.mutate()} aria-label={tr('Close #{0}', c.name)}>
             <Trash size={13} />
           </button>
         )}
       </div>
       <div className="chat-scroll">
         {msgs.more && (
-          <button className="btn btn-ghost btn-sm" onClick={msgs.loadMore}>
-            Show earlier
-          </button>
+          <button className="btn btn-ghost btn-sm" onClick={msgs.loadMore}>{tr('Show earlier')}</button>
         )}
-        {!msgs.loading && !msgs.items.length && <p className="small muted" style={{ padding: 16 }}>No messages in #{c.name} yet. Say hello.</p>}
+        {!msgs.loading && !msgs.items.length && <p className="small muted" style={{ padding: 16 }}>{tr('No messages in #')}{c.name}{' '}{tr('yet. Say hello.')}</p>}
         {msgs.items.map((m, i) => {
           const prev = msgs.items[i - 1];
           const compact = !!prev && prev.user_id === m.user_id && (prev.automation ?? null) === (m.automation ?? null) && new Date(m.created_at.replace(' ', 'T') + 'Z').getTime() - new Date(prev.created_at.replace(' ', 'T') + 'Z').getTime() < 5 * 60_000;
@@ -146,7 +144,7 @@ function Chat({ c }: { c: Channel }) {
         <div ref={end} />
       </div>
       <div className="chat-foot">
-        <Composer key={c.id} placeholder={`Message #${c.name}`} onSend={(body, mentions) => post.mutate({ body, mentions })} busy={post.isPending} />
+        <Composer key={c.id} placeholder={tr('Message #{0}', c.name)} onSend={(body, mentions) => post.mutate({ body, mentions })} busy={post.isPending} />
         <ErrorLine error={post.error ?? del.error} />
       </div>
     </>
@@ -163,23 +161,19 @@ function NewChannel({ onClose, onMade }: { onClose: () => void; onMade: (id: num
   });
   const errs = fieldErrors(make.error);
   return (
-    <Dialog open onClose={onClose} label="New channel">
+    <Dialog open onClose={onClose} label={tr('New channel')}>
       <form className="col gap-12" style={{ padding: 20, width: 380, maxWidth: '100%' }} onSubmit={(e) => (e.preventDefault(), make.mutate())}>
-        <h3 style={{ margin: 0 }}>New channel</h3>
-        <Field label="Name" htmlFor="ch-name" error={errs.name} hint="Lowercase letters, numbers and dashes">
-          <input id="ch-name" className="input" autoFocus placeholder="marketing" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value.toLowerCase().replace(/\s+/g, '-') })} />
+        <h3 style={{ margin: 0 }}>{tr('New channel')}</h3>
+        <Field label={tr('Name')} htmlFor="ch-name" error={errs.name} hint={tr('Lowercase letters, numbers and dashes')}>
+          <input id="ch-name" className="input" autoFocus placeholder={tr('marketing')} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value.toLowerCase().replace(/\s+/g, '-') })} />
         </Field>
-        <Field label="What it's for" htmlFor="ch-topic">
+        <Field label={tr('What it\'s for')} htmlFor="ch-topic">
           <input id="ch-topic" className="input" value={v.topic} onChange={(e) => setV({ ...v, topic: e.target.value })} />
         </Field>
         <ErrorLine error={Object.keys(errs).length ? null : make.error} />
         <div className="row" style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" disabled={!v.name || make.isPending}>
-            Create
-          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('Cancel')}</button>
+          <button className="btn btn-primary" disabled={!v.name || make.isPending}>{tr('Create')}</button>
         </div>
       </form>
     </Dialog>

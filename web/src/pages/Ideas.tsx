@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Lightbulb, Plus } from '@phosphor-icons/react';
@@ -11,16 +12,16 @@ import { Empty, Page, Ring, SearchBox, Seg, Skeleton, StatusBadge, spring } from
 type Idea = { id: number; title: string; problem: string | null; audience: string | null; status: string; score: number; pain: number; market: number; edge: number; feasibility: number; passion: number; updated_at: string };
 
 const FIELDS: F[] = [
-  { name: 'title', label: 'Idea', placeholder: 'One line people understand' },
-  { name: 'problem', label: 'Problem', type: 'textarea', rows: 3, placeholder: 'Who hurts, how often, how much' },
-  { name: 'solution', label: 'Solution', type: 'textarea', rows: 3 },
-  { name: 'audience', label: 'First customers', placeholder: 'Be specific: students at NU, cafes in Astana…' },
-  { name: 'status', label: 'Status', type: 'select', options: opts(IDEA_STATUS) },
-  { name: 'pain', label: 'Pain: how badly do people need this?', type: 'score' },
-  { name: 'market', label: 'Market: how many would pay?', type: 'score' },
-  { name: 'edge', label: 'Edge: why you, why now?', type: 'score' },
-  { name: 'feasibility', label: 'Feasibility: can you build it in months?', type: 'score' },
-  { name: 'passion', label: 'Passion: will you care in 3 years?', type: 'score' },
+  { name: 'title', label: tr('Idea'), placeholder: tr('One line people understand') },
+  { name: 'problem', label: tr('Problem'), type: 'textarea', rows: 3, placeholder: tr('Who hurts, how often, how much') },
+  { name: 'solution', label: tr('Solution'), type: 'textarea', rows: 3 },
+  { name: 'audience', label: tr('First customers'), placeholder: tr('Be specific: students at NU, cafes in Astana…') },
+  { name: 'status', label: tr('Status'), type: 'select', options: opts(IDEA_STATUS) },
+  { name: 'pain', label: tr('Pain: how badly do people need this?'), type: 'score' },
+  { name: 'market', label: tr('Market: how many would pay?'), type: 'score' },
+  { name: 'edge', label: tr('Edge: why you, why now?'), type: 'score' },
+  { name: 'feasibility', label: tr('Feasibility: can you build it in months?'), type: 'score' },
+  { name: 'passion', label: tr('Passion: will you care in 3 years?'), type: 'score' },
 ];
 
 const AXES = ['pain', 'market', 'edge', 'feasibility', 'passion'] as const;
@@ -35,25 +36,24 @@ export function Ideas() {
   const items = list.data?.items ?? [];
   return (
     <Page
-      title="Ideas"
-      sub="Score every idea on the same five questions. Work on the highest score, park the rest."
+      title={tr('Ideas')}
+      sub={tr('Score every idea on the same five questions. Work on the highest score, park the rest.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => sheet.create()}>
-            <Plus size={14} weight="bold" /> New idea
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('New idea')}</button>
         )
       }
     >
       <div className="row wrap between" style={{ marginBottom: 16 }}>
-        <Seg value={status} onChange={setStatus} options={[['all', 'All'], ...opts(IDEA_STATUS)] as [string, string][]} />
+        <Seg value={status} onChange={setStatus} options={[['all', tr('All')], ...opts(IDEA_STATUS)] as [string, string][]} />
         <div className="row">
-          <select className="select" style={{ width: 150 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
-            <option value="-score">Best score</option>
-            <option value="-updated">Recently changed</option>
-            <option value="title">Name</option>
+          <select className="select" style={{ width: 150 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label={tr('Sort')}>
+            <option value="-score">{tr('Best score')}</option>
+            <option value="-updated">{tr('Recently changed')}</option>
+            <option value="title">{tr('Name')}</option>
           </select>
-          <SearchBox value={q} onChange={setQ} placeholder="Search ideas" />
+          <SearchBox value={q} onChange={setQ} placeholder={tr('Search ideas')} />
         </div>
       </div>
       {list.isLoading ? (
@@ -98,7 +98,7 @@ export function Ideas() {
                       </div>
                     ))}
                   </div>
-                  <div className="tiny faint">Changed {ago(idea.updated_at)} ago</div>
+                  <div className="tiny faint">{tr('Changed')}{' '}{ago(idea.updated_at)}{' '}{tr('ago')}</div>
                 </motion.button>
               ))}
             </AnimatePresence>
@@ -107,12 +107,12 @@ export function Ideas() {
       ) : (
         <Empty
           icon={<Lightbulb size={26} />}
-          title={q || status !== 'all' ? 'No ideas match' : 'Capture your first idea'}
-          text="Write it down in one line, then score it honestly. The best ideas float to the top."
-          action={canEdit && <button className="btn btn-primary" onClick={() => sheet.create()}>New idea</button>}
+          title={q || status !== 'all' ? tr('No ideas match') : tr('Capture your first idea')}
+          text={tr('Write it down in one line, then score it honestly. The best ideas float to the top.')}
+          action={canEdit && <button className="btn btn-primary" onClick={() => sheet.create()}>{tr('New idea')}</button>}
         />
       )}
-      <EntitySheet module="ideas" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={['New idea', 'Idea']} />
+      <EntitySheet module="ideas" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={[tr('New idea'), tr('Idea')]} />
     </Page>
   );
 }

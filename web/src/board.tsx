@@ -1,3 +1,4 @@
+import { tr } from './lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Plus } from '@phosphor-icons/react';
@@ -57,7 +58,7 @@ export function Board<T extends { id: number }>({
               <span className="n">{inLane.length}</span>
               <span className="grow" />
               {onAdd && !disabled && (
-                <button className="btn btn-ghost btn-sm btn-icon" onClick={() => onAdd(lane.key)} aria-label={`Add to ${lane.label}`}>
+                <button className="btn btn-ghost btn-sm btn-icon" onClick={() => onAdd(lane.key)} aria-label={tr('Add to {0}', lane.label)}>
                   <Plus size={13} />
                 </button>
               )}

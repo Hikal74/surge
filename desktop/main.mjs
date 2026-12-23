@@ -70,6 +70,48 @@ function vaultKey(dir) {
   return key;
 }
 
+const WORDS = {
+  ru: {
+    File: 'Файл',
+    View: 'Вид',
+    'New window': 'Новое окно',
+    'Quick capture': 'Быстрая запись',
+    'Data and devices…': 'Данные и устройства…',
+    'Data and devices': 'Данные и устройства',
+    'Open Surge': 'Открыть Surge',
+    'Quit Surge': 'Выйти из Surge',
+    'Use an https:// address': 'Укажите адрес https://',
+    'Surge cannot reach your server': 'Surge не может связаться с вашим сервером',
+    'Check the internet connection. Your data on that server is safe, and Surge opens it again as soon as the server answers.': 'Проверьте подключение к интернету. Данные на сервере в безопасности, Surge откроет их, как только сервер ответит.',
+    'Try again': 'Повторить',
+    'Use this computer instead': 'Работать на этом компьютере',
+    Quit: 'Выйти',
+  },
+  kk: {
+    File: 'Файл',
+    View: 'Көрініс',
+    'New window': 'Жаңа терезе',
+    'Quick capture': 'Жылдам жазба',
+    'Data and devices…': 'Деректер және құрылғылар…',
+    'Data and devices': 'Деректер және құрылғылар',
+    'Open Surge': 'Surge ашу',
+    'Quit Surge': 'Surge-тен шығу',
+    'Use an https:// address': 'https:// мекенжайын көрсетіңіз',
+    'Surge cannot reach your server': 'Surge серверіңізге қосыла алмайды',
+    'Check the internet connection. Your data on that server is safe, and Surge opens it again as soon as the server answers.': 'Интернет байланысын тексеріңіз. Сервердегі деректеріңіз қауіпсіз, сервер жауап бергенде Surge оларды қайта ашады.',
+    'Try again': 'Қайталау',
+    'Use this computer instead': 'Осы компьютерде жұмыс істеу',
+    Quit: 'Шығу',
+  },
+};
+const lang = () => {
+  const l = readSettings().lang;
+  if (l === 'en' || l === 'kk' || l === 'ru') return l;
+  const sys = app.getLocale().slice(0, 2);
+  return sys === 'kk' || sys === 'ru' ? sys : 'en';
+};
+const T = (s) => WORDS[lang()]?.[s] ?? s;
+
 async function boot() {
   const remote = serverOrigin(readSettings().server ?? '');
   if (remote) {
@@ -139,6 +181,23 @@ function createMain() {
   );
   main.once('ready-to-show', () => main.show());
   main.on('closed', () => (main = null));
+  main.webContents.on('did-fail-load', async (_e, code, _d, url, isMain) => {
+    if (!isMain || code > -100 || code <= -200 || !readSettings().server) return;
+    const { response } = await dialog.showMessageBox(main, {
+      type: 'warning',
+      message: T('Surge cannot reach your server'),
+      detail: T('Check the internet connection. Your data on that server is safe, and Surge opens it again as soon as the server answers.'),
+      buttons: [T('Try again'), T('Use this computer instead'), T('Quit')],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (response === 0) main?.loadURL(url);
+    else if (response === 1) {
+      writeSettings({ ...readSettings(), server: null });
+      app.relaunch();
+      app.quit();
+    } else app.quit();
+  });
   main.loadURL(`${origin}${pendingRoute ?? '/'}`);
   pendingRoute = null;
 }
@@ -307,7 +366,7 @@ function toggleQuick() {
 
 function openPrefs() {
   if (prefs) return prefs.focus();
-  prefs = harden(new BrowserWindow({ width: 460, height: 520, resizable: false, title: 'Data and devices', backgroundColor: '#eef0f6', webPreferences: webPreferences() }));
+  prefs = harden(new BrowserWindow({ width: 460, height: 520, resizable: false, title: T('Data and devices'), backgroundColor: '#eef0f6', webPreferences: webPreferences() }));
   prefs.on('closed', () => (prefs = null));
   prefs.loadFile(path.join(here, 'settings.html'));
 }
@@ -327,19 +386,19 @@ function menu() {
   const template = [
     ...(mac ? [{ role: 'appMenu' }] : []),
     {
-      label: 'File',
+      label: T('File'),
       submenu: [
-        { label: 'New window', accelerator: 'CmdOrCtrl+N', click: () => popout('/w') },
-        { label: 'Quick capture', accelerator: 'Alt+Space', registerAccelerator: false, click: toggleQuick },
+        { label: T('New window'), accelerator: 'CmdOrCtrl+N', click: () => popout('/w') },
+        { label: T('Quick capture'), accelerator: 'Alt+Space', registerAccelerator: false, click: toggleQuick },
         { type: 'separator' },
-        { label: 'Data and devices…', click: openPrefs },
+        { label: T('Data and devices…'), click: openPrefs },
         { type: 'separator' },
         mac ? { role: 'close' } : { role: 'quit' },
       ],
     },
     { role: 'editMenu' },
     {
-      label: 'View',
+      label: T('View'),
       submenu: [{ role: 'reload' }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }],
     },
     { role: 'windowMenu' },
@@ -353,12 +412,12 @@ function makeTray() {
   tray.setToolTip('Surge');
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open Surge', click: () => show() },
-      { label: 'Quick capture', accelerator: 'Alt+Space', click: toggleQuick },
+      { label: T('Open Surge'), click: () => show() },
+      { label: T('Quick capture'), accelerator: 'Alt+Space', click: toggleQuick },
       { type: 'separator' },
-      { label: 'Data and devices…', click: openPrefs },
+      { label: T('Data and devices…'), click: openPrefs },
       { type: 'separator' },
-      { label: 'Quit Surge', role: 'quit' },
+      { label: T('Quit Surge'), role: 'quit' },
     ]),
   );
 }
@@ -439,14 +498,20 @@ ipcMain.handle('surge:pinned', (e) => {
   const f = floatOf(e);
   return f ? f.win.isAlwaysOnTop() : null;
 });
+ipcMain.on('surge:lang', (e, l) => {
+  if (!ours(e.senderFrame?.url ?? '') || !['en', 'kk', 'ru'].includes(l) || readSettings().lang === l) return;
+  writeSettings({ ...readSettings(), lang: l });
+  menu();
+  if (tray) tray.destroy(), makeTray();
+});
 ipcMain.on('surge:capture', (e) => ours(e.senderFrame?.url ?? '') && toggleQuick());
-ipcMain.handle('surge:server-get', (e) => (e.sender === prefs?.webContents ? { server: readSettings().server ?? null, devices: readSettings().devices === true } : null));
+ipcMain.handle('surge:server-get', (e) => (e.sender === prefs?.webContents ? { server: readSettings().server ?? null, devices: readSettings().devices === true, lang: lang() } : null));
 ipcMain.handle('surge:server', (e, raw, devices) => {
   if (e.sender !== prefs?.webContents) return 'Not allowed';
   if (raw === null) writeSettings({ ...readSettings(), server: null, devices: devices === true });
   else {
     const o = serverOrigin(raw);
-    if (!o) return 'Use an https:// address';
+    if (!o) return T('Use an https:// address');
     writeSettings({ ...readSettings(), server: o, devices: false });
   }
   app.relaunch();

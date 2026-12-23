@@ -1,3 +1,4 @@
+import { tr } from './lib/i18n';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -189,11 +190,9 @@ export function EntitySheet({
         canEdit && (
           <>
             <motion.button whileTap={{ scale: 0.97 }} transition={spring} className="btn btn-primary" type="submit" form={`form-${module}`} disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Create'}
+              {save.isPending ? tr('Saving…') : editing ? tr('Save changes') : tr('Create')}
             </motion.button>
-            <button className="btn btn-ghost" type="button" onClick={onClose}>
-              Cancel
-            </button>
+            <button className="btn btn-ghost" type="button" onClick={onClose}>{tr('Cancel')}</button>
             <span className="grow" />
             {editing && <ConfirmButton onConfirm={() => remove.mutate(row!.id)} busy={remove.isPending} />}
           </>

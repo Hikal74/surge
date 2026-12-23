@@ -6,7 +6,7 @@ import { createApp, deviceApp } from './app';
 import { secretKey } from './secrets';
 import { macShortcuts } from './tools';
 
-export type ServeOptions = { port: number; fallbackPort?: boolean; host?: string; dbPath: string; staticDir: string; secure?: boolean; log?: boolean; migrations?: string; lockHost?: boolean; vault?: Vault; devicePort?: number; localTools?: boolean };
+type ServeOptions = { port: number; fallbackPort?: boolean; host?: string; dbPath: string; staticDir: string; secure?: boolean; log?: boolean; migrations?: string; lockHost?: boolean; vault?: Vault; devicePort?: number; localTools?: boolean };
 
 const lanIp = () => Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address ?? null;
 

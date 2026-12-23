@@ -28,7 +28,7 @@ function align(a: Map<string, number>, b: Map<string, number>, lag: number) {
   return [xs, ys] as const;
 }
 
-export function pearson(xs: number[], ys: number[]) {
+function pearson(xs: number[], ys: number[]) {
   const n = xs.length;
   if (n < 10) return 0;
   const mx = xs.reduce((s, x) => s + x, 0) / n;
@@ -135,7 +135,7 @@ const SYSTEM = [
 
 const contextOf = (b: Bundle) => JSON.stringify(b).slice(0, 60_000);
 
-export const fetchAdapter =
+const fetchAdapter =
   (fetcher: Fetcher): typeof globalThis.fetch =>
   async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;

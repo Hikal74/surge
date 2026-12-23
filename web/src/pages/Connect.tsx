@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,9 +15,9 @@ type Connector = { key: string; name: string; blurb: string; kind: 'data' | 'ai'
 type Full = Conn & { hint: string | null; every: 'off' | 'hour' | 'day'; config: Record<string, string> };
 
 const GROUPS: [string, Connector['kind'][]][] = [
-  ['Any software', ['tool']],
-  ['Your data', ['data', 'message']],
-  ['AI and creation', ['ai', 'image']],
+  [tr('Any software'), ['tool']],
+  [tr('Your data'), ['data', 'message']],
+  [tr('AI and creation'), ['ai', 'image']],
 ];
 
 export function Connect() {
@@ -34,54 +35,49 @@ export function Connect() {
   return (
     <Page
       wide
-      title="Connect"
-      sub="Bring every tool you use into Surge. Their data lands in your apps and metrics, flows through Studio, and can start automations."
+      title={tr('Connect')}
+      sub={tr('Bring every tool you use into Surge. Their data lands in your apps and metrics, flows through Studio, and can start automations.')}
       actions={
         <Link className="btn" to={`/w/${ws.id}/studio`}>
-          <FlowArrow size={14} /> Open Studio
-        </Link>
+          <FlowArrow size={14} />{' '}{tr('Open Studio')}</Link>
       }
     >
       {!!items.length && (
         <section style={{ marginBottom: 28 }}>
-          <h3 className="eyebrow">Connected</h3>
+          <h3 className="eyebrow">{tr('Connected')}</h3>
           <div className="card" style={{ padding: 4 }}>
             {items.map((c) => (
               <div key={c.id} className="conn-row">
                 <ProviderDot p={c.provider} />
                 <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
                   <b className="small row gap-4">
-                    {c.name} {c.demo && <span className="badge plain tiny">sample data</span>}
+                    {tr(c.name)} {c.demo && <span className="badge plain tiny">{tr('sample data')}</span>}
                   </b>
                   <span className={`tiny ${c.status === 'failed' ? 'down' : 'faint'} truncate`}>
-                    {c.status === 'failed' ? c.last_error : c.kind === 'tool' ? `Ready${c.actions != null ? ` · ${c.actions} action${c.actions === 1 ? '' : 's'}` : ''}${c.config?.host ? ` · ${c.config.host}` : ''}` : c.kind === 'ai' || c.kind === 'image' ? `Ready${c.hint ? ` · key ${c.hint}` : ''}` : c.last_sync_at ? `Synced ${ago(c.last_sync_at)}${c.hint ? ` · key ${c.hint}` : ''}` : 'Not synced yet'}
+                    {c.status === 'failed' ? c.last_error : c.kind === 'tool' ? [tr('Ready'), c.actions != null && (c.actions === 1 ? tr('1 action') : tr('{0} actions', c.actions)), c.config?.host].filter(Boolean).join(' · ') : c.kind === 'ai' || c.kind === 'image' ? [tr('Ready'), c.hint && tr('key {0}', c.hint)].filter(Boolean).join(' · ') : c.last_sync_at ? [tr('Synced {0}', ago(c.last_sync_at)), c.hint && tr('key {0}', c.hint)].filter(Boolean).join(' · ') : tr('Not synced yet')}
                   </span>
                 </div>
                 {(c.kind === 'data' || c.kind === 'message') && isOwner && (
-                  <select className="select select-sm" style={{ width: 130 }} value={c.every} onChange={(e) => every.mutate({ id: c.id, every: e.target.value })} aria-label="How often to sync">
-                    <option value="off">Sync by hand</option>
-                    <option value="hour">Every hour</option>
-                    <option value="day">Every day</option>
+                  <select className="select select-sm" style={{ width: 130 }} value={c.every} onChange={(e) => every.mutate({ id: c.id, every: e.target.value })} aria-label={tr('How often to sync')}>
+                    <option value="off">{tr('Sync by hand')}</option>
+                    <option value="hour">{tr('Every hour')}</option>
+                    <option value="day">{tr('Every day')}</option>
                   </select>
                 )}
                 {(c.kind === 'data' || c.kind === 'message') && canEdit && (
-                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => sync.mutate(c.id)} disabled={sync.isPending && sync.variables === c.id} aria-label={`Sync ${c.name}`} title="Sync now">
+                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => sync.mutate(c.id)} disabled={sync.isPending && sync.variables === c.id} aria-label={tr('Sync {0}', c.name)} title={tr('Sync now')}>
                     <ArrowClockwise size={13} className={sync.isPending && sync.variables === c.id ? 'spin' : ''} />
                   </button>
                 )}
                 {c.app_id && (
-                  <Link className="btn btn-ghost btn-sm" to={`/w/${ws.id}/apps/${c.app_id}`}>
-                    Data
-                  </Link>
+                  <Link className="btn btn-ghost btn-sm" to={`/w/${ws.id}/apps/${c.app_id}`}>{tr('Data')}</Link>
                 )}
-                {isOwner && <ConfirmButton label="Disconnect" onConfirm={() => remove.mutate(c.id)} />}
+                {isOwner && <ConfirmButton label={tr('Disconnect')} onConfirm={() => remove.mutate(c.id)} />}
               </div>
             ))}
           </div>
           <ErrorLine error={sync.error ?? every.error ?? remove.error} />
-          <p className="tiny faint" style={{ marginTop: 6 }}>
-            Keys are encrypted before they are stored and are never shown again. Disconnecting keeps the data that was already synced.
-          </p>
+          <p className="tiny faint" style={{ marginTop: 6 }}>{tr('Keys are encrypted before they are stored and are never shown again. Disconnecting keeps the data that was already synced.')}</p>
         </section>
       )}
       {GROUPS.map(([label, kinds]) => (
@@ -94,17 +90,17 @@ export function Connect() {
                 <motion.button key={p.key} className="card connector" {...stagger(i)} onClick={() => isOwner && setOpen(p)} disabled={!isOwner}>
                   <span className="row gap-8">
                     <ProviderDot p={p.key} />
-                    <b>{p.name}</b>
-                    {items.some((c) => c.provider === p.key) && <span className="badge plain tiny">connected</span>}
+                    <b>{tr(p.name)}</b>
+                    {items.some((c) => c.provider === p.key) && <span className="badge plain tiny">{tr('connected')}</span>}
                   </span>
-                  <span className="small muted">{p.blurb}</span>
+                  <span className="small muted">{tr(p.blurb)}</span>
                 </motion.button>
               ))}
           </div>
         </section>
       ))}
       <Assistants />
-      {!isOwner && <p className="small faint">Only the owner of the workspace can connect tools.</p>}
+      {!isOwner && <p className="small faint">{tr('Only the owner of the workspace can connect tools.')}</p>}
       <ConnectSheet p={open} onClose={() => setOpen(null)} />
     </Page>
   );
@@ -121,7 +117,7 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
     mutationFn: (demo: boolean) => api.post<Full & { error: string | null; synced: { note: string } | null }>(`${base}/connections`, { provider: p!.key, demo, secret: demo ? undefined : secret || undefined, config: cfg, every: demo ? 'off' : every }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: [ws.id] });
-      toast(r.error ? `Connected, but the first sync failed: ${r.error}` : r.synced ? `${r.name}: ${r.synced.note}` : `${r.name} is ready`);
+      toast(r.error ? tr('Connected, but the first sync failed: {0}', r.error) : r.synced ? `${r.name}: ${r.synced.note}` : tr('{0} is ready', r.name));
       setSecret('');
       setCfg({});
       onClose();
@@ -133,15 +129,15 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
     <Sheet
       open={!!p}
       onClose={onClose}
-      title={`Connect ${p.name}`}
+      title={tr('Connect {0}', tr(p.name))}
       footer={
         <div className="row gap-8" style={{ width: '100%' }}>
           <button className="btn btn-primary" form="connect-form" disabled={save.isPending}>
-            {save.isPending ? 'Connecting…' : 'Connect'}
+            {save.isPending ? tr('Connecting…') : tr('Connect')}
           </button>
           {p.demo && (
             <button className="btn" type="button" onClick={() => save.mutate(true)} disabled={save.isPending}>
-              {data ? 'Use sample data' : 'Try without a key'}
+              {data ? tr('Use sample data') : tr('Try without a key')}
             </button>
           )}
         </div>
@@ -158,19 +154,19 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
         }}
       >
         <p className="small muted" style={{ margin: 0 }}>
-          {p.blurb}
+          {tr(p.blurb)}
         </p>
         {p.secret && (
-          <Field label={p.secret.label} hint={p.secret.help} htmlFor="c-secret">
+          <Field label={tr(p.secret.label)} hint={tr(p.secret.help)} htmlFor="c-secret">
             <input id="c-secret" className="input mono" type="password" autoComplete="new-password" spellCheck={false} placeholder={p.secret.placeholder} value={secret} onChange={(e) => setSecret(e.target.value)} />
           </Field>
         )}
         {p.settings.map((s) => (
-          <Field key={s.key} label={s.label} hint={s.help ?? undefined} htmlFor={`c-${s.key}`}>
+          <Field key={s.key} label={tr(s.label)} hint={s.help ? tr(s.help) : undefined} htmlFor={`c-${s.key}`}>
             {s.options?.length === 1 ? (
               <label className="row gap-8 small" style={{ alignItems: 'flex-start' }}>
                 <input id={`c-${s.key}`} type="checkbox" checked={cfg[s.key] === s.options[0]} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.checked ? s.options![0] : '' })} required={s.required} style={{ marginTop: 3 }} />
-                <span>Yes</span>
+                <span>{tr('Yes')}</span>
               </label>
             ) : s.options ? (
               <select id={`c-${s.key}`} className="select" value={cfg[s.key] ?? s.default ?? ''} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.value })}>
@@ -179,30 +175,30 @@ function ConnectSheet({ p, onClose }: { p: Connector | null; onClose: () => void
                 ))}
               </select>
             ) : (
-              <input id={`c-${s.key}`} className="input" placeholder={s.placeholder ?? s.default ?? ''} value={cfg[s.key] ?? ''} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.value })} required={s.required} />
+              <input id={`c-${s.key}`} className="input" placeholder={s.placeholder ? tr(s.placeholder) : s.default ?? ''} value={cfg[s.key] ?? ''} onChange={(e) => setCfg({ ...cfg, [s.key]: e.target.value })} required={s.required} />
             )}
           </Field>
         ))}
         {data && (
-          <Field label="Keep it up to date" htmlFor="c-every">
+          <Field label={tr('Keep it up to date')} htmlFor="c-every">
             <select id="c-every" className="select" value={every} onChange={(e) => setEvery(e.target.value)}>
-              <option value="off">Only when I press sync</option>
-              <option value="hour">Every hour</option>
-              <option value="day">Every day</option>
+              <option value="off">{tr('Only when I press sync')}</option>
+              <option value="hour">{tr('Every hour')}</option>
+              <option value="day">{tr('Every day')}</option>
             </select>
           </Field>
         )}
         <div className="note-box small">
           <ShieldCheck size={16} />
           <span>
-            {p.secret ? 'The key is encrypted before it is saved, is used only from this server, and is never sent back to any browser. ' : ''}
+            {p.secret ? tr('The key is encrypted before it is saved, is used only from this server, and is never sent back to any browser. ') : ''}
             {p.kind === 'tool'
               ? p.key === 'mcp_local'
-                ? 'The program runs on this computer with your permissions, without a shell, and only when someone with the owner role runs an action. Only connect programs you trust.'
-                : 'Surge only does what you or your automations ask: each action runs when you press Run, or when an automation you set up runs it. What the app sends back is treated as data, never as instructions.'
+                ? tr('The program runs on this computer with your permissions, without a shell, and only when someone with the owner role runs an action. Only connect programs you trust.')
+                : tr('Surge only does what you or your automations ask: each action runs when you press Run, or when an automation you set up runs it. What the app sends back is treated as data, never as instructions.')
               : data
-                ? 'Surge only reads from this tool, except Telegram, which sends only the messages you or your automations choose.'
-                : 'Only the data wired into a window is sent, and only when someone asks.'}
+                ? tr('Surge only reads from this tool, except Telegram, which sends only the messages you or your automations choose.')
+                : tr('Only the data wired into a window is sent, and only when someone asks.')}
           </span>
         </div>
         <ErrorLine error={save.error} />
@@ -219,39 +215,35 @@ function Assistants() {
   const copy = (s: string) => navigator.clipboard?.writeText(s);
   return (
     <section style={{ marginBottom: 28 }}>
-      <h3 className="eyebrow">Let assistants work in Surge</h3>
+      <h3 className="eyebrow">{tr('Let assistants work in Surge')}</h3>
       <div className="card mcp-card">
         <div className="row gap-8" style={{ marginBottom: 6 }}>
           <Plugs size={18} />
-          <b>Use Surge from Claude, ChatGPT, Cursor or any MCP app</b>
+          <b>{tr('Use Surge from Claude, ChatGPT, Cursor or any MCP app')}</b>
         </div>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Surge speaks the Model Context Protocol. Give an assistant a key and it can search the workspace, read records with their connections, check metrics, add tasks, ideas and app records, and link things together. A read key can only look. Every change it makes shows up in Activity.
-        </p>
+        <p className="small muted" style={{ marginTop: 0 }}>{tr('Surge speaks the Model Context Protocol. Give an assistant a key and it can search the workspace, read records with their connections, check metrics, add tasks, ideas and app records, and link things together. A read key can only look. Every change it makes shows up in Activity.')}</p>
         <div className="mcp-line">
-          <span className="tiny faint">Address</span>
+          <span className="tiny faint">{tr('Address')}</span>
           <code>{url}</code>
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => copy(url)} aria-label="Copy address">
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => copy(url)} aria-label={tr('Copy address')}>
             <Copy size={12} />
           </button>
         </div>
         <div className="mcp-line">
-          <span className="tiny faint">Claude Code</span>
+          <span className="tiny faint">{tr('Claude Code')}</span>
           <code>{cmd}</code>
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => copy(cmd)} aria-label="Copy command">
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => copy(cmd)} aria-label={tr('Copy command')}>
             <Copy size={12} />
           </button>
         </div>
         <details>
-          <summary className="small">Config for Claude Desktop, Cursor and others</summary>
+          <summary className="small">{tr('Config for Claude Desktop, Cursor and others')}</summary>
           <pre className="mcp-json">{json}</pre>
         </details>
         {isOwner ? (
-          <Link className="btn btn-sm" to={`/w/${ws.id}/settings`} style={{ marginTop: 10 }}>
-            Make a key in Settings
-          </Link>
+          <Link className="btn btn-sm" to={`/w/${ws.id}/settings`} style={{ marginTop: 10 }}>{tr('Make a key in Settings')}</Link>
         ) : (
-          <p className="tiny faint">Ask the owner for a key.</p>
+          <p className="tiny faint">{tr('Ask the owner for a key.')}</p>
         )}
       </div>
     </section>

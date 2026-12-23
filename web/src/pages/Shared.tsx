@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
@@ -31,24 +32,24 @@ export function Shared() {
         </a>
         {q.isError ? (
           <div className="card">
-            <h2>This link is off</h2>
-            <p className="muted">The team turned off sharing or the link is wrong.</p>
+            <h2>{tr('This link is off')}</h2>
+            <p className="muted">{tr('The team turned off sharing or the link is wrong.')}</p>
           </div>
         ) : !d ? (
           <Skeleton rows={6} h={60} />
         ) : (
           <>
             <motion.header initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-              <Badge tone={STAGE[d.stage]?.[1]}>{STAGE[d.stage]?.[0]} stage</Badge>
+              <Badge tone={STAGE[d.stage]?.[1]}>{tr('{0} stage', STAGE[d.stage]?.[0] ?? '')}</Badge>
               <h1 style={{ fontSize: 'clamp(38px, 6vw, 64px)', margin: '14px 0 8px', lineHeight: 1.02 }}>{d.name}</h1>
               {d.tagline && <p style={{ fontSize: 20 }} className="muted">{d.tagline}</p>}
             </motion.header>
             <div className="grid g3">
               {(
                 [
-                  ['Customer interviews', d.evidence.interviews],
-                  ['Validated hypotheses', d.evidence.validated],
-                  ['Finished experiments', d.evidence.experiments],
+                  [tr('Customer interviews'), d.evidence.interviews],
+                  [tr('Validated hypotheses'), d.evidence.validated],
+                  [tr('Finished experiments'), d.evidence.experiments],
                 ] as [string, number][]
               ).map(([k, v], i) => (
                 <motion.div key={k} className="card" {...stagger(i)}>
@@ -82,9 +83,7 @@ export function Shared() {
             ))}
             {d.team.length > 0 && (
               <section>
-                <div className="eyebrow" style={{ marginBottom: 10 }}>
-                  Team
-                </div>
+                <div className="eyebrow" style={{ marginBottom: 10 }}>{tr('Team')}</div>
                 <div className="row wrap" style={{ gap: 16 }}>
                   {d.team.map((t) => (
                     <span key={t.name} className="row">
@@ -95,7 +94,7 @@ export function Shared() {
                 </div>
               </section>
             )}
-            <p className="tiny faint">Shared from Surge. Read-only.</p>
+            <p className="tiny faint">{tr('Shared from Surge. Read-only.')}</p>
           </>
         )}
       </div>

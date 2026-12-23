@@ -1,8 +1,9 @@
+import { lang, tr } from '../lib/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDown, ArrowUp, CheckCircle, ClockCounterClockwise, Copy, Lightning, Pause, Play, Plus, Trash, WarningCircle, XCircle } from '@phosphor-icons/react';
-import { api, qs } from '../lib/api';
+import { api, qs, getKinds } from '../lib/api';
 import { useWs } from '../lib/session';
 import { ago } from '../lib/format';
 import { useApps, useMembers } from '../lib/apps';
@@ -22,34 +23,34 @@ type Run = { id: number; status: 'ok' | 'failed' | 'skipped'; cause: string; ste
 type Kind = { key: string; label: string; plural: string; app?: string };
 type FieldInfo = { key: string; name: string; type: string; options?: { value: string }[] };
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const ACTION = { create: 'is added', update: 'is changed', delete: 'is deleted', any: 'is added, changed or deleted' };
+const DAYS = [tr('Sunday'), tr('Monday'), tr('Tuesday'), tr('Wednesday'), tr('Thursday'), tr('Friday'), tr('Saturday')];
+const ACTION = { create: tr('is added'), update: tr('is changed'), delete: tr('is deleted'), any: tr('is added, changed or deleted') };
 const OPS: [string, string][] = [
   ['is', 'is'],
-  ['is_not', 'is not'],
-  ['became', 'just became'],
+  ['is_not', tr('is not')],
+  ['became', tr('just became')],
   ['contains', 'contains'],
-  ['above', 'is above'],
-  ['below', 'is below'],
-  ['filled', 'is filled in'],
-  ['empty', 'is empty'],
+  ['above', tr('is above')],
+  ['below', tr('is below')],
+  ['filled', tr('is filled in')],
+  ['empty', tr('is empty')],
 ];
 const STEP_LABEL: Record<string, string> = {
-  create_task: 'Create a task',
-  create_record: 'Add a record to an app',
-  update_record: 'Change the record',
-  notify: 'Notify people',
-  post_message: 'Post in a channel',
-  add_metric: 'Record a metric',
-  webhook: 'Send to another service',
+  create_task: tr('Create a task'),
+  create_record: tr('Add a record to an app'),
+  update_record: tr('Change the record'),
+  notify: tr('Notify people'),
+  post_message: tr('Post in a channel'),
+  add_metric: tr('Record a metric'),
+  webhook: tr('Send to another service'),
 };
 
 const MORE_LABEL: Record<string, string> = {
-  sync: 'Sync a connected tool',
-  ask: 'Ask an assistant',
-  tasks_from_answer: 'Turn the answer into tasks',
-  send_telegram: 'Send to Telegram',
-  call_tool: 'Run an app action',
+  sync: tr('Sync a connected tool'),
+  ask: tr('Ask an assistant'),
+  tasks_from_answer: tr('Turn the answer into tasks'),
+  send_telegram: tr('Send to Telegram'),
+  call_tool: tr('Run an app action'),
 };
 const stepLabel = (t: string) => STEP_LABEL[t] ?? MORE_LABEL[t] ?? t;
 
@@ -57,73 +58,73 @@ const blank: Draft = { name: '', enabled: true, trigger: { type: 'change', kind:
 
 const RECIPES: { name: string; text: string; draft: (ctx: { general?: number }) => Draft }[] = [
   {
-    name: 'Celebrate finished tasks',
-    text: 'When a task is marked done, post it in #general.',
+    name: tr('Celebrate finished tasks'),
+    text: tr('When a task is marked done, post it in #general.'),
     draft: ({ general }) => ({
-      name: 'Celebrate finished tasks',
+      name: tr('Celebrate finished tasks'),
       enabled: true,
       trigger: { type: 'change', kind: 'task', action: 'update', field: 'status' },
       conditions: [{ field: 'status', op: 'became', value: 'done' }],
-      steps: [{ type: 'post_message', channel_id: general, message: '{{actor}} finished “{{record.title}}”' }],
+      steps: [{ type: 'post_message', channel_id: general, message: tr('{{actor}} finished “{{record.title}}”') }],
     }),
   },
   {
-    name: 'Score every new idea',
-    text: 'When an idea is added, create a task to score it within three days.',
+    name: tr('Score every new idea'),
+    text: tr('When an idea is added, create a task to score it within three days.'),
     draft: () => ({
-      name: 'Score every new idea',
+      name: tr('Score every new idea'),
       enabled: true,
       trigger: { type: 'change', kind: 'idea', action: 'create' },
       conditions: [],
-      steps: [{ type: 'create_task', title: 'Score the idea “{{record.title}}”', assignee: 'actor', due_days: 3, priority: 1 }],
+      steps: [{ type: 'create_task', title: tr('Score the idea “{{record.title}}”'), assignee: 'actor', due_days: 3, priority: 1 }],
     }),
   },
   {
-    name: 'Weekly review',
-    text: 'Every Monday at 9:00, create a review task and remind the team.',
+    name: tr('Weekly review'),
+    text: tr('Every Monday at 9:00, create a review task and remind the team.'),
     draft: ({ general }) => ({
-      name: 'Weekly review',
+      name: tr('Weekly review'),
       enabled: true,
       trigger: { type: 'schedule', every: 'week', weekday: 1, at: '09:00' },
       conditions: [],
       steps: [
-        { type: 'create_task', title: 'Weekly review {{today}}', assignee: 'creator', due_days: 0, priority: 2 },
-        { type: 'post_message', channel_id: general, message: 'Weekly review today. Bring your numbers.' },
+        { type: 'create_task', title: tr('Weekly review {{today}}'), assignee: 'creator', due_days: 0, priority: 2 },
+        { type: 'post_message', channel_id: general, message: tr('Weekly review today. Bring your numbers.') },
       ],
     }),
   },
   {
-    name: 'Investor said yes',
-    text: 'When an investor moves to committed, tell every owner.',
+    name: tr('Investor said yes'),
+    text: tr('When an investor moves to committed, tell every owner.'),
     draft: () => ({
-      name: 'Investor said yes',
+      name: tr('Investor said yes'),
       enabled: true,
       trigger: { type: 'change', kind: 'investor', action: 'update', field: 'stage' },
       conditions: [{ field: 'stage', op: 'became', value: 'committed' }],
-      steps: [{ type: 'notify', to: ['owners'], message: '{{record.name}} committed {{record.amount}}' }],
+      steps: [{ type: 'notify', to: ['owners'], message: tr('{{record.name}} committed {{record.amount}}') }],
     }),
   },
   {
-    name: 'Strong interview signal',
-    text: 'When an interview with a strong signal is logged, let everyone know.',
+    name: tr('Strong interview signal'),
+    text: tr('When an interview with a strong signal is logged, let everyone know.'),
     draft: ({ general }) => ({
-      name: 'Strong interview signal',
+      name: tr('Strong interview signal'),
       enabled: true,
       trigger: { type: 'change', kind: 'interview', action: 'create' },
       conditions: [{ field: 'signal', op: 'is', value: 'strong' }],
-      steps: [{ type: 'post_message', channel_id: general, message: 'Strong signal from an interview: {{record.summary}}' }],
+      steps: [{ type: 'post_message', channel_id: general, message: tr('Strong signal from an interview: {{record.summary}}') }],
     }),
   },
   {
-    name: 'Orders from your shop',
-    text: 'When your shop or form calls Surge, add the sale to a metric.',
-    draft: () => ({ name: 'Orders from your shop', enabled: true, trigger: { type: 'webhook' }, conditions: [], steps: [{ type: 'add_metric', mode: 'add', value: '{{payload.amount}}' }] }),
+    name: tr('Orders from your shop'),
+    text: tr('When your shop or form calls Surge, add the sale to a metric.'),
+    draft: () => ({ name: tr('Orders from your shop'), enabled: true, trigger: { type: 'webhook' }, conditions: [], steps: [{ type: 'add_metric', mode: 'add', value: '{{payload.amount}}' }] }),
   },
 ];
 
 const useKinds = () => {
   const { ws, base } = useWs();
-  return useQuery({ queryKey: [ws.id, 'records', 'kinds'], queryFn: () => api.get<Kind[]>(`${base}/kinds`), staleTime: 60_000 }).data ?? [];
+  return useQuery({ queryKey: [ws.id, 'records', 'kinds'], queryFn: () => getKinds<Kind>(base), staleTime: 60_000 }).data ?? [];
 };
 const useChannels = () => {
   const { ws, base } = useWs();
@@ -142,13 +143,13 @@ function describe(a: Draft, kinds: Kind[], metrics: { id: number; name: string }
   const t = a.trigger;
   if (t.type === 'change') {
     const k = kinds.find((x) => x.key === t.kind);
-    const an = (w: string) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
-    return `When ${k ? (k.app ? `${an(k.label)} in ${k.app}` : an(k.label.toLowerCase())) : 'a record'} ${t.field ? `changes its ${t.field.replace(/_/g, ' ')}` : ACTION[t.action]}`;
+    const an = (w: string) => (lang !== 'en' ? w : /^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
+    return tr('When {0} {1}', k ? (k.app ? tr('{0} in {1}', an(tr(k.label)), k.app) : an(tr(k.label).toLowerCase())) : tr('a record'), t.field ? tr('changes its {0}', t.field.replace(/_/g, ' ')) : ACTION[t.action]);
   }
-  if (t.type === 'schedule') return t.every === 'hour' ? `Every hour at :${t.at.slice(3)}` : t.every === 'day' ? `Every day at ${t.at}` : `Every ${DAYS[t.weekday]} at ${t.at}`;
-  if (t.type === 'metric') return `When ${metrics.find((m) => m.id === t.metric_id)?.name ?? 'a metric'} goes ${t.op} ${t.value}`;
-  if (t.type === 'webhook') return 'When another tool calls its address';
-  return 'When you press Run';
+  if (t.type === 'schedule') return t.every === 'hour' ? tr('Every hour at :{0}', t.at.slice(3)) : t.every === 'day' ? tr('Every day at {0}', t.at) : tr('Every {0} at {1}', DAYS[t.weekday], t.at);
+  if (t.type === 'metric') return tr('When {0} goes {1} {2}', metrics.find((m) => m.id === t.metric_id)?.name ?? tr('a metric'), tr(t.op), t.value);
+  if (t.type === 'webhook') return tr('When another tool calls its address');
+  return tr('When you press Run');
 }
 
 export function Automations() {
@@ -163,19 +164,18 @@ export function Automations() {
   const [history, setHistory] = useState<Auto | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: [ws.id, 'automations'] });
   const toggle = useMutation({ mutationFn: (a: Auto) => api.patch(`${base}/automations/${a.id}`, { enabled: !a.enabled }), onSuccess: refresh });
-  const run = useMutation({ mutationFn: (a: Auto) => api.post(`${base}/automations/${a.id}/run`, {}), onSuccess: () => (toast('Started'), setTimeout(refresh, 600)) });
+  const run = useMutation({ mutationFn: (a: Auto) => api.post(`${base}/automations/${a.id}/run`, {}), onSuccess: () => (toast(tr('Started')), setTimeout(refresh, 600)) });
   const items = list.data ?? [];
   const general = channels.find((c) => c.name === 'general')?.id ?? channels[0]?.id;
   return (
     <Page
       wide
-      title="Automations"
-      sub="Let Surge do the routine work. Pick what starts it, add conditions if you need them, then the steps to take. Every run is recorded."
+      title={tr('Automations')}
+      sub={tr('Let Surge do the routine work. Pick what starts it, add conditions if you need them, then the steps to take. Every run is recorded.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => setEditing({ draft: { ...blank, steps: [{ ...blank.steps[0] }] } })}>
-            <Plus size={14} weight="bold" /> New automation
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('New automation')}</button>
         )
       }
     >
@@ -206,17 +206,16 @@ export function Automations() {
                     <span className="tiny">{ago(a.last.created_at)}</span>
                   </>
                 ) : (
-                  <span className="tiny faint">Never ran</span>
+                  <span className="tiny faint">{tr('Never ran')}</span>
                 )}
                 <ClockCounterClockwise size={13} />
               </button>
               {canEdit && (a.trigger.type === 'manual' || a.trigger.type === 'schedule' || a.trigger.type === 'webhook') && a.enabled && (
                 <button className="btn btn-sm" onClick={() => run.mutate(a)}>
-                  <Play size={12} weight="fill" /> Run
-                </button>
+                  <Play size={12} weight="fill" />{' '}{tr('Run')}</button>
               )}
               {canEdit && (
-                <button className="btn btn-ghost btn-icon btn-sm" onClick={() => toggle.mutate(a)} aria-label={a.enabled ? 'Pause' : 'Turn on'} title={a.enabled ? 'Pause' : 'Turn on'}>
+                <button className="btn btn-ghost btn-icon btn-sm" onClick={() => toggle.mutate(a)} aria-label={a.enabled ? tr('Pause') : tr('Turn on')} title={a.enabled ? tr('Pause') : tr('Turn on')}>
                   {a.enabled ? <Pause size={14} /> : <Play size={14} />}
                 </button>
               )}
@@ -225,13 +224,11 @@ export function Automations() {
           <ErrorLine error={toggle.error ?? run.error} />
         </div>
       ) : (
-        <Empty icon={<Lightning size={26} />} title="No automations yet" text="Start from a recipe below, or build your own from scratch." />
+        <Empty icon={<Lightning size={26} />} title={tr('No automations yet')} text={tr('Start from a recipe below, or build your own from scratch.')} />
       )}
       {canEdit && (
         <>
-          <h2 className="eyebrow" style={{ margin: '0 0 12px' }}>
-            Recipes
-          </h2>
+          <h2 className="eyebrow" style={{ margin: '0 0 12px' }}>{tr('Recipes')}</h2>
           <div className="grid g3">
             {RECIPES.map((r, i) => (
               <motion.button key={r.name} className="card card-hover recipe" {...stagger(i)} onClick={() => setEditing({ draft: r.draft({ general }) })}>
@@ -253,11 +250,11 @@ function History({ a, onClose }: { a: Auto; onClose: () => void }) {
   const { ws, base } = useWs();
   const runs = useQuery({ queryKey: [ws.id, 'automations', 'runs', a.id], queryFn: () => api.get<Run[]>(`${base}/automations/${a.id}/runs`) });
   return (
-    <Sheet open onClose={onClose} title={`History · ${a.name}`}>
+    <Sheet open onClose={onClose} title={tr('History · {0}', a.name)}>
       {runs.isLoading ? (
         <Skeleton rows={4} />
       ) : !runs.data?.length ? (
-        <p className="small muted">It hasn't run yet.</p>
+        <p className="small muted">{tr('It hasn\'t run yet.')}</p>
       ) : (
         <div className="col gap-8">
           {runs.data.map((r) => (
@@ -268,8 +265,7 @@ function History({ a, onClose }: { a: Auto; onClose: () => void }) {
                   <b>{r.cause}</b>
                 </span>
                 <span className="tiny faint">
-                  {ago(r.created_at)} · {r.ms} ms
-                </span>
+                  {ago(r.created_at)} · {r.ms}{' '}{tr('ms')}</span>
               </div>
               {r.steps.map((s, i) => (
                 <div key={i} className={`tiny run-step${s.ok ? '' : ' bad'}`}>
@@ -299,13 +295,13 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
     mutationFn: () => (id ? api.put<Auto>(`${base}/automations/${id}`, d) : api.post<Auto>(`${base}/automations`, d)),
     onSuccess: (a) => {
       qc.invalidateQueries({ queryKey: [ws.id, 'automations'] });
-      toast(id ? 'Saved' : 'Automation is on');
+      toast(id ? tr('Saved') : tr('Automation is on'));
       if (!id && a.trigger.type === 'webhook') makeHook.mutate(a.id);
       else onClose();
     },
   });
   const makeHook = useMutation({ mutationFn: (aid: number) => api.post<{ path: string }>(`${base}/automations/${aid}/hook`, {}), onSuccess: (r) => setHook(`${location.origin}${r.path}`) });
-  const del = useMutation({ mutationFn: () => api.del(`${base}/automations/${id}`), onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id, 'automations'] }), toast('Removed'), onClose()) });
+  const del = useMutation({ mutationFn: () => api.del(`${base}/automations/${id}`), onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id, 'automations'] }), toast(tr('Removed')), onClose()) });
   const errs = fieldErrors(save.error);
   const condFields: FieldInfo[] = t.type === 'metric' ? [{ key: 'value', name: 'value', type: 'number' }] : fields;
   const setStep = (i: number, s: Step) => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? s : x)) });
@@ -317,25 +313,19 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
   };
   if (hook)
     return (
-      <Dialog open onClose={onClose} label="Webhook address">
+      <Dialog open onClose={onClose} label={tr('Webhook address')}>
         <div className="col gap-12" style={{ padding: 20, width: 520, maxWidth: '100%' }}>
-          <h3 style={{ margin: 0 }}>Your secret address</h3>
-          <p className="small muted" style={{ margin: 0 }}>
-            Other tools send a POST with JSON to this address to start the automation. It is shown only once. Anyone who has it can start the automation, so treat it like a password.
-          </p>
+          <h3 style={{ margin: 0 }}>{tr('Your secret address')}</h3>
+          <p className="small muted" style={{ margin: 0 }}>{tr('Other tools send a POST with JSON to this address to start the automation. It is shown only once. Anyone who has it can start the automation, so treat it like a password.')}</p>
           <div className="row gap-4">
-            <input className="input mono grow" readOnly value={hook} onFocus={(e) => e.target.select()} aria-label="Webhook address" />
-            <button className="btn btn-icon" onClick={() => navigator.clipboard?.writeText(hook).then(() => toast('Copied'))} aria-label="Copy">
+            <input className="input mono grow" readOnly value={hook} onFocus={(e) => e.target.select()} aria-label={tr('Webhook address')} />
+            <button className="btn btn-icon" onClick={() => navigator.clipboard?.writeText(hook).then(() => toast(tr('Copied')))} aria-label={tr('Copy')}>
               <Copy size={14} />
             </button>
           </div>
-          <p className="tiny faint" style={{ margin: 0 }}>
-            Values you send are available as {'{{payload.name}}'}. At most 60 calls a minute and 16 KB each.
-          </p>
+          <p className="tiny faint" style={{ margin: 0 }}>{tr('Values you send are available as')}{' '}{tr('{{payload.name}}')}{tr('. At most 60 calls a minute and 16 KB each.')}</p>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn btn-primary" onClick={onClose}>
-              Done
-            </button>
+            <button className="btn btn-primary" onClick={onClose}>{tr('Done')}</button>
           </div>
         </div>
       </Dialog>
@@ -344,27 +334,27 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
     <Sheet
       open
       onClose={onClose}
-      title={id ? 'Edit automation' : 'New automation'}
+      title={id ? tr('Edit automation') : tr('New automation')}
       footer={
         <div className="row between" style={{ width: '100%' }}>
           {id ? <ConfirmButton onConfirm={() => del.mutate()} busy={del.isPending} /> : <span />}
           <button className="btn btn-primary" onClick={() => save.mutate()} disabled={save.isPending || !d.name.trim()}>
-            {id ? 'Save' : 'Turn it on'}
+            {id ? tr('Save') : tr('Turn it on')}
           </button>
         </div>
       }
     >
       <div className="col gap-16">
-        <Field label="Name" htmlFor="au-name" error={errs.name}>
-          <input id="au-name" className="input" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="What it does, in a few words" />
+        <Field label={tr('Name')} htmlFor="au-name" error={errs.name}>
+          <input id="au-name" className="input" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder={tr('What it does, in a few words')} />
         </Field>
 
         <section className="builder-block">
-          <div className="eyebrow">1 · When</div>
+          <div className="eyebrow">{tr('1 · When')}</div>
           <select
             className="select"
             value={t.type}
-            aria-label="What starts it"
+            aria-label={tr('What starts it')}
             onChange={(e) => {
               const v = e.target.value;
               setT(
@@ -378,30 +368,30 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
               );
             }}
           >
-            <option value="change">Something is added or changed</option>
-            <option value="schedule">On a schedule</option>
-            <option value="metric">A metric crosses a line</option>
-            <option value="webhook">Another tool calls Surge</option>
-            <option value="manual">Only when I press Run</option>
+            <option value="change">{tr('Something is added or changed')}</option>
+            <option value="schedule">{tr('On a schedule')}</option>
+            <option value="metric">{tr('A metric crosses a line')}</option>
+            <option value="webhook">{tr('Another tool calls Surge')}</option>
+            <option value="manual">{tr('Only when I press Run')}</option>
           </select>
           {t.type === 'change' && (
             <div className="row wrap gap-8">
-              <select className="select grow" value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value, field: undefined })} aria-label="Kind of record">
+              <select className="select grow" value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value, field: undefined })} aria-label={tr('Kind of record')}>
                 {kinds.map((k) => (
                   <option key={k.key} value={k.key}>
                     {k.app ? `${k.app} · ${k.plural}` : k.plural}
                   </option>
                 ))}
               </select>
-              <select className="select grow" value={t.field ? 'field' : t.action} onChange={(e) => setD({ ...d, trigger: e.target.value === 'field' ? { ...t, action: 'update', field: fields[0]?.key } : { ...t, action: e.target.value as any, field: undefined } })} aria-label="What happens">
-                <option value="create">is added</option>
-                <option value="update">is changed</option>
-                <option value="field">a field changes</option>
-                <option value="delete">is deleted</option>
-                <option value="any">anything happens to it</option>
+              <select className="select grow" value={t.field ? 'field' : t.action} onChange={(e) => setD({ ...d, trigger: e.target.value === 'field' ? { ...t, action: 'update', field: fields[0]?.key } : { ...t, action: e.target.value as any, field: undefined } })} aria-label={tr('What happens')}>
+                <option value="create">{tr('is added')}</option>
+                <option value="update">{tr('is changed')}</option>
+                <option value="field">{tr('a field changes')}</option>
+                <option value="delete">{tr('is deleted')}</option>
+                <option value="any">{tr('anything happens to it')}</option>
               </select>
               {t.field !== undefined && (
-                <select className="select grow" value={t.field} onChange={(e) => setD({ ...d, trigger: { ...t, field: e.target.value } })} aria-label="Field">
+                <select className="select grow" value={t.field} onChange={(e) => setD({ ...d, trigger: { ...t, field: e.target.value } })} aria-label={tr('Field')}>
                   {fields.map((f) => (
                     <option key={f.key} value={f.key}>
                       {f.name}
@@ -413,50 +403,45 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
           )}
           {t.type === 'schedule' && (
             <div className="row wrap gap-8">
-              <select className="select" value={t.every} onChange={(e) => setD({ ...d, trigger: { ...t, every: e.target.value as any } })} aria-label="How often">
-                <option value="hour">Every hour</option>
-                <option value="day">Every day</option>
-                <option value="week">Every week</option>
+              <select className="select" value={t.every} onChange={(e) => setD({ ...d, trigger: { ...t, every: e.target.value as any } })} aria-label={tr('How often')}>
+                <option value="hour">{tr('Every hour')}</option>
+                <option value="day">{tr('Every day')}</option>
+                <option value="week">{tr('Every week')}</option>
               </select>
               {t.every === 'week' && (
-                <select className="select" value={t.weekday} onChange={(e) => setD({ ...d, trigger: { ...t, weekday: Number(e.target.value) } })} aria-label="Day">
+                <select className="select" value={t.weekday} onChange={(e) => setD({ ...d, trigger: { ...t, weekday: Number(e.target.value) } })} aria-label={tr('Day')}>
                   {DAYS.map((x, i) => (
-                    <option key={x} value={i}>
-                      on {x}
+                    <option key={x} value={i}>{tr('on')}{' '}{x}
                     </option>
                   ))}
                 </select>
               )}
-              <input className="input" type="time" style={{ width: 120 }} value={t.at} onChange={(e) => setD({ ...d, trigger: { ...t, at: e.target.value || '09:00' } })} aria-label="Time" />
+              <input className="input" type="time" style={{ width: 120 }} value={t.at} onChange={(e) => setD({ ...d, trigger: { ...t, at: e.target.value || '09:00' } })} aria-label={tr('Time')} />
             </div>
           )}
           {t.type === 'metric' && (
             <div className="row wrap gap-8">
-              <select className="select grow" value={t.metric_id} onChange={(e) => setD({ ...d, trigger: { ...t, metric_id: Number(e.target.value) } })} aria-label="Metric">
-                {!metrics.length && <option value={0}>Add a metric first</option>}
+              <select className="select grow" value={t.metric_id} onChange={(e) => setD({ ...d, trigger: { ...t, metric_id: Number(e.target.value) } })} aria-label={tr('Metric')}>
+                {!metrics.length && <option value={0}>{tr('Add a metric first')}</option>}
                 {metrics.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
               </select>
-              <select className="select" value={t.op} onChange={(e) => setD({ ...d, trigger: { ...t, op: e.target.value as any } })} aria-label="Direction">
-                <option value="above">goes above</option>
-                <option value="below">drops below</option>
+              <select className="select" value={t.op} onChange={(e) => setD({ ...d, trigger: { ...t, op: e.target.value as any } })} aria-label={tr('Direction')}>
+                <option value="above">{tr('goes above')}</option>
+                <option value="below">{tr('drops below')}</option>
               </select>
-              <input className="input" type="number" style={{ width: 120 }} value={t.value} onChange={(e) => setD({ ...d, trigger: { ...t, value: Number(e.target.value) } })} aria-label="Line" />
+              <input className="input" type="number" style={{ width: 120 }} value={t.value} onChange={(e) => setD({ ...d, trigger: { ...t, value: Number(e.target.value) } })} aria-label={tr('Line')} />
             </div>
           )}
           {t.type === 'webhook' && (
             <p className="tiny muted" style={{ margin: 0 }}>
-              {existing?.hook_hint ? `Its address ends in …${existing.hook_hint}. ` : 'You get a secret address after saving. '}
-              Make, Zapier, a shop, a form or your own script can call it.
-              {id && (
+              {existing?.hook_hint ? tr('Its address ends in …{0}. ', existing.hook_hint) : tr('You get a secret address after saving. ')}{tr('Make, Zapier, a shop, a form or your own script can call it.')}{id && (
                 <>
                   {' '}
-                  <button className="link-btn" onClick={() => makeHook.mutate(id)}>
-                    Make a new address
-                  </button>
+                  <button className="link-btn" onClick={() => makeHook.mutate(id)}>{tr('Make a new address')}</button>
                 </>
               )}
             </p>
@@ -465,13 +450,13 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
 
         {t.type !== 'schedule' && t.type !== 'manual' && (
           <section className="builder-block">
-            <div className="eyebrow">2 · Only if (optional)</div>
+            <div className="eyebrow">{tr('2 · Only if (optional)')}</div>
             {d.conditions.map((c, i) => (
               <div key={i} className="row wrap gap-4">
                 {t.type === 'webhook' ? (
-                  <input className="input grow" value={c.field} placeholder="payload.amount" onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, field: e.target.value } : x)) })} aria-label="Value from the call" />
+                  <input className="input grow" value={c.field} placeholder={tr('payload.amount')} onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, field: e.target.value } : x)) })} aria-label={tr('Value from the call')} />
                 ) : (
-                  <select className="select grow" value={c.field} onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, field: e.target.value } : x)) })} aria-label="Field">
+                  <select className="select grow" value={c.field} onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, field: e.target.value } : x)) })} aria-label={tr('Field')}>
                     {condFields.map((f) => (
                       <option key={f.key} value={f.key}>
                         {f.name}
@@ -479,7 +464,7 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
                     ))}
                   </select>
                 )}
-                <select className="select" style={{ width: 140 }} value={c.op} onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, op: e.target.value } : x)) })} aria-label="Check">
+                <select className="select" style={{ width: 140 }} value={c.op} onChange={(e) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, op: e.target.value } : x)) })} aria-label={tr('Check')}>
                   {OPS.filter(([k]) => k !== 'became' || t.type === 'change').map(([k, l]) => (
                     <option key={k} value={k}>
                       {l}
@@ -489,27 +474,26 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
                 {c.op !== 'empty' && c.op !== 'filled' && (
                   <ValueInput field={condFields.find((f) => f.key === c.field)} value={c.value} set={(v) => setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? { ...x, value: v } : x)) })} />
                 )}
-                <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setD({ ...d, conditions: d.conditions.filter((_, j) => j !== i) })} aria-label="Remove condition">
+                <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setD({ ...d, conditions: d.conditions.filter((_, j) => j !== i) })} aria-label={tr('Remove condition')}>
                   <Trash size={13} />
                 </button>
               </div>
             ))}
             {d.conditions.length < 10 && (
               <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setD({ ...d, conditions: [...d.conditions, { field: t.type === 'webhook' ? 'payload.' : (condFields[0]?.key ?? ''), op: 'is', value: '' }] })}>
-                <Plus size={12} /> Condition
-              </button>
+                <Plus size={12} />{' '}{tr('Condition')}</button>
             )}
           </section>
         )}
 
         <section className="builder-block">
-          <div className="eyebrow">{t.type === 'schedule' || t.type === 'manual' ? '2' : '3'} · Then</div>
+          <div className="eyebrow">{t.type === 'schedule' || t.type === 'manual' ? '2' : '3'}{' '}{tr('· Then')}</div>
           <AnimatePresence initial={false}>
             {d.steps.map((s, i) => (
               <motion.div key={i} layout className="card-flat step" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                 <div className="row gap-4">
                   <span className="step-n">{i + 1}</span>
-                  <select className="select grow" value={s.type} onChange={(e) => setStep(i, defaults(e.target.value))} aria-label="Step">
+                  <select className="select grow" value={s.type} onChange={(e) => setStep(i, defaults(e.target.value))} aria-label={tr('Step')}>
                     {Object.entries(STEP_LABEL)
                       .filter(([k]) => (k !== 'update_record' || (t.type === 'change' && t.kind.startsWith('record:'))) && (k !== 'webhook' || isOwner || s.type === 'webhook'))
                       .map(([k, l]) => (
@@ -518,13 +502,13 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
                         </option>
                       ))}
                   </select>
-                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => moveStep(i, -1)} disabled={!i} aria-label="Move up">
+                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => moveStep(i, -1)} disabled={!i} aria-label={tr('Move up')}>
                     <ArrowUp size={12} />
                   </button>
-                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => moveStep(i, 1)} disabled={i === d.steps.length - 1} aria-label="Move down">
+                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => moveStep(i, 1)} disabled={i === d.steps.length - 1} aria-label={tr('Move down')}>
                     <ArrowDown size={12} />
                   </button>
-                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setD({ ...d, steps: d.steps.filter((_, j) => j !== i) })} disabled={d.steps.length === 1} aria-label="Remove step">
+                  <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setD({ ...d, steps: d.steps.filter((_, j) => j !== i) })} disabled={d.steps.length === 1} aria-label={tr('Remove step')}>
                     <Trash size={12} />
                   </button>
                 </div>
@@ -534,18 +518,14 @@ function Builder({ id, initial, existing, onClose }: { id?: number; initial: Dra
           </AnimatePresence>
           {d.steps.length < 10 && (
             <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setD({ ...d, steps: [...d.steps, defaults('create_task')] })}>
-              <Plus size={12} /> Step
-            </button>
+              <Plus size={12} />{' '}{tr('Step')}</button>
           )}
-          <p className="tiny faint" style={{ margin: 0 }}>
-            In any text you can use {'{{record.title}}'} or any other field, {'{{actor}}'} for whoever made the change, {'{{today}}'}
-            {t.type === 'webhook' ? ', and {{payload.name}} for values sent to it' : ''}.
+          <p className="tiny faint" style={{ margin: 0 }}>{tr('In any text you can use')}{' '}{tr('{{record.title}}')}{' '}{tr('or any other field,')}{' '}{tr('{{actor}}')}{' '}{tr('for whoever made the change,')}{' '}{tr('{{today}}')}
+            {t.type === 'webhook' ? tr(', and {{payload.name}} for values sent to it') : ''}.
           </p>
         </section>
         <ErrorLine error={save.error ?? del.error ?? makeHook.error} />
-        <p className="tiny faint" style={{ margin: 0 }}>
-          It runs with your permissions. If you lose edit access, it pauses. Saving makes you its owner.
-        </p>
+        <p className="tiny faint" style={{ margin: 0 }}>{tr('It runs with your permissions. If you lose edit access, it pauses. Saving makes you its owner.')}</p>
       </div>
     </Sheet>
   );
@@ -573,7 +553,7 @@ function defaults(type: string): Step {
 function ValueInput({ field, value, set }: { field?: FieldInfo; value: unknown; set: (v: string | number) => void }) {
   if (field?.options?.length)
     return (
-      <select className="select" style={{ width: 160 }} value={String(value ?? '')} onChange={(e) => set(e.target.value)} aria-label="Value">
+      <select className="select" style={{ width: 160 }} value={String(value ?? '')} onChange={(e) => set(e.target.value)} aria-label={tr('Value')}>
         <option value="">—</option>
         {field.options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -583,7 +563,7 @@ function ValueInput({ field, value, set }: { field?: FieldInfo; value: unknown; 
       </select>
     );
   const num = field && ['number', 'money', 'percent', 'rating'].includes(field.type);
-  return <input className="input" style={{ width: 160 }} type={num ? 'number' : 'text'} value={String(value ?? '')} onChange={(e) => set(num && e.target.value !== '' ? Number(e.target.value) : e.target.value)} aria-label="Value" />;
+  return <input className="input" style={{ width: 160 }} type={num ? 'number' : 'text'} value={String(value ?? '')} onChange={(e) => set(num && e.target.value !== '' ? Number(e.target.value) : e.target.value)} aria-label={tr('Value')} />;
 }
 
 function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: string }) {
@@ -606,13 +586,13 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
     case 'create_task':
       return (
         <div className="col gap-8">
-          {text('title', 'Title', 'Call {{record.name}}')}
+          {text('title', tr('Title'), 'Call {{record.name}}')}
           <div className="form-2">
-            <Field label="Give it to" htmlFor="st-as">
+            <Field label={tr('Give it to')} htmlFor="st-as">
               <select id="st-as" className="select" value={String(s.assignee ?? '')} onChange={(e) => set({ ...s, assignee: e.target.value === '' ? undefined : /^\d+$/.test(e.target.value) ? Number(e.target.value) : e.target.value })}>
-                <option value="">Nobody</option>
-                <option value="actor">Whoever made the change</option>
-                <option value="creator">Me</option>
+                <option value="">{tr('Nobody')}</option>
+                <option value="actor">{tr('Whoever made the change')}</option>
+                <option value="creator">{tr('Me')}</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -620,7 +600,7 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
                 ))}
               </select>
             </Field>
-            <Field label="Due in days" htmlFor="st-due">
+            <Field label={tr('Due in days')} htmlFor="st-due">
               <input id="st-due" className="input" type="number" min={0} max={365} value={s.due_days ?? ''} onChange={(e) => set({ ...s, due_days: e.target.value === '' ? undefined : Number(e.target.value) })} />
             </Field>
           </div>
@@ -632,9 +612,9 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
           <div className="chips">
             {(
               [
-                ['owners', 'Owners'],
-                ['everyone', 'Everyone'],
-                ['actor', 'Whoever made the change'],
+                ['owners', tr('Owners')],
+                ['everyone', tr('Everyone')],
+                ['actor', tr('Whoever made the change')],
                 ...members.map((m) => [m.id, m.name]),
               ] as [string | number, string][]
             ).map(([v, l]) => {
@@ -646,49 +626,47 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
               );
             })}
           </div>
-          {text('message', 'Message', '{{record.title}} needs a look')}
+          {text('message', tr('Message'), '{{record.title}} needs a look')}
         </div>
       );
     case 'post_message':
       return (
         <div className="col gap-8">
-          <select className="select" value={s.channel_id} onChange={(e) => set({ ...s, channel_id: Number(e.target.value) })} aria-label="Channel">
-            <option value={0}>Pick a channel</option>
+          <select className="select" value={s.channel_id} onChange={(e) => set({ ...s, channel_id: Number(e.target.value) })} aria-label={tr('Channel')}>
+            <option value={0}>{tr('Pick a channel')}</option>
             {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 #{c.name}
               </option>
             ))}
           </select>
-          {text('message', 'Message', '', true)}
+          {text('message', tr('Message'), '', true)}
         </div>
       );
     case 'add_metric':
       return (
         <div className="row wrap gap-4">
-          <select className="select grow" value={s.metric_id} onChange={(e) => set({ ...s, metric_id: Number(e.target.value) })} aria-label="Metric">
-            <option value={0}>Pick a metric</option>
+          <select className="select grow" value={s.metric_id} onChange={(e) => set({ ...s, metric_id: Number(e.target.value) })} aria-label={tr('Metric')}>
+            <option value={0}>{tr('Pick a metric')}</option>
             {metrics.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
-          <select className="select" value={s.mode} onChange={(e) => set({ ...s, mode: e.target.value })} aria-label="How">
-            <option value="add">add</option>
-            <option value="set">set to</option>
+          <select className="select" value={s.mode} onChange={(e) => set({ ...s, mode: e.target.value })} aria-label={tr('How')}>
+            <option value="add">{tr('add')}</option>
+            <option value="set">{tr('set to')}</option>
           </select>
-          <input className="input" style={{ width: 160 }} value={s.value} onChange={(e) => set({ ...s, value: e.target.value })} aria-label="Value" placeholder="1 or {{payload.amount}}" />
+          <input className="input" style={{ width: 160 }} value={s.value} onChange={(e) => set({ ...s, value: e.target.value })} aria-label={tr('Value')} placeholder={tr('1 or {{payload.amount}}')} />
         </div>
       );
     case 'webhook':
       return (
         <div className="col gap-8">
-          {text('url', 'Address', 'https://hook.example.com/…')}
-          {text('body', 'Message (optional, JSON)', 'Leave empty to send the record as JSON', true)}
-          <p className="tiny faint" style={{ margin: 0 }}>
-            Only https addresses on the public internet. Owners only.
-          </p>
+          {text('url', tr('Address'), 'https://hook.example.com/…')}
+          {text('body', tr('Message (optional, JSON)'), tr('Leave empty to send the record as JSON'), true)}
+          <p className="tiny faint" style={{ margin: 0 }}>{tr('Only https addresses on the public internet. Owners only.')}</p>
         </div>
       );
     case 'create_record':
@@ -696,8 +674,8 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
       return (
         <div className="col gap-8">
           {s.type === 'create_record' && (
-            <select className="select" value={s.type_id} onChange={(e) => set({ ...s, type_id: Number(e.target.value), data: {} })} aria-label="Table">
-              <option value={0}>Pick an app</option>
+            <select className="select" value={s.type_id} onChange={(e) => set({ ...s, type_id: Number(e.target.value), data: {} })} aria-label={tr('Table')}>
+              <option value={0}>{tr('Pick an app')}</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.app === t.name ? t.name : `${t.app} · ${t.name}`}
@@ -714,7 +692,7 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
                 </span>
                 {f.options?.length ? (
                   <select className="select grow" value={s.data[f.key] ?? ''} onChange={(e) => set({ ...s, data: clean({ ...s.data, [f.key]: e.target.value }) })} aria-label={f.name}>
-                    <option value="">{s.type === 'update_record' ? 'Leave as is' : '—'}</option>
+                    <option value="">{s.type === 'update_record' ? tr('Leave as is') : '—'}</option>
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.value}
@@ -722,7 +700,7 @@ function StepForm({ s, set, kind }: { s: Step; set: (s: Step) => void; kind?: st
                     ))}
                   </select>
                 ) : (
-                  <input className="input grow" value={s.data[f.key] ?? ''} placeholder={s.type === 'update_record' ? 'Leave as is' : ''} onChange={(e) => set({ ...s, data: clean({ ...s.data, [f.key]: e.target.value }) })} aria-label={f.name} />
+                  <input className="input grow" value={s.data[f.key] ?? ''} placeholder={s.type === 'update_record' ? tr('Leave as is') : ''} onChange={(e) => set({ ...s, data: clean({ ...s.data, [f.key]: e.target.value }) })} aria-label={f.name} />
                 )}
               </div>
             ))}

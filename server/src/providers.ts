@@ -2,10 +2,10 @@ import type { Fetcher } from './outbound';
 import { parseCsv } from './csv';
 
 export type Point = { on: string; value: number };
-export type FieldDef = { key: string; name: string; type: 'text' | 'long' | 'number' | 'money' | 'date' | 'url' | 'select'; options?: { value: string; color: string }[] };
+type FieldDef = { key: string; name: string; type: 'text' | 'long' | 'number' | 'money' | 'date' | 'url' | 'select'; options?: { value: string; color: string }[] };
 export type Table = { app: string; icon: string; color: string; type: string; title: string; fields: FieldDef[]; rows: { ext: string; data: Record<string, string | number | null> }[] };
 export type Synced = { metrics: { name: string; unit: 'count' | 'currency' | 'percent'; points: Point[] }[]; table?: Table; state?: Record<string, unknown>; note: string };
-export type SyncCtx = { fetch: Fetcher; secret: string; config: Record<string, string>; state: Record<string, any> };
+type SyncCtx = { fetch: Fetcher; secret: string; config: Record<string, string>; state: Record<string, any> };
 export type Setting = { key: string; label: string; placeholder?: string; required?: boolean; pattern?: RegExp; help?: string; default?: string; options?: string[] };
 
 export type Provider = {

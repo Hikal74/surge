@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { motion } from 'motion/react';
 import { Flask, Plus } from '@phosphor-icons/react';
 import { useList } from '../lib/data';
@@ -29,39 +30,38 @@ export function Experiments() {
   const hyps = useList<{ id: number; statement: string }>('hypotheses');
   const sheet = useSheet(list.data?.items, { status: 'planned' });
   const fields: F[] = [
-    { name: 'title', label: 'Experiment' },
-    { name: 'hypothesis_id', label: 'Tests hypothesis', type: 'select', nullable: true, options: hyps.data?.items.map((h) => [h.id, h.statement.slice(0, 80)]) ?? [] },
-    { name: 'method', label: 'How', type: 'textarea', rows: 3, placeholder: 'Landing page, concierge MVP, pre-orders…' },
-    { name: 'metric', label: 'Success metric', half: true, placeholder: 'Sign-ups' },
-    { name: 'target', label: 'Target', type: 'number', half: true },
-    { name: 'starts_on', label: 'Starts', type: 'date', half: true },
-    { name: 'ends_on', label: 'Ends', type: 'date', half: true },
-    { name: 'status', label: 'Status', type: 'select', options: opts(EXP_STATUS), half: true },
-    { name: 'result', label: 'Result', type: 'number', half: true },
-    { name: 'outcome', label: 'Outcome', type: 'select', nullable: true, options: opts(OUTCOME) },
-    { name: 'learnings', label: 'What we learned', type: 'textarea', rows: 3 },
+    { name: 'title', label: tr('Experiment') },
+    { name: 'hypothesis_id', label: tr('Tests hypothesis'), type: 'select', nullable: true, options: hyps.data?.items.map((h) => [h.id, h.statement.slice(0, 80)]) ?? [] },
+    { name: 'method', label: tr('How'), type: 'textarea', rows: 3, placeholder: tr('Landing page, concierge MVP, pre-orders…') },
+    { name: 'metric', label: tr('Success metric'), half: true, placeholder: tr('Sign-ups') },
+    { name: 'target', label: tr('Target'), type: 'number', half: true },
+    { name: 'starts_on', label: tr('Starts'), type: 'date', half: true },
+    { name: 'ends_on', label: tr('Ends'), type: 'date', half: true },
+    { name: 'status', label: tr('Status'), type: 'select', options: opts(EXP_STATUS), half: true },
+    { name: 'result', label: tr('Result'), type: 'number', half: true },
+    { name: 'outcome', label: tr('Outcome'), type: 'select', nullable: true, options: opts(OUTCOME) },
+    { name: 'learnings', label: tr('What we learned'), type: 'textarea', rows: 3 },
   ];
   const items = list.data?.items ?? [];
   const wins = items.filter((x) => x.outcome === 'win').length;
   const done = items.filter((x) => x.status === 'done').length;
   return (
     <Page
-      title="Experiments"
-      sub="Cheap, fast tests that turn opinions into numbers."
+      title={tr('Experiments')}
+      sub={tr('Cheap, fast tests that turn opinions into numbers.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => sheet.create()}>
-            <Plus size={14} weight="bold" /> New experiment
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('New experiment')}</button>
         )
       }
     >
       {items.length > 0 && (
         <div className="grid g3" style={{ marginBottom: 18 }}>
           {[
-            ['Running', items.filter((x) => x.status === 'running').length],
-            ['Finished', done],
-            ['Win rate', done ? `${Math.round((wins / done) * 100)}%` : '—'],
+            [tr('Running'), items.filter((x) => x.status === 'running').length],
+            [tr('Finished'), done],
+            [tr('Win rate'), done ? `${Math.round((wins / done) * 100)}%` : '—'],
           ].map(([k, v], i) => (
             <motion.div key={k} className="card" {...stagger(i)}>
               <div className="small muted">{k}</div>
@@ -91,7 +91,7 @@ export function Experiments() {
                       <h3 style={{ margin: 0 }}>{x.title}</h3>
                       {x.outcome && <StatusBadge map={OUTCOME} value={x.outcome} />}
                     </div>
-                    {x.hypothesis && <p className="small muted clamp-2">Tests: {x.hypothesis}</p>}
+                    {x.hypothesis && <p className="small muted clamp-2">{tr('Tests:')}{' '}{x.hypothesis}</p>}
                     {x.metric && x.target !== null && (
                       <div>
                         <div className="row between small" style={{ marginBottom: 6 }}>
@@ -116,9 +116,9 @@ export function Experiments() {
           );
         })
       ) : (
-        <Empty icon={<Flask size={26} />} title="No experiments yet" text="Pick your riskiest hypothesis and design the cheapest test that could kill it." />
+        <Empty icon={<Flask size={26} />} title={tr('No experiments yet')} text={tr('Pick your riskiest hypothesis and design the cheapest test that could kill it.')} />
       )}
-      <EntitySheet module="experiments" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={fields} title={['New experiment', 'Experiment']} also={['hypotheses']} />
+      <EntitySheet module="experiments" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={fields} title={[tr('New experiment'), tr('Experiment')]} also={['hypotheses']} />
     </Page>
   );
 }

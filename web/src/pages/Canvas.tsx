@@ -1,3 +1,4 @@
+import { locale, tr } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -16,29 +17,29 @@ const BLOCKS: Record<Kind, { areas: string; cells: [string, string, string][] }>
   lean: {
     areas: `"problem problem solution solution uvp uvp advantage advantage segments segments" "problem problem metrics metrics uvp uvp channels channels segments segments" "costs costs costs costs costs revenue revenue revenue revenue revenue"`,
     cells: [
-      ['problem', 'Problem', 'Top 3 problems. How do people solve them today?'],
-      ['solution', 'Solution', 'Top 3 features that solve them'],
-      ['metrics', 'Key metrics', 'The numbers that show it works'],
-      ['uvp', 'Unique value proposition', 'One clear message: why you are different and worth it'],
-      ['advantage', 'Unfair advantage', 'What cannot be copied or bought'],
-      ['channels', 'Channels', 'How you reach customers'],
-      ['segments', 'Customer segments', 'Target customers and early adopters'],
-      ['costs', 'Cost structure', 'Acquisition, hosting, people…'],
-      ['revenue', 'Revenue streams', 'Pricing, lifetime value, margin'],
+      ['problem', tr('Problem'), tr('Top 3 problems. How do people solve them today?')],
+      ['solution', tr('Solution'), tr('Top 3 features that solve them')],
+      ['metrics', tr('Key metrics'), tr('The numbers that show it works')],
+      ['uvp', tr('Unique value proposition'), tr('One clear message: why you are different and worth it')],
+      ['advantage', tr('Unfair advantage'), tr('What cannot be copied or bought')],
+      ['channels', tr('Channels'), tr('How you reach customers')],
+      ['segments', tr('Customer segments'), tr('Target customers and early adopters')],
+      ['costs', tr('Cost structure'), tr('Acquisition, hosting, people…')],
+      ['revenue', tr('Revenue streams'), tr('Pricing, lifetime value, margin')],
     ],
   },
   bmc: {
     areas: `"partners partners activities activities value value relationships relationships segments segments" "partners partners resources resources value value channels channels segments segments" "costs costs costs costs costs revenue revenue revenue revenue revenue"`,
     cells: [
-      ['partners', 'Key partners', 'Who helps you deliver?'],
-      ['activities', 'Key activities', 'What must you do well?'],
-      ['resources', 'Key resources', 'What do you need?'],
-      ['value', 'Value propositions', 'What value do you deliver?'],
-      ['relationships', 'Customer relationships', 'How do you keep customers?'],
-      ['channels', 'Channels', 'How do you reach them?'],
-      ['segments', 'Customer segments', 'For whom do you create value?'],
-      ['costs', 'Cost structure', 'Biggest costs'],
-      ['revenue', 'Revenue streams', 'What do customers pay for?'],
+      ['partners', tr('Key partners'), tr('Who helps you deliver?')],
+      ['activities', tr('Key activities'), tr('What must you do well?')],
+      ['resources', tr('Key resources'), tr('What do you need?')],
+      ['value', tr('Value propositions'), tr('What value do you deliver?')],
+      ['relationships', tr('Customer relationships'), tr('How do you keep customers?')],
+      ['channels', tr('Channels'), tr('How do you reach them?')],
+      ['segments', tr('Customer segments'), tr('For whom do you create value?')],
+      ['costs', tr('Cost structure'), tr('Biggest costs')],
+      ['revenue', tr('Revenue streams'), tr('What do customers pay for?')],
     ],
   },
 };
@@ -50,13 +51,13 @@ function NewCanvas({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [kind, setKind] = useState<Kind>('lean');
   const [title, setTitle] = useState('');
   const m = useMutation({
-    mutationFn: () => api.post<CanvasRow>(`${base}/canvases`, { kind, title: title || (kind === 'lean' ? 'Lean Canvas' : 'Business Model Canvas'), blocks: {} }),
+    mutationFn: () => api.post<CanvasRow>(`${base}/canvases`, { kind, title: title || (kind === 'lean' ? tr('Lean Canvas') : tr('Business Model Canvas')), blocks: {} }),
     onSuccess: (c) => (invalidate('canvases'), onClose(), nav(String(c.id))),
   });
   return (
-    <Dialog open={open} onClose={onClose} label="New canvas">
+    <Dialog open={open} onClose={onClose} label={tr('New canvas')}>
       <form className="col gap-16" style={{ padding: 22 }} onSubmit={(e) => (e.preventDefault(), m.mutate())}>
-        <h2>New canvas</h2>
+        <h2>{tr('New canvas')}</h2>
         <div className="grid g2">
           {(['lean', 'bmc'] as Kind[]).map((k) => (
             <motion.button
@@ -67,22 +68,18 @@ function NewCanvas({ open, onClose }: { open: boolean; onClose: () => void }) {
               onClick={() => setKind(k)}
               style={{ textAlign: 'left', border: 0, cursor: 'pointer', boxShadow: kind === k ? '0 0 0 2px var(--accent)' : undefined }}
             >
-              <h3 style={{ margin: 0 }}>{k === 'lean' ? 'Lean Canvas' : 'Business Model Canvas'}</h3>
+              <h3 style={{ margin: 0 }}>{k === 'lean' ? tr('Lean Canvas') : tr('Business Model Canvas')}</h3>
               <p className="small muted" style={{ marginTop: 6 }}>
-                {k === 'lean' ? 'For early ideas: problem, solution, unfair advantage.' : 'For running businesses: partners, resources, relationships.'}
+                {k === 'lean' ? tr('For early ideas: problem, solution, unfair advantage.') : tr('For running businesses: partners, resources, relationships.')}
               </p>
             </motion.button>
           ))}
         </div>
-        <input className="input" placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
+        <input className="input" placeholder={tr('Title (optional)')} value={title} onChange={(e) => setTitle(e.target.value)} aria-label={tr('Title')} />
         <ErrorLine error={m.error} />
         <div className="row">
-          <button className="btn btn-primary" disabled={m.isPending}>
-            Create
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
+          <button className="btn btn-primary" disabled={m.isPending}>{tr('Create')}</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr('Cancel')}</button>
         </div>
       </form>
     </Dialog>
@@ -140,10 +137,10 @@ function Editor({ id }: { id: number }) {
   });
   const rename = useMutation({ mutationFn: (title: string) => api.patch(`${base}/canvases/${id}`, { title }), onSuccess: () => invalidate('canvases') });
   const snap = useMutation({
-    mutationFn: () => api.post(`${base}/canvases/${id}/versions`, { label: label || `Version ${new Date().toLocaleDateString('en-GB')}` }),
-    onSuccess: () => (setLabel(''), versions.refetch(), toast('Version saved')),
+    mutationFn: () => api.post(`${base}/canvases/${id}/versions`, { label: label || tr('Version {0}', new Date().toLocaleDateString(locale)) }),
+    onSuccess: () => (setLabel(''), versions.refetch(), toast(tr('Version saved'))),
   });
-  const restore = useMutation({ mutationFn: (vid: number) => api.post(`${base}/canvases/${id}/versions/${vid}/restore`), onSuccess: () => (invalidate('canvases'), toast('Restored')) });
+  const restore = useMutation({ mutationFn: (vid: number) => api.post(`${base}/canvases/${id}/versions/${vid}/restore`), onSuccess: () => (invalidate('canvases'), toast(tr('Restored'))) });
   const remove = useRemove('canvases', { onDone: () => nav('..', { relative: 'path' }) });
   if (!c.data) return <div className="page"><Skeleton rows={4} h={140} /></div>;
   latest.current = { ...c.data.blocks, ...latest.current };
@@ -153,7 +150,7 @@ function Editor({ id }: { id: number }) {
       wide
       title={
         <input
-          aria-label="Canvas title"
+          aria-label={tr('Canvas title')}
           defaultValue={c.data.title}
           readOnly={!canEdit}
           onBlur={(e) => e.target.value.trim() && e.target.value !== c.data!.title && rename.mutate(e.target.value.trim())}
@@ -163,15 +160,13 @@ function Editor({ id }: { id: number }) {
       sub={
         <span className="row">
           <Link to=".." relative="path" className="row small muted">
-            <ArrowLeft size={13} /> All canvases
-          </Link>
-          <span className="faint small">· {save.isPending ? 'Saving…' : `Saved ${ago(c.data.updated_at)} ago`}</span>
+            <ArrowLeft size={13} />{' '}{tr('All canvases')}</Link>
+          <span className="faint small">· {save.isPending ? tr('Saving…') : tr('Saved {0} ago', ago(c.data.updated_at))}</span>
         </span>
       }
       actions={
         <button className="btn" onClick={() => setHistory(true)}>
-          <ClockCounterClockwise size={14} /> Versions
-        </button>
+          <ClockCounterClockwise size={14} />{' '}{tr('Versions')}</button>
       }
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', gridTemplateAreas: spec.areas, gap: 10 }} className="canvas-grid">
@@ -191,11 +186,11 @@ function Editor({ id }: { id: number }) {
           />
         ))}
       </div>
-      <Sheet open={history} onClose={() => setHistory(false)} title="Versions">
+      <Sheet open={history} onClose={() => setHistory(false)} title={tr('Versions')}>
         {canEdit && (
           <form className="row" style={{ marginBottom: 18 }} onSubmit={(e) => (e.preventDefault(), snap.mutate())}>
-            <input className="input grow" placeholder="Name this version, e.g. After 10 interviews" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Version name" />
-            <button className="btn btn-primary">Save</button>
+            <input className="input grow" placeholder={tr('Name this version, e.g. After 10 interviews')} value={label} onChange={(e) => setLabel(e.target.value)} aria-label={tr('Version name')} />
+            <button className="btn btn-primary">{tr('Save')}</button>
           </form>
         )}
         <AnimatePresence initial={false}>
@@ -204,21 +199,19 @@ function Editor({ id }: { id: number }) {
               <div className="grow">
                 <div style={{ fontWeight: 550 }}>{v.label}</div>
                 <div className="tiny faint">
-                  {v.author} · {ago(v.created_at)} ago
-                </div>
+                  {v.author} · {ago(v.created_at)}{' '}{tr('ago')}</div>
               </div>
               {canEdit && (
                 <button className="btn btn-sm" onClick={() => restore.mutate(v.id)}>
-                  <ArrowCounterClockwise size={12} /> Restore
-                </button>
+                  <ArrowCounterClockwise size={12} />{' '}{tr('Restore')}</button>
               )}
             </motion.div>
           ))}
         </AnimatePresence>
-        {versions.data?.length === 0 && <p className="muted small">No versions yet. Save one before big changes.</p>}
+        {versions.data?.length === 0 && <p className="muted small">{tr('No versions yet. Save one before big changes.')}</p>}
         {canEdit && (
           <div style={{ marginTop: 28 }}>
-            <ConfirmButton label="Delete canvas" onConfirm={() => remove.mutate(id)} />
+            <ConfirmButton label={tr('Delete canvas')} onConfirm={() => remove.mutate(id)} />
           </div>
         )}
       </Sheet>
@@ -235,13 +228,12 @@ export function Canvas() {
   if (id) return <Editor id={Number(id)} />;
   return (
     <Page
-      title="Canvas"
-      sub="Your business on one page. Save versions as you learn, restore any time."
+      title={tr('Canvas')}
+      sub={tr('Your business on one page. Save versions as you learn, restore any time.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => setOpen(true)}>
-            <Plus size={14} weight="bold" /> New canvas
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('New canvas')}</button>
         )
       }
     >
@@ -262,8 +254,7 @@ export function Canvas() {
                   <div>
                     <h3 style={{ margin: 0 }}>{c.title}</h3>
                     <div className="small muted" style={{ marginTop: 4 }}>
-                      {c.kind === 'lean' ? 'Lean Canvas' : 'Business Model Canvas'} · {filled}/9 blocks · {ago(c.updated_at)} ago
-                    </div>
+                      {c.kind === 'lean' ? tr('Lean Canvas') : tr('Business Model Canvas')} · {filled}{tr('/9 blocks ·')}{' '}{ago(c.updated_at)}{' '}{tr('ago')}</div>
                   </div>
                 </Link>
               </motion.div>
@@ -271,7 +262,7 @@ export function Canvas() {
           })}
         </div>
       ) : (
-        <Empty icon={<SquaresFour size={26} />} title="No canvas yet" text="A Lean Canvas takes 20 minutes and shows the holes in your plan." action={canEdit && <button className="btn btn-primary" onClick={() => setOpen(true)}>Create a canvas</button>} />
+        <Empty icon={<SquaresFour size={26} />} title={tr('No canvas yet')} text={tr('A Lean Canvas takes 20 minutes and shows the holes in your plan.')} action={canEdit && <button className="btn btn-primary" onClick={() => setOpen(true)}>{tr('Create a canvas')}</button>} />
       )}
       <NewCanvas open={open} onClose={() => setOpen(false)} />
     </Page>

@@ -1,3 +1,4 @@
+import { LANGS, lang, setLang, type Lang, tr } from './lib/i18n';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,12 +36,11 @@ import {
   Tray,
   UsersThree,
   Wallet,
-  PushPin,
-} from '@phosphor-icons/react';
+  PushPin, WifiSlash } from '@phosphor-icons/react';
 import { api, wipeOffline } from './lib/api';
 import { useMe, WsProvider, type Workspace } from './lib/session';
 import { Avatar, Dialog, Skeleton, spring } from './ui';
-import { desktop, embedded, floatWindow, tellParent } from './lib/sync';
+import { desktop, embedded, floatWindow, tellParent, useOnline } from './lib/sync';
 import { useReminders } from './lib/reminders';
 import { AppIcon, useApps } from './lib/apps';
 import { useInbox, useLive, usePresence } from './lib/live';
@@ -51,50 +51,50 @@ const NAV: [string | null, Nav[]][] = [
   [
     null,
     [
-      { to: '', label: 'Home', icon: House, key: 'h' },
-      { to: 'inbox', label: 'Inbox', icon: Tray, key: 'u' },
-      { to: 'team', label: 'Team', icon: UsersThree, key: 't' },
-      { to: 'studio', label: 'Studio', icon: FlowArrow, key: 'g' },
-      { to: 'desk', label: 'Desk', icon: AppWindow, key: 'k' },
-      { to: 'apps', label: 'Apps', icon: Cube, key: 'x' },
-      { to: 'automations', label: 'Automations', icon: Lightning, key: 'z' },
-      { to: 'connect', label: 'Connect', icon: Plugs, key: 'j' },
-      { to: 'graph', label: 'Graph', icon: Graph, key: 'y' },
-      { to: 'insights', label: 'Insights', icon: ChartPieSlice, key: 'w' },
+      { to: '', label: tr('Home'), icon: House, key: 'h' },
+      { to: 'inbox', label: tr('Inbox'), icon: Tray, key: 'u' },
+      { to: 'team', label: tr('Team'), icon: UsersThree, key: 't' },
+      { to: 'studio', label: tr('Studio'), icon: FlowArrow, key: 'g' },
+      { to: 'desk', label: tr('Desk'), icon: AppWindow, key: 'k' },
+      { to: 'apps', label: tr('Apps'), icon: Cube, key: 'x' },
+      { to: 'automations', label: tr('Automations'), icon: Lightning, key: 'z' },
+      { to: 'connect', label: tr('Connect'), icon: Plugs, key: 'j' },
+      { to: 'graph', label: tr('Graph'), icon: Graph, key: 'y' },
+      { to: 'insights', label: tr('Insights'), icon: ChartPieSlice, key: 'w' },
     ],
   ],
   [
-    'Build',
+    tr('Build'),
     [
-      { to: 'ideas', label: 'Ideas', icon: Lightbulb, key: 'i' },
-      { to: 'canvas', label: 'Canvas', icon: SquaresFour, key: 'v' },
-      { to: 'discovery', label: 'Discovery', icon: ChatsCircle, key: 'd' },
-      { to: 'experiments', label: 'Experiments', icon: Flask, key: 'e' },
-      { to: 'roadmap', label: 'Roadmap', icon: Kanban, key: 'r' },
-      { to: 'calendar', label: 'Calendar', icon: CalendarBlank, key: 'c' },
+      { to: 'ideas', label: tr('Ideas'), icon: Lightbulb, key: 'i' },
+      { to: 'canvas', label: tr('Canvas'), icon: SquaresFour, key: 'v' },
+      { to: 'discovery', label: tr('Discovery'), icon: ChatsCircle, key: 'd' },
+      { to: 'experiments', label: tr('Experiments'), icon: Flask, key: 'e' },
+      { to: 'roadmap', label: tr('Roadmap'), icon: Kanban, key: 'r' },
+      { to: 'calendar', label: tr('Calendar'), icon: CalendarBlank, key: 'c' },
     ],
   ],
   [
-    'Grow',
+    tr('Grow'),
     [
-      { to: 'metrics', label: 'Metrics', icon: ChartLineUp, key: 'm' },
-      { to: 'finance', label: 'Finance', icon: Wallet, key: 'f' },
-      { to: 'investors', label: 'Investors', icon: HandCoins, key: 'n' },
-      { to: 'pitch', label: 'Pitch', icon: PresentationChart, key: 'p' },
+      { to: 'metrics', label: tr('Metrics'), icon: ChartLineUp, key: 'm' },
+      { to: 'finance', label: tr('Finance'), icon: Wallet, key: 'f' },
+      { to: 'investors', label: tr('Investors'), icon: HandCoins, key: 'n' },
+      { to: 'pitch', label: tr('Pitch'), icon: PresentationChart, key: 'p' },
     ],
   ],
   [
-    'Library',
+    tr('Library'),
     [
-      { to: 'playbooks', label: 'Playbooks', icon: ListChecks, key: 'b' },
-      { to: 'docs', label: 'Docs', icon: FileText, key: 'o' },
+      { to: 'playbooks', label: tr('Playbooks'), icon: ListChecks, key: 'b' },
+      { to: 'docs', label: tr('Docs'), icon: FileText, key: 'o' },
     ],
   ],
   [
     null,
     [
-      { to: 'activity', label: 'Activity', icon: Pulse, key: 'a' },
-      { to: 'settings', label: 'Team & settings', icon: GearSix, key: 's' },
+      { to: 'activity', label: tr('Activity'), icon: Pulse, key: 'a' },
+      { to: 'settings', label: tr('Team & settings'), icon: GearSix, key: 's' },
     ],
   ],
 ];
@@ -102,16 +102,16 @@ const NAV: [string | null, Nav[]][] = [
 const ALL = NAV.flatMap(([, items]) => items);
 
 const CREATE: [string, string][] = [
-  ['New idea', 'ideas?new=1'],
-  ['New task', 'roadmap?new=1'],
-  ['Log an interview', 'discovery?tab=interviews&new=1'],
-  ['New hypothesis', 'discovery?tab=hypotheses&new=1'],
-  ['New experiment', 'experiments?new=1'],
-  ['New event', 'calendar?new=1'],
-  ['Add transaction', 'finance?new=1'],
-  ['Add investor', 'investors?new=1'],
-  ['New doc', 'docs?new=1'],
-  ['New app', 'apps'],
+  [tr('New idea'), 'ideas?new=1'],
+  [tr('New task'), 'roadmap?new=1'],
+  [tr('Log an interview'), 'discovery?tab=interviews&new=1'],
+  [tr('New hypothesis'), 'discovery?tab=hypotheses&new=1'],
+  [tr('New experiment'), 'experiments?new=1'],
+  [tr('New event'), 'calendar?new=1'],
+  [tr('Add transaction'), 'finance?new=1'],
+  [tr('Add investor'), 'investors?new=1'],
+  [tr('New doc'), 'docs?new=1'],
+  [tr('New app'), 'apps'],
 ];
 
 const TYPE_PATH: Record<string, (id: number) => string> = {
@@ -125,7 +125,7 @@ const TYPE_PATH: Record<string, (id: number) => string> = {
   milestone: () => 'roadmap',
 };
 
-export function useTheme() {
+function useTheme() {
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('theme') ?? 'light';
@@ -164,13 +164,13 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
     nav(`/w/${ws.id}/${path}`);
   };
   return (
-    <Dialog open={open} onClose={onClose} label="Command menu">
-      <Command label="Command menu" shouldFilter={!debounced}>
-        <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Search or jump to…" />
+    <Dialog open={open} onClose={onClose} label={tr('Command menu')}>
+      <Command label={tr('Command menu')} shouldFilter={!debounced}>
+        <Command.Input autoFocus value={q} onValueChange={setQ} placeholder={tr('Search or jump to…')} />
         <Command.List>
-          <Command.Empty>{found.isFetching ? 'Searching…' : 'Nothing found'}</Command.Empty>
+          <Command.Empty>{found.isFetching ? tr('Searching…') : tr('Nothing found')}</Command.Empty>
           {debounced && !!found.data?.length && (
-            <Command.Group heading="Results">
+            <Command.Group heading={tr('Results')}>
               {found.data.map((r) => (
                 <Command.Item key={`${r.type}${r.id}`} value={`${r.type}-${r.id}-${r.title}`} onSelect={() => go(r.path ?? TYPE_PATH[r.type]?.(r.id) ?? '')}>
                   <span className="badge plain tiny">{r.type === 'record' ? r.meta : r.type}</span>
@@ -182,7 +182,7 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
           )}
           {!debounced && (
             <>
-              <Command.Group heading="Create">
+              <Command.Group heading={tr('Create')}>
                 {CREATE.map(([label, path]) => (
                   <Command.Item key={path} onSelect={() => go(path)}>
                     <Plus size={15} />
@@ -190,7 +190,7 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
                   </Command.Item>
                 ))}
               </Command.Group>
-              <Command.Group heading="Go to">
+              <Command.Group heading={tr('Go to')}>
                 {ALL.map((n) => (
                   <Command.Item key={n.to} onSelect={() => go(n.to)}>
                     <n.icon size={15} />
@@ -213,6 +213,7 @@ function Palette({ open, onClose, ws }: { open: boolean; onClose: () => void; ws
 }
 
 function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; children: ReactNode }) {
+  const online = useOnline();
   const me = useMe();
   const nav = useNavigate();
   const loc = useLocation();
@@ -275,7 +276,7 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
   return (
     <div className="shell">
       <AnimatePresence>{menu && <motion.div className="scrim" style={{ zIndex: 44 }} onClick={() => setMenu(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}</AnimatePresence>
-      <nav className={`sidebar${menu ? ' open' : ''}`} aria-label="Main">
+      <nav className={`sidebar${menu ? ' open' : ''}`} aria-label={tr('Main')}>
         <div style={{ position: 'relative' }}>
           <button className="ws-switch" onClick={() => setSwitcher((s) => !s)} aria-expanded={switcher}>
             <span className="ws-logo">{ws.name[0]?.toUpperCase()}</span>
@@ -299,24 +300,25 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
                       {w.name[0]?.toUpperCase()}
                     </span>
                     <span className="grow truncate">{w.name}</span>
-                    {w.id === ws.id && <span className="faint tiny">current</span>}
+                    {w.id === ws.id && <span className="faint tiny">{tr('current')}</span>}
                   </button>
                 ))}
                 <div className="divider" style={{ margin: '6px 0' }} />
                 <button className="ws-switch" onClick={() => (setSwitcher(false), nav('/w?new=1'))}>
-                  <Plus size={14} /> New workspace
-                </button>
+                  <Plus size={14} />{' '}{tr('New workspace')}</button>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
         <button className="search-trigger" onClick={() => setPalette(true)}>
           <MagnifyingGlass size={14} />
-          <span className="grow" style={{ textAlign: 'left' }}>
-            Search
-          </span>
+          <span className="grow" style={{ textAlign: 'left' }}>{tr('Search')}</span>
           <kbd>⌘K</kbd>
         </button>
+        {!online && (
+          <div className="offline-pill" title={tr('Everything you do is saved on this computer. Connected apps and assistants continue when the internet is back.')}>
+            <WifiSlash size={13} />{' '}{tr('Offline, working on this computer')}</div>
+        )}
         {NAV.map(([group, items], gi) => (
           <div key={gi} style={gi === NAV.length - 1 ? { marginTop: 'auto', paddingTop: 14 } : undefined}>
             {group && <div className="nav-group eyebrow">{group}</div>}
@@ -345,16 +347,23 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
         <div className="row" style={{ padding: '10px 6px 2px', borderTop: '1px solid var(--line)', marginTop: 10 }}>
           {me.data && <Avatar name={me.data.name} />}
           <span className="grow truncate small">{me.data?.name}</span>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={toggle} aria-label="Toggle theme">
+          <select className="lang-pick" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={tr('Language')}>
+            {LANGS.map(([k]) => (
+              <option key={k} value={k}>
+                {k === 'kk' ? tr('ҚАЗ') : k === 'ru' ? tr('РУС') : tr('ENG')}
+              </option>
+            ))}
+          </select>
+          <button className="btn btn-ghost btn-sm btn-icon" onClick={toggle} aria-label={tr('Toggle theme')}>
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={logout} aria-label="Sign out">
+          <button className="btn btn-ghost btn-sm btn-icon" onClick={logout} aria-label={tr('Sign out')}>
             <SignOut size={14} />
           </button>
         </div>
       </nav>
       <main className="main">
-        <button className="btn btn-icon mobile-only" style={{ position: 'fixed', top: 12, right: 12, zIndex: 30 }} onClick={() => setMenu(true)} aria-label="Open menu">
+        <button className="btn btn-icon mobile-only" style={{ position: 'fixed', top: 12, right: 12, zIndex: 30 }} onClick={() => setMenu(true)} aria-label={tr('Open menu')}>
           <List size={16} />
         </button>
         {children}
@@ -417,8 +426,8 @@ function FloatBar() {
   return (
     <div className="float-bar">
       <span className="grow" />
-      <button className={`float-pin${on ? ' on' : ''}`} onClick={() => desktop?.pin?.(!on).then((v) => setOn(v === true))} title={on ? 'Stop keeping on top' : 'Keep on top of other apps'} aria-pressed={on}>
-        <PushPin size={13} weight={on ? 'fill' : 'regular'} /> {on ? 'On top' : 'Keep on top'}
+      <button className={`float-pin${on ? ' on' : ''}`} onClick={() => desktop?.pin?.(!on).then((v) => setOn(v === true))} title={on ? tr('Stop keeping on top') : tr('Keep on top of other apps')} aria-pressed={on}>
+        <PushPin size={13} weight={on ? 'fill' : 'regular'} /> {on ? tr('On top') : tr('Keep on top')}
       </button>
     </div>
   );

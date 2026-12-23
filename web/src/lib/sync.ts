@@ -1,4 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+
+const onNet = (cb: () => void) => {
+  addEventListener('online', cb);
+  addEventListener('offline', cb);
+  return () => {
+    removeEventListener('online', cb);
+    removeEventListener('offline', cb);
+  };
+};
+export const useOnline = () => useSyncExternalStore(onNet, () => navigator.onLine);
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('surge');
 
@@ -23,7 +34,7 @@ const solo = (() => {
 })();
 
 export const embedded = window.self !== window.top || solo;
-export const framed = window.self !== window.top;
+const framed = window.self !== window.top;
 
 export function tellParent(msg: Record<string, unknown>) {
   if (framed) window.parent.postMessage({ surge: true, ...msg }, location.origin);

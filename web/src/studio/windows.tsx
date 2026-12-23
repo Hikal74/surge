@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { EMPTY, steps, toContext, type Bundle, type Series, type TableData, type
 
 export type Conn = { id: number; provider: string; kind: 'data' | 'ai' | 'image' | 'message' | 'tool'; name: string; actions?: number | null; demo: boolean; status: string; last_sync_at: string | null; last_error: string | null; app_id: number | null };
 export type Sources = { metrics: { id: number; name: string; unit: string }[]; kinds: { key: string; label: string }[]; connections: Conn[] };
-export type WinProps = { win: Win; input: Bundle; publish: (b: Bundle) => void; set: (p: Record<string, any>) => void; chain: () => { up: Win[]; down: Win[] }; space: string };
+type WinProps = { win: Win; input: Bundle; publish: (b: Bundle) => void; set: (p: Record<string, any>) => void; chain: () => { up: Win[]; down: Win[] }; space: string };
 
 export const useSources = () => {
   const { ws, base } = useWs();
@@ -27,7 +28,7 @@ const change = (s: Series) => {
 };
 
 function SeriesList({ series }: { series: Series[] }) {
-  if (!series.length) return <p className="tiny faint">No numbers yet.</p>;
+  if (!series.length) return <p className="tiny faint">{tr('No numbers yet.')}</p>;
   return (
     <div className="s-series">
       {series.map((s) => {
@@ -61,7 +62,7 @@ function MiniTable({ t, max = 40 }: { t: TableData; max?: number }) {
           ))}
         </tbody>
       </table>
-      {t.rows.length > max && <p className="tiny faint" style={{ margin: '6px 0 0' }}>and {t.rows.length - max} more</p>}
+      {t.rows.length > max && <p className="tiny faint" style={{ margin: '6px 0 0' }}>{tr('and')}{' '}{t.rows.length - max}{' '}{tr('more')}</p>}
     </div>
   );
 }
@@ -73,7 +74,7 @@ function useSend(publish: (b: Bundle) => void, b: Bundle | null) {
   }, [key]);
 }
 
-export function MetricsWin({ win, publish, set }: WinProps) {
+function MetricsWin({ win, publish, set }: WinProps) {
   const { ws, base } = useWs();
   const src = useSources().data;
   const ids: number[] = win.props.metric_ids ?? [];
@@ -83,31 +84,27 @@ export function MetricsWin({ win, publish, set }: WinProps) {
   if (pick || !ids.length)
     return (
       <div className="s-pick">
-        <p className="tiny muted">Pick up to 8 metrics to send on.</p>
+        <p className="tiny muted">{tr('Pick up to 8 metrics to send on.')}</p>
         {src?.metrics.map((m) => (
           <label key={m.id} className="s-check">
             <input type="checkbox" checked={ids.includes(m.id)} onChange={(e) => set({ metric_ids: e.target.checked ? [...ids, m.id].slice(0, 8) : ids.filter((x) => x !== m.id) })} /> {m.name}
           </label>
         ))}
-        {!src?.metrics.length && <p className="tiny faint">No metrics yet. Connect a tool or add one in Metrics.</p>}
+        {!src?.metrics.length && <p className="tiny faint">{tr('No metrics yet. Connect a tool or add one in Metrics.')}</p>}
         {!!ids.length && (
-          <button className="btn btn-sm" onClick={() => setPick(false)}>
-            Done
-          </button>
+          <button className="btn btn-sm" onClick={() => setPick(false)}>{tr('Done')}</button>
         )}
       </div>
     );
   return (
     <>
       <SeriesList series={q.data ?? []} />
-      <button className="link-btn tiny" onClick={() => setPick(true)}>
-        Change metrics
-      </button>
+      <button className="link-btn tiny" onClick={() => setPick(true)}>{tr('Change metrics')}</button>
     </>
   );
 }
 
-export function ConnectionWin({ win, publish, set }: WinProps) {
+function ConnectionWin({ win, publish, set }: WinProps) {
   const { ws, base, canEdit } = useWs();
   const qc = useQueryClient();
   const src = useSources().data;
@@ -123,15 +120,13 @@ export function ConnectionWin({ win, publish, set }: WinProps) {
   if (!conn)
     return (
       <div className="s-pick">
-        <p className="tiny muted">Which tool should this window bring in?</p>
+        <p className="tiny muted">{tr('Which tool should this window bring in?')}</p>
         {data.map((c) => (
           <button key={c.id} className="s-option" onClick={() => set({ connection_id: c.id })}>
             <ProviderDot p={c.provider} /> {c.name}
           </button>
         ))}
-        <Link className="btn btn-sm" to={`/w/${ws.id}/connect`}>
-          Connect a tool
-        </Link>
+        <Link className="btn btn-sm" to={`/w/${ws.id}/connect`}>{tr('Connect a tool')}</Link>
       </div>
     );
   return (
@@ -139,11 +134,11 @@ export function ConnectionWin({ win, publish, set }: WinProps) {
       <div className="row between" style={{ marginBottom: 8 }}>
         <span className="tiny muted row gap-4">
           <span className={`dot ${conn.status === 'failed' ? 'bad' : 'good'}`} />
-          {conn.status === 'failed' ? conn.last_error : conn.last_sync_at ? `Synced ${ago(conn.last_sync_at)}` : 'Not synced yet'}
-          {conn.demo && <span className="badge plain tiny">sample</span>}
+          {conn.status === 'failed' ? conn.last_error : conn.last_sync_at ? tr('Synced {0}', ago(conn.last_sync_at)) : tr('Not synced yet')}
+          {conn.demo && <span className="badge plain tiny">{tr('sample')}</span>}
         </span>
         {canEdit && (
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => sync.mutate()} disabled={sync.isPending} aria-label="Sync now" title="Sync now">
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => sync.mutate()} disabled={sync.isPending} aria-label={tr('Sync now')} title={tr('Sync now')}>
             <ArrowClockwise size={13} className={sync.isPending ? 'spin' : ''} />
           </button>
         )}
@@ -151,7 +146,7 @@ export function ConnectionWin({ win, publish, set }: WinProps) {
       <SeriesList series={q.data?.series ?? []} />
       {q.data?.table && (
         <Link className="tiny link-btn" to={`/w/${ws.id}/apps/${conn.app_id}`} style={{ display: 'inline-block', marginTop: 8 }}>
-          {q.data.table.rows.length} rows in {q.data.table.name} <ArrowSquareOut size={10} />
+          {q.data.table.rows.length}{' '}{tr('rows in')}{' '}{q.data.table.name} <ArrowSquareOut size={10} />
         </Link>
       )}
       <ErrorLine error={sync.error} />
@@ -159,7 +154,7 @@ export function ConnectionWin({ win, publish, set }: WinProps) {
   );
 }
 
-export function ListWin({ win, publish, set }: WinProps) {
+function ListWin({ win, publish, set }: WinProps) {
   const { ws, base } = useWs();
   const src = useSources().data;
   const kind: string | undefined = win.props.kind ?? undefined;
@@ -168,15 +163,13 @@ export function ListWin({ win, publish, set }: WinProps) {
     queryFn: () => api.get<TableData & { name: string; perDay: { on: string; value: number }[] }>(`${base}/data/table${qs({ kind })}`),
     enabled: !!kind,
   });
-  useSend(publish, q.data ? { ...EMPTY, table: { name: q.data.name, columns: q.data.columns, rows: q.data.rows }, series: q.data.perDay.length ? [{ name: `${q.data.name} added`, points: q.data.perDay }] : [] } : null);
+  useSend(publish, q.data ? { ...EMPTY, table: { name: q.data.name, columns: q.data.columns, rows: q.data.rows }, series: q.data.perDay.length ? [{ name: tr('{0} added', q.data.name), points: q.data.perDay }] : [] } : null);
   if (!kind)
     return (
       <div className="s-pick">
-        <p className="tiny muted">Which records?</p>
-        <select className="select" defaultValue="" onChange={(e) => set({ kind: e.target.value })} aria-label="Kind of records">
-          <option value="" disabled>
-            Choose…
-          </option>
+        <p className="tiny muted">{tr('Which records?')}</p>
+        <select className="select" defaultValue="" onChange={(e) => set({ kind: e.target.value })} aria-label={tr('Kind of records')}>
+          <option value="" disabled>{tr('Choose…')}</option>
           {src?.kinds.map((k) => (
             <option key={k.key} value={k.key}>
               {k.label}
@@ -185,17 +178,17 @@ export function ListWin({ win, publish, set }: WinProps) {
         </select>
       </div>
     );
-  return q.data ? <MiniTable t={q.data} max={25} /> : <p className="tiny faint">Loading…</p>;
+  return q.data ? <MiniTable t={q.data} max={25} /> : <p className="tiny faint">{tr('Loading…')}</p>;
 }
 
 const PALETTE = ['var(--hi)', 'var(--accent)', '#1f8a4c', '#a86708', '#4f7fb5', '#c2352e', '#26415e', '#9c4f86'];
 
-export function ChartWin({ win, input, publish, set }: WinProps) {
+function ChartWin({ win, input, publish, set }: WinProps) {
   useSend(publish, input);
   const norm = win.props.shared !== true;
   const series = input.series.filter((s) => s.points.length > 1).slice(0, 8);
   const days = useMemo(() => [...new Set(series.flatMap((s) => s.points.map((p) => p.on)))].sort().slice(-90), [series]);
-  if (!series.length) return <p className="tiny faint">Wire numbers into this window to chart them.</p>;
+  if (!series.length) return <p className="tiny faint">{tr('Wire numbers into this window to chart them.')}</p>;
   const W = 600;
   const H = 220;
   const x = (d: string) => (days.indexOf(d) / Math.max(1, days.length - 1)) * W;
@@ -224,35 +217,34 @@ export function ChartWin({ win, input, publish, set }: WinProps) {
           </span>
         ))}
         <label className="tiny row gap-4" style={{ marginLeft: 'auto' }}>
-          <input type="checkbox" checked={!norm} onChange={(e) => set({ shared: e.target.checked })} /> One shared scale
-        </label>
+          <input type="checkbox" checked={!norm} onChange={(e) => set({ shared: e.target.checked })} />{' '}{tr('One shared scale')}</label>
       </div>
     </div>
   );
 }
 
-export function TableWin({ win, input, publish, set }: WinProps) {
+function TableWin({ win, input, publish, set }: WinProps) {
   const q: string = win.props.q ?? '';
   const t = input.table;
   const rows = t ? t.rows.filter((r) => !q || r.some((v) => String(v ?? '').toLowerCase().includes(q.toLowerCase()))) : [];
   useSend(publish, { ...input, table: t ? { ...t, rows } : null });
-  if (!t) return <p className="tiny faint">Wire records or a connected tool into this window.</p>;
+  if (!t) return <p className="tiny faint">{tr('Wire records or a connected tool into this window.')}</p>;
   return (
     <>
-      <input className="input" placeholder={`Filter ${t.rows.length} rows`} value={q} onChange={(e) => set({ q: e.target.value })} style={{ marginBottom: 8 }} aria-label="Filter" />
+      <input className="input" placeholder={tr('Filter {0} rows', t.rows.length)} value={q} onChange={(e) => set({ q: e.target.value })} style={{ marginBottom: 8 }} aria-label={tr('Filter')} />
       <MiniTable t={{ ...t, rows }} />
     </>
   );
 }
 
-export function AnalysisWin({ input, publish }: WinProps) {
+function AnalysisWin({ input, publish }: WinProps) {
   const { ws, base } = useWs();
   const ctx = toContext(input);
   const key = JSON.stringify(ctx).length + ':' + input.series.map((s) => s.name + s.points.length + (s.points.at(-1)?.value ?? '')).join('|') + (input.table?.rows.length ?? 0);
   const q = useQuery({ queryKey: [ws.id, 'studio', 'analysis', key], queryFn: () => api.post<{ text: string }>(`${base}/ai/ask`, { question: '', context: ctx }), enabled: input.series.length > 0 || !!input.table, staleTime: 60_000 });
   useSend(publish, q.data ? { ...EMPTY, series: input.series, text: q.data.text } : null);
-  if (!input.series.length && !input.table) return <p className="tiny faint">Wire numbers or records in. Surge looks for trends, outliers and which numbers move first.</p>;
-  if (!q.data) return <p className="tiny faint">Looking…</p>;
+  if (!input.series.length && !input.table) return <p className="tiny faint">{tr('Wire numbers or records in. Surge looks for trends, outliers and which numbers move first.')}</p>;
+  if (!q.data) return <p className="tiny faint">{tr('Looking…')}</p>;
   return <Answer text={q.data.text} />;
 }
 
@@ -276,7 +268,7 @@ function Answer({ text }: { text: string }) {
   );
 }
 
-export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinProps) {
+function AiWin({ win, input, publish, set, chain: chainOf, space }: WinProps) {
   const { ws, base, canEdit } = useWs();
   const toast = useToast();
   const qc = useQueryClient();
@@ -308,9 +300,9 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
   }, [log.length]);
   const make = useMutation({
     mutationFn: async () => {
-      for (const title of steps(answer)) await api.post(`${base}/tasks`, { title, notes: `From the ${space} space` });
+      for (const title of steps(answer)) await api.post(`${base}/tasks`, { title, notes: tr('From the {0} space', space) });
     },
-    onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id] }), toast(`${steps(answer).length} tasks added to the roadmap`)),
+    onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id] }), toast(tr('{0} tasks added to the roadmap', steps(answer).length))),
   });
   const schedule = useMutation({
     mutationFn: () => {
@@ -318,7 +310,7 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
       const metricIds = [...new Set(input.series.map((s) => s.id).filter((x): x is number => typeof x === 'number'))].slice(0, 8);
       const syncs = chain.up.filter((w) => w.kind === 'connection' && w.props.connection_id).map((w) => ({ type: 'sync', connection_id: w.props.connection_id }));
       const tg = chain.down.find((w) => w.kind === 'telegram' && w.props.connection_id);
-      const question = log.at(-1)?.q || 'What changed this week and what should we do?';
+      const question = log.at(-1)?.q || tr('What changed this week and what should we do?');
       return api.post(`${base}/automations`, {
         name: `${space}: ${question}`.slice(0, 80),
         trigger: { type: 'schedule', every: 'week', at: '09:00', weekday: 1 },
@@ -326,18 +318,18 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
           ...syncs.slice(0, 5),
           { type: 'ask', connection_id: cid, question, metric_ids: metricIds, days: 30 },
           ...(chain.down.some((w) => w.kind === 'tasks') ? [{ type: 'tasks_from_answer', max: 5 }] : []),
-          ...(tg ? [{ type: 'send_telegram', connection_id: tg.props.connection_id, text: '{{answer}}' }] : []),
+          ...(tg ? [{ type: 'send_telegram', connection_id: tg.props.connection_id, text: tr('{{answer}}') }] : []),
         ],
       });
     },
-    onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id] }), toast('This chain now runs every Monday at 09:00. See Automations.')),
+    onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id] }), toast(tr('This chain now runs every Monday at 09:00. See Automations.'))),
   });
   const n = steps(answer).length;
   return (
     <div className="s-ai">
       <div className="row gap-8" style={{ marginBottom: 8 }}>
-        <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null })} aria-label="Assistant">
-          <option value="">Surge analysis (no AI key)</option>
+        <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null })} aria-label={tr('Assistant')}>
+          <option value="">{tr('Surge analysis (no AI key)')}</option>
           {ais.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -345,23 +337,21 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
           ))}
         </select>
         {!ais.length && (
-          <Link className="tiny link-btn" to={`/w/${ws.id}/connect`}>
-            Connect Claude or ChatGPT
-          </Link>
+          <Link className="tiny link-btn" to={`/w/${ws.id}/connect`}>{tr('Connect Claude or ChatGPT')}</Link>
         )}
       </div>
       <div className="s-log">
-        {!log.length && <p className="tiny faint">Ask about whatever is wired in: {input.series.length} series{input.table ? `, ${input.table.rows.length} rows` : ''}{input.text ? ', text' : ''}.</p>}
+        {!log.length && <p className="tiny faint">{tr('Ask about whatever is wired in:')}{' '}{input.series.length}{' '}{tr('series')}{input.table ? tr(', {0} rows', input.table.rows.length) : ''}{input.text ? tr(', text') : ''}.</p>}
         {log.map((m, i) => (
           <div key={i} className="s-turn">
-            <div className="s-q">{m.q || 'What does the data show?'}</div>
+            <div className="s-q">{m.q || tr('What does the data show?')}</div>
             <div className="tiny faint row gap-4" style={{ margin: '4px 0' }}>
               <Sparkle size={10} /> {m.by}
             </div>
             <Answer text={m.a} />
           </div>
         ))}
-        {ask.isPending && <p className="tiny faint">{conn ? `${conn.name} is thinking…` : 'Working it out…'}</p>}
+        {ask.isPending && <p className="tiny faint">{conn ? tr('{0} is thinking…', conn.name) : tr('Working it out…')}</p>}
         <div ref={end} />
       </div>
       <ErrorLine error={ask.error ?? make.error ?? schedule.error} />
@@ -369,13 +359,13 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
         <div className="row wrap gap-4" style={{ margin: '6px 0' }}>
           {n > 0 && (
             <button className="btn btn-sm" onClick={() => make.mutate()} disabled={make.isPending || make.isSuccess}>
-              <Check size={12} /> {make.isSuccess ? 'Added' : `Make ${n} task${n === 1 ? '' : 's'}`}
+              <Check size={12} /> {make.isSuccess ? tr('Added') : tr('Make {0} task{1}', n, n === 1 ? '' : 's')}
             </button>
           )}
           <button className="btn btn-sm" onClick={() => schedule.mutate()} disabled={schedule.isPending || schedule.isSuccess}>
-            <CalendarCheck size={12} /> {schedule.isSuccess ? 'Scheduled' : 'Run every Monday'}
+            <CalendarCheck size={12} /> {schedule.isSuccess ? tr('Scheduled') : tr('Run every Monday')}
           </button>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={() => navigator.clipboard?.writeText(answer)} aria-label="Copy answer">
+          <button className="btn btn-ghost btn-sm btn-icon" onClick={() => navigator.clipboard?.writeText(answer)} aria-label={tr('Copy answer')}>
             <Copy size={12} />
           </button>
         </div>
@@ -387,8 +377,8 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
           ask.mutate(q.trim());
         }}
       >
-        <input className="input grow" placeholder="Ask about the wired data…" value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label="Question" />
-        <button className="btn btn-primary btn-icon" disabled={ask.isPending} aria-label="Ask">
+        <input className="input grow" placeholder={tr('Ask about the wired data…')} value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label={tr('Question')} />
+        <button className="btn btn-primary btn-icon" disabled={ask.isPending} aria-label={tr('Ask')}>
           <PaperPlaneRight size={14} />
         </button>
       </form>
@@ -396,7 +386,7 @@ export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinPr
   );
 }
 
-export function ImageWin({ win, input, publish, set }: WinProps) {
+function ImageWin({ win, input, publish, set }: WinProps) {
   const { base, canEdit } = useWs();
   const src = useSources().data;
   const hf = src?.connections.filter((c) => c.kind === 'image') ?? [];
@@ -412,24 +402,22 @@ export function ImageWin({ win, input, publish, set }: WinProps) {
   const wired = input.text?.split('\n').find((l) => l.trim().length > 8)?.replace(/^\s*[-•]\s*/, '').slice(0, 300);
   return (
     <div className="col" style={{ gap: 8, height: '100%' }}>
-      <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null })} aria-label="Image maker">
-        <option value="">Preview (no key)</option>
+      <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null })} aria-label={tr('Image maker')}>
+        <option value="">{tr('Preview (no key)')}</option>
         {hf.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
       </select>
-      <textarea className="input" rows={2} placeholder="What should the image show?" value={prompt} onChange={(e) => set({ prompt: e.target.value })} maxLength={1000} aria-label="Prompt" />
+      <textarea className="input" rows={2} placeholder={tr('What should the image show?')} value={prompt} onChange={(e) => set({ prompt: e.target.value })} maxLength={1000} aria-label={tr('Prompt')} />
       <div className="row gap-4">
         {wired && (
-          <button className="btn btn-ghost btn-sm" onClick={() => set({ prompt: wired })}>
-            Use wired text
-          </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => set({ prompt: wired })}>{tr('Use wired text')}</button>
         )}
         {canEdit && (
           <button className="btn btn-sm btn-primary" style={{ marginLeft: 'auto' }} onClick={() => make.mutate(prompt)} disabled={!prompt.trim() || make.isPending}>
-            {make.isPending ? 'Making…' : 'Make image'}
+            {make.isPending ? tr('Making…') : tr('Make image')}
           </button>
         )}
       </div>
@@ -439,12 +427,12 @@ export function ImageWin({ win, input, publish, set }: WinProps) {
           <img src={url} alt={prompt} />
         </a>
       )}
-      {url && <span className="tiny faint">by {win.props.by ?? 'Preview'}</span>}
+      {url && <span className="tiny faint">{tr('by')}{' '}{win.props.by ?? tr('Preview')}</span>}
     </div>
   );
 }
 
-export function TasksWin({ input, set, win, space }: WinProps) {
+function TasksWin({ input, set, win, space }: WinProps) {
   const { ws, base, canEdit } = useWs();
   const qc = useQueryClient();
   const list = steps(input.text);
@@ -453,12 +441,12 @@ export function TasksWin({ input, set, win, space }: WinProps) {
   const make = useMutation({
     mutationFn: async () => {
       const todo = list.filter((t) => !off.has(t) && !done.includes(t));
-      for (const title of todo) await api.post(`${base}/tasks`, { title, notes: `From the ${space} space` });
+      for (const title of todo) await api.post(`${base}/tasks`, { title, notes: tr('From the {0} space', space) });
       return todo;
     },
     onSuccess: (todo) => (set({ done: [...done, ...todo].slice(-12) }), qc.invalidateQueries({ queryKey: [ws.id] })),
   });
-  if (!list.length) return <p className="tiny faint">Wire an assistant or analysis in. Its next steps show up here.</p>;
+  if (!list.length) return <p className="tiny faint">{tr('Wire an assistant or analysis in. Its next steps show up here.')}</p>;
   const left = list.filter((t) => !off.has(t) && !done.includes(t)).length;
   return (
     <>
@@ -471,7 +459,7 @@ export function TasksWin({ input, set, win, space }: WinProps) {
       </div>
       {canEdit && (
         <button className="btn btn-sm btn-primary" style={{ marginTop: 10 }} onClick={() => make.mutate()} disabled={!left || make.isPending}>
-          {left ? `Add ${left} to the roadmap` : 'All added'}
+          {left ? tr('Add {0} to the roadmap', left) : tr('All added')}
         </button>
       )}
       <ErrorLine error={make.error} />
@@ -479,7 +467,7 @@ export function TasksWin({ input, set, win, space }: WinProps) {
   );
 }
 
-export function TelegramWin({ win, input, set }: WinProps) {
+function TelegramWin({ win, input, set }: WinProps) {
   const { base, canEdit, ws } = useWs();
   const src = useSources().data;
   const tgs = src?.connections.filter((c) => c.provider === 'telegram') ?? [];
@@ -488,23 +476,22 @@ export function TelegramWin({ win, input, set }: WinProps) {
   const send = useMutation({ mutationFn: () => api.post<{ note: string }>(`${base}/connections/${cid}/send`, { text }) });
   if (!tgs.length)
     return (
-      <p className="tiny faint">
-        Connect a Telegram bot first. <Link to={`/w/${ws.id}/connect`}>Connect</Link>
+      <p className="tiny faint">{tr('Connect a Telegram bot first.')}{' '}<Link to={`/w/${ws.id}/connect`}>{tr('Connect')}</Link>
       </p>
     );
   return (
     <div className="col" style={{ gap: 8 }}>
-      <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: Number(e.target.value) })} aria-label="Bot">
+      <select className="select select-sm" value={cid ?? ''} onChange={(e) => set({ connection_id: Number(e.target.value) })} aria-label={tr('Bot')}>
         {tgs.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
       </select>
-      <div className="s-preview">{text || <span className="faint">Wire text in to send it.</span>}</div>
+      <div className="s-preview">{text || <span className="faint">{tr('Wire text in to send it.')}</span>}</div>
       {canEdit && (
         <button className="btn btn-sm btn-primary" disabled={!text || send.isPending} onClick={() => send.mutate()}>
-          <PaperPlaneRight size={12} /> {send.isSuccess ? send.data.note : 'Send'}
+          <PaperPlaneRight size={12} /> {send.isSuccess ? send.data.note : tr('Send')}
         </button>
       )}
       <ErrorLine error={send.error} />
@@ -512,10 +499,10 @@ export function TelegramWin({ win, input, set }: WinProps) {
   );
 }
 
-export function NoteWin({ win, publish, set }: WinProps) {
+function NoteWin({ win, publish, set }: WinProps) {
   const text: string = win.props.text ?? '';
   useSend(publish, { ...EMPTY, text: text || null });
-  return <textarea className="input s-note" value={text} onChange={(e) => set({ text: e.target.value })} placeholder="Write a prompt, a plan, anything. It flows into whatever you wire it to." maxLength={4000} aria-label="Note" />;
+  return <textarea className="input s-note" value={text} onChange={(e) => set({ text: e.target.value })} placeholder={tr('Write a prompt, a plan, anything. It flows into whatever you wire it to.')} maxLength={4000} aria-label={tr('Note')} />;
 }
 
 type ToolField = { type: 'string' | 'number' | 'boolean' | 'json'; description: string | null; required: boolean; options: string[] | null };
@@ -531,7 +518,7 @@ const parseArgs = (s: unknown): Record<string, string> => {
   }
 };
 
-export function ToolWin({ win, input, publish, set }: WinProps) {
+function ToolWin({ win, input, publish, set }: WinProps) {
   const { ws, base, canEdit } = useWs();
   const src = useSources().data;
   const apps = src?.connections.filter((c) => c.kind === 'tool') ?? [];
@@ -580,15 +567,14 @@ export function ToolWin({ win, input, publish, set }: WinProps) {
 
   if (!apps.length)
     return (
-      <p className="tiny faint">
-        Connect an app first: any MCP server, a program on this Mac or your Shortcuts. <Link to={`/w/${ws.id}/connect`}>Connect</Link>
+      <p className="tiny faint">{tr('Connect an app first: any MCP server, a program on this Mac or your Shortcuts.')}{' '}<Link to={`/w/${ws.id}/connect`}>{tr('Connect')}</Link>
       </p>
     );
   return (
     <div className="col" style={{ gap: 8, height: '100%' }}>
       <div className="row gap-4">
-        <select className="select select-sm grow" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null, tool: '', args: '{}' })} aria-label="App">
-          <option value="">Choose an app…</option>
+        <select className="select select-sm grow" value={cid ?? ''} onChange={(e) => set({ connection_id: e.target.value ? Number(e.target.value) : null, tool: '', args: '{}' })} aria-label={tr('App')}>
+          <option value="">{tr('Choose an app…')}</option>
           {apps.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -596,8 +582,8 @@ export function ToolWin({ win, input, publish, set }: WinProps) {
           ))}
         </select>
         {conn && (
-          <select className="select select-sm grow" value={toolName} onChange={(e) => set({ tool: e.target.value, args: '{}' })} aria-label="Action">
-            <option value="">{tools.isLoading ? 'Loading…' : 'Choose an action…'}</option>
+          <select className="select select-sm grow" value={toolName} onChange={(e) => set({ tool: e.target.value, args: '{}' })} aria-label={tr('Action')}>
+            <option value="">{tools.isLoading ? tr('Loading…') : tr('Choose an action…')}</option>
             {tools.data?.map((t) => (
               <option key={t.name} value={t.name}>
                 {t.title ?? t.name}
@@ -627,18 +613,18 @@ export function ToolWin({ win, input, publish, set }: WinProps) {
               ) : f.type === 'boolean' ? (
                 <select className="select select-sm" value={args[k] ?? ''} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }) })}>
                   <option value="" />
-                  <option value="true">Yes</option>
-                  <option value="false">No</option>
+                  <option value="true">{tr('Yes')}</option>
+                  <option value="false">{tr('No')}</option>
                 </select>
               ) : (
-                <input className="input" style={{ height: 30 }} value={args[k] ?? ''} placeholder={f.type === 'json' ? 'JSON' : f.type === 'number' ? '0' : 'Text, or {{input}} for wired data'} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }).slice(0, 3900) })} />
+                <input className="input" style={{ height: 30 }} value={args[k] ?? ''} placeholder={f.type === 'json' ? tr('JSON') : f.type === 'number' ? '0' : tr('Text, or {{input}} for wired data')} onChange={(e) => set({ args: JSON.stringify({ ...args, [k]: e.target.value }).slice(0, 3900) })} />
               )}
             </label>
           ))}
           <div className="row gap-8">
             {canEdit && (
               <button className="btn btn-primary btn-sm" onClick={() => run.mutate()} disabled={run.isPending}>
-                {run.isPending ? 'Running…' : 'Run'}
+                {run.isPending ? tr('Running…') : tr('Run')}
               </button>
             )}
             {Object.values(tool.input).some((f) => f.type === 'string') && (
@@ -648,21 +634,18 @@ export function ToolWin({ win, input, publish, set }: WinProps) {
                   const k = Object.entries(tool.input).find(([, f]) => f.type === 'string' && !f.options)?.[0];
                   if (k) set({ args: JSON.stringify({ ...args, [k]: '{{input}}' }) });
                 }}
-              >
-                Use wired data
-              </button>
+              >{tr('Use wired data')}</button>
             )}
-            <label className="tiny row gap-4" style={{ marginLeft: 'auto' }} title="Runs again by itself when the wired data changes">
-              <input type="checkbox" checked={auto} onChange={(e) => set({ auto: e.target.checked })} disabled={!canEdit} /> Run on new data
-            </label>
+            <label className="tiny row gap-4" style={{ marginLeft: 'auto' }} title={tr('Runs again by itself when the wired data changes')}>
+              <input type="checkbox" checked={auto} onChange={(e) => set({ auto: e.target.checked })} disabled={!canEdit} />{' '}{tr('Run on new data')}</label>
           </div>
         </>
       )}
       <ErrorLine error={run.error} />
       {out && (
         <div className="s-preview grow" style={{ maxHeight: 'none', overflow: 'auto' }}>
-          {out.isError && <b className="down">The app reported a problem. </b>}
-          {out.table ? <MiniTable t={out.table} max={30} /> : out.text || <span className="faint">Done, nothing came back.</span>}
+          {out.isError && <b className="down">{tr('The app reported a problem.')}{' '}</b>}
+          {out.table ? <MiniTable t={out.table} max={30} /> : out.text || <span className="faint">{tr('Done, nothing came back.')}</span>}
         </div>
       )}
     </div>
@@ -671,12 +654,12 @@ export function ToolWin({ win, input, publish, set }: WinProps) {
 
 const PAGES = ['home', 'ideas', 'roadmap', 'metrics', 'finance', 'investors', 'discovery', 'calendar', 'graph', 'insights', 'automations', 'team', 'apps', 'docs'];
 
-export function PageWin({ win, set }: WinProps) {
+function PageWin({ win, set }: WinProps) {
   const { ws } = useWs();
   const path: string = PAGES.includes(win.props.path) ? win.props.path : 'home';
   return (
     <div className="col" style={{ height: '100%', gap: 6 }}>
-      <select className="select select-sm" value={path} onChange={(e) => set({ path: e.target.value })} aria-label="Page">
+      <select className="select select-sm" value={path} onChange={(e) => set({ path: e.target.value })} aria-label={tr('Page')}>
         {PAGES.map((p) => (
           <option key={p} value={p}>
             {p[0].toUpperCase() + p.slice(1)}

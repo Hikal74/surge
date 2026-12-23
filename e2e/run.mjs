@@ -30,8 +30,9 @@ for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 250));
 }
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--lang=en-US'] });
 const page = await browser.newPage();
+await page.evaluateOnNewDocument(() => localStorage.getItem('lang') || localStorage.setItem('lang', 'en'));
 await page.setViewport({ width: 1366, height: 860 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -217,6 +218,28 @@ try {
   await check('isolation', async () => {
     const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
     assert.equal(res, 404);
+  });
+
+  await check('languages', async () => {
+    await go('');
+    for (const [l, home, tasks] of [['kk', 'Басты бет', 'Ашық тапсырмалар'], ['ru', 'Главная', 'Открытые задачи'], ['en', 'Home', 'Open tasks']]) {
+      await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2' }), page.select('.lang-pick', l)]);
+      await pause(800);
+      const t = await text();
+      assert.match(t, new RegExp(home));
+      assert.match(t, new RegExp(tasks));
+      assert.equal(await page.evaluate(() => document.documentElement.lang), l);
+    }
+  });
+
+  await check('offline', async () => {
+    const net = (on) => page.evaluate((v) => (Object.defineProperty(navigator, 'onLine', { get: () => v, configurable: true }), dispatchEvent(new Event(v ? 'online' : 'offline'))), on);
+    await net(false);
+    await pause(300);
+    assert.match(await text(), /Offline, working on this computer/);
+    await net(true);
+    await pause(300);
+    assert.doesNotMatch(await text(), /Offline, working on this computer/);
   });
 
   await check('mobile', async () => {

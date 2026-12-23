@@ -13,7 +13,7 @@ const kindKey = z.string().max(30).regex(/^(record:\d{1,12}|[a-z]{2,20})$/);
 const fieldKey = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 const id = z.number().int().positive();
 
-export const triggerSpec = z.discriminatedUnion('type', [
+const triggerSpec = z.discriminatedUnion('type', [
   z.object({ type: z.literal('change'), kind: kindKey, action: z.enum(['create', 'update', 'delete', 'any']).default('any'), field: fieldKey.optional() }),
   z.object({
     type: z.literal('schedule'),
@@ -26,7 +26,7 @@ export const triggerSpec = z.discriminatedUnion('type', [
   z.object({ type: z.literal('manual') }),
 ]);
 
-export const conditionSpec = z.object({
+const conditionSpec = z.object({
   field: z.string().regex(/^[a-z][a-z0-9_]{0,31}(\.[a-z0-9_]{1,32}){0,3}$/i),
   op: z.enum(['is', 'is_not', 'contains', 'above', 'below', 'empty', 'filled', 'became']),
   value: z.union([z.string().max(200), z.number().finite()]).optional(),
@@ -35,7 +35,7 @@ export const conditionSpec = z.object({
 const tmpl = (n: number) => z.string().max(n);
 const data = z.record(fieldKey, tmpl(2000)).refine((d) => Object.keys(d).length <= 40, 'Too many fields');
 
-export const stepSpec = z.discriminatedUnion('type', [
+const stepSpec = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('create_task'),
     title: tmpl(300).min(1, 'Required'),
@@ -88,7 +88,7 @@ export function fieldsOf(db: DB, ws: number, kind: string): { key: string; name:
     .map((c) => ({ key: c.name, name: c.name.replace(/_/g, ' '), type: /INT|REAL/i.test(c.type) ? 'number' : 'text' }));
 }
 
-export function lookupPath(obj: unknown, path: string) {
+function lookupPath(obj: unknown, path: string) {
   let cur: any = obj;
   for (const part of path.split('.')) {
     if (cur == null || typeof cur !== 'object' || BAD_KEYS.has(part) || !Object.prototype.hasOwnProperty.call(cur, part)) return undefined;

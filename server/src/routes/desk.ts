@@ -25,7 +25,7 @@ const win = z.object({
   color: z.enum(['volt', 'blue', 'violet', 'amber', 'rose']).nullish().transform((v) => v ?? null),
 });
 
-export const layoutSchema = z.object({
+const layoutSchema = z.object({
   active: z.number().int().min(0).max(7),
   spaces: z
     .array(z.object({ id: z.string().regex(/^[\w-]{1,24}$/), name: z.string().trim().min(1).max(40), windows: z.array(win).max(24) }))

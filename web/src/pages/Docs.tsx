@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -58,7 +59,7 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
     setV({ title: doc.data.title, body: doc.data.body, emoji: doc.data.emoji ?? '' });
     setMode(canEdit && !doc.data.body.trim() ? 'write' : 'read');
   }
-  const save = useMutation({ mutationFn: (b: typeof v) => api.patch(`${base}/docs/${id}`, { ...b, title: b.title.trim() || 'Untitled' }), onSuccess: () => invalidate('docs') });
+  const save = useMutation({ mutationFn: (b: typeof v) => api.patch(`${base}/docs/${id}`, { ...b, title: b.title.trim() || tr('Untitled') }), onSuccess: () => invalidate('docs') });
   const { mutate } = save;
   const d = doc.data;
   const dirty = !!d && (v.title !== d.title || v.body !== d.body || v.emoji !== (d.emoji ?? ''));
@@ -69,7 +70,7 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
   }, [v, dirty, canEdit, mutate]);
   const remove = useRemove('docs', { onDone: () => nav(`/w/${ws.id}/docs`) });
   const sub = useMutation({
-    mutationFn: () => api.post<Doc>(`${base}/docs`, { title: 'Untitled', parent_id: id }),
+    mutationFn: () => api.post<Doc>(`${base}/docs`, { title: tr('Untitled'), parent_id: id }),
     onSuccess: (n) => (invalidate('docs'), nav(`/w/${ws.id}/docs/${n.id}`)),
   });
   if (!d) return <Skeleton rows={6} h={30} />;
@@ -85,7 +86,7 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
             </Link>
           ))}
           <span className="faint">
-            {save.isPending ? 'Saving…' : dirty ? 'Editing' : `Saved · ${d.editor ?? ''} ${ago(d.updated_at)} ago`}
+            {save.isPending ? tr('Saving…') : dirty ? tr('Editing') : tr('Saved · {0} {1} ago', d.editor ?? '', ago(d.updated_at))}
           </span>
         </div>
         <div className="row">
@@ -94,24 +95,22 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
               value={mode}
               onChange={setMode}
               options={[
-                ['write', 'Write'],
-                ['read', 'Read'],
+                ['write', tr('Write')],
+                ['read', tr('Read')],
               ]}
             />
           )}
           <a className="btn btn-sm" href={`/api${base}/export/docs/${id}.md`} download>
-            <DownloadSimple size={13} /> .md
-          </a>
+            <DownloadSimple size={13} />{' '}{tr('.md')}</a>
           {canEdit && (
             <button className="btn btn-sm" onClick={() => sub.mutate()}>
-              <Plus size={13} /> Sub-page
-            </button>
+              <Plus size={13} />{' '}{tr('Sub-page')}</button>
           )}
         </div>
       </div>
       <div className="row" style={{ alignItems: 'center' }}>
         <input
-          aria-label="Emoji"
+          aria-label={tr('Emoji')}
           value={v.emoji}
           maxLength={4}
           readOnly={!canEdit}
@@ -120,10 +119,10 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
           style={{ width: 46, fontSize: 30, border: 0, background: 'none', outline: 0, textAlign: 'center' }}
         />
         <input
-          aria-label="Title"
+          aria-label={tr('Title')}
           value={v.title}
           readOnly={!canEdit}
-          placeholder="Untitled"
+          placeholder={tr('Untitled')}
           onChange={(e) => setV({ ...v, title: e.target.value })}
           style={{ flex: 1, font: '650 32px/1.15 var(--font-display)', letterSpacing: '-0.02em', border: 0, background: 'none', outline: 0, color: 'var(--text)', minWidth: 0 }}
         />
@@ -135,21 +134,21 @@ function Editor({ id, nodes }: { id: number; nodes: Node[] }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            aria-label="Body"
+            aria-label={tr('Body')}
             value={v.body}
             onChange={(e) => setV({ ...v, body: e.target.value })}
-            placeholder={'Write in Markdown.\n\n# Heading\n- list\n- [ ] checkbox\n**bold** *italic* `code` [link](https://…)'}
+            placeholder={tr('Write in Markdown.\n\n# Heading\n- list\n- [ ] checkbox\n**bold** *italic* `code` [link](https://…)')}
             style={{ minHeight: '60vh', border: 0, outline: 0, background: 'none', resize: 'vertical', font: '400 14.5px/1.75 var(--font-mono)', color: 'var(--text)' }}
           />
         ) : (
           <motion.div key="r" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ minHeight: '40vh' }}>
-            {v.body.trim() ? <Markdown text={v.body} /> : <p className="muted">Empty page.</p>}
+            {v.body.trim() ? <Markdown text={v.body} /> : <p className="muted">{tr('Empty page.')}</p>}
           </motion.div>
         )}
       </AnimatePresence>
       {canEdit && (
         <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
-          <ConfirmButton label="Delete page and its sub-pages" onConfirm={() => remove.mutate(id)} busy={remove.isPending} />
+          <ConfirmButton label={tr('Delete page and its sub-pages')} onConfirm={() => remove.mutate(id)} busy={remove.isPending} />
         </div>
       )}
     </motion.div>
@@ -164,7 +163,7 @@ export function Docs() {
   const invalidate = useInvalidate();
   const tree = useQuery({ queryKey: [ws.id, 'docs', 'tree'], queryFn: () => api.get<Node[]>(`${base}/docs/tree`) });
   const create = useMutation({
-    mutationFn: () => api.post<Doc>(`${base}/docs`, { title: 'Untitled' }),
+    mutationFn: () => api.post<Doc>(`${base}/docs`, { title: tr('Untitled') }),
     onSuccess: (n) => (invalidate('docs'), nav(`/w/${ws.id}/docs/${n.id}`, { replace: true })),
   });
   const { mutate } = create;
@@ -179,18 +178,17 @@ export function Docs() {
   return (
     <Page
       wide
-      title="Docs"
-      sub="Notes, plans, meeting minutes, onboarding. Nested pages, Markdown, export any time."
+      title={tr('Docs')}
+      sub={tr('Notes, plans, meeting minutes, onboarding. Nested pages, Markdown, export any time.')}
       actions={
         canEdit && (
           <button className="btn btn-primary" onClick={() => create.mutate()} disabled={create.isPending}>
-            <Plus size={14} weight="bold" /> Page
-          </button>
+            <Plus size={14} weight="bold" />{' '}{tr('Page')}</button>
         )
       }
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 250px) 1fr', gap: 24 }} className="docs-grid">
-        <nav aria-label="Pages" className="col" style={{ gap: 1, alignSelf: 'start', position: 'sticky', top: 20 }}>
+        <nav aria-label={tr('Pages')} className="col" style={{ gap: 1, alignSelf: 'start', position: 'sticky', top: 20 }}>
           {tree.isLoading ? <Skeleton rows={4} h={26} /> : <Tree nodes={nodes} parent={null} depth={0} active={active} />}
         </nav>
         {active ? (
@@ -206,13 +204,13 @@ export function Docs() {
                     <div style={{ fontWeight: 600 }} className="truncate">
                       {n.title}
                     </div>
-                    <div className="tiny faint">{ago(n.updated_at)} ago</div>
+                    <div className="tiny faint">{ago(n.updated_at)}{' '}{tr('ago')}</div>
                   </div>
                 </Link>
               ))}
           </div>
         ) : (
-          <Empty icon={<FileText size={26} />} title="No pages yet" text="Start with a one-pager: what you're building, for whom, and why now." />
+          <Empty icon={<FileText size={26} />} title={tr('No pages yet')} text={tr('Start with a one-pager: what you\'re building, for whom, and why now.')} />
         )}
       </div>
       <style>{`@media (max-width: 900px){.docs-grid{grid-template-columns:1fr !important}.docs-grid nav{position:static !important}}`}</style>

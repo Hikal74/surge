@@ -1,3 +1,4 @@
+import { locale, tr } from '../lib/i18n';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDownRight, ArrowUpRight, Plus, Repeat, Wallet } from '@phosphor-icons/react';
@@ -12,12 +13,12 @@ type Fin = { currency: string; cash: number; burn: number; runway: number | null
 type Tx = { id: number; on_date: string; kind: 'income' | 'expense'; amount: number; category: string; note: string | null; recurring: number };
 
 const FIELDS: F[] = [
-  { name: 'kind', label: 'Type', type: 'select', options: [['expense', 'Expense'], ['income', 'Income']], half: true },
-  { name: 'on_date', label: 'Date', type: 'date', half: true },
-  { name: 'amount', label: 'Amount', type: 'number', half: true },
-  { name: 'category', label: 'Category', half: true, placeholder: 'Hosting, salaries, sales…' },
-  { name: 'note', label: 'Note' },
-  { name: 'recurring', label: 'Repeats every month', type: 'checkbox' },
+  { name: 'kind', label: tr('Type'), type: 'select', options: [['expense', tr('Expense')], ['income', tr('Income')]], half: true },
+  { name: 'on_date', label: tr('Date'), type: 'date', half: true },
+  { name: 'amount', label: tr('Amount'), type: 'number', half: true },
+  { name: 'category', label: tr('Category'), half: true, placeholder: tr('Hosting, salaries, sales…') },
+  { name: 'note', label: tr('Note') },
+  { name: 'recurring', label: tr('Repeats every month'), type: 'checkbox' },
 ];
 
 function Calculator() {
@@ -31,25 +32,25 @@ function Calculator() {
   const breakeven = margin > 0 ? Math.ceil(v.fixed / margin) : Infinity;
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: Number(e.target.value) || 0 });
   const rows: [string, string, string, boolean | null][] = [
-    ['Contribution margin', money(margin, ws.currency), 'per customer per month', margin > 0],
-    ['Customer lifetime', Number.isFinite(life) ? `${num(life, 1)} mo` : '∞', '1 ÷ monthly churn', null],
-    ['Lifetime value', Number.isFinite(ltv) ? money(ltv, ws.currency, true) : '∞', 'margin × lifetime', null],
-    ['LTV : CAC', Number.isFinite(ratio) ? `${num(ratio, 1)}×` : '∞', 'healthy above 3×', ratio >= 3],
-    ['CAC payback', Number.isFinite(payback) ? `${num(payback, 1)} mo` : 'never', 'healthy under 12 months', payback <= 12],
-    ['Break-even', Number.isFinite(breakeven) ? `${num(breakeven)} customers` : 'never', 'to cover fixed costs', null],
+    [tr('Contribution margin'), money(margin, ws.currency), tr('per customer per month'), margin > 0],
+    [tr('Customer lifetime'), Number.isFinite(life) ? `${num(life, 1)} mo` : '∞', tr('1 ÷ monthly churn'), null],
+    [tr('Lifetime value'), Number.isFinite(ltv) ? money(ltv, ws.currency, true) : '∞', 'margin × lifetime', null],
+    ['LTV : CAC', Number.isFinite(ratio) ? `${num(ratio, 1)}×` : '∞', tr('healthy above 3×'), ratio >= 3],
+    [tr('CAC payback'), Number.isFinite(payback) ? `${num(payback, 1)} mo` : 'never', tr('healthy under 12 months'), payback <= 12],
+    [tr('Break-even'), Number.isFinite(breakeven) ? `${num(breakeven)} customers` : 'never', tr('to cover fixed costs'), null],
   ];
   return (
     <div className="grid g2">
       <div className="card">
-        <h3>Your assumptions</h3>
+        <h3>{tr('Your assumptions')}</h3>
         <div className="form">
           {(
             [
-              ['price', `Price per month (${ws.currency})`],
-              ['cost', `Cost to serve per month (${ws.currency})`],
-              ['cac', `Cost to acquire a customer (${ws.currency})`],
-              ['churn', 'Monthly churn (%)'],
-              ['fixed', `Fixed costs per month (${ws.currency})`],
+              ['price', tr('Price per month ({0})', ws.currency)],
+              ['cost', tr('Cost to serve per month ({0})', ws.currency)],
+              ['cac', tr('Cost to acquire a customer ({0})', ws.currency)],
+              ['churn', tr('Monthly churn (%)')],
+              ['fixed', tr('Fixed costs per month ({0})', ws.currency)],
             ] as [keyof typeof v, string][]
           ).map(([k, label]) => (
             <label key={k} className="field">
@@ -60,7 +61,7 @@ function Calculator() {
         </div>
       </div>
       <div className="card">
-        <h3>Unit economics</h3>
+        <h3>{tr('Unit economics')}</h3>
         <div className="col" style={{ gap: 2 }}>
           {rows.map(([k, val, hint, ok]) => (
             <div key={k} className="row between" style={{ padding: '11px 0', borderBottom: '1px solid var(--line)' }}>
@@ -74,9 +75,7 @@ function Calculator() {
             </div>
           ))}
         </div>
-        <p className="tiny faint" style={{ marginTop: 12 }}>
-          Nothing here is saved. Change numbers freely.
-        </p>
+        <p className="tiny faint" style={{ marginTop: 12 }}>{tr('Nothing here is saved. Change numbers freely.')}</p>
       </div>
     </div>
   );
@@ -96,15 +95,14 @@ export function Finance() {
   const maxCat = Math.max(1, ...(f?.categories.map((c) => c.total) ?? []));
   return (
     <Page
-      title="Finance"
-      sub="Know your cash, burn and runway without a spreadsheet."
+      title={tr('Finance')}
+      sub={tr('Know your cash, burn and runway without a spreadsheet.')}
       actions={
         <>
           <CsvButtons module="transactions" columns="on_date, kind, amount, category, note, recurring" />
           {canEdit && (
             <button className="btn btn-primary" onClick={() => sheet.create()}>
-              <Plus size={14} weight="bold" /> Transaction
-            </button>
+              <Plus size={14} weight="bold" />{' '}{tr('Transaction')}</button>
           )}
         </>
       }
@@ -113,8 +111,8 @@ export function Finance() {
         value={tab}
         onChange={setTab}
         options={[
-          ['money', 'Cash & runway'],
-          ['calc', 'Unit economics'],
+          ['money', tr('Cash & runway')],
+          ['calc', tr('Unit economics')],
         ]}
       />
       {tab === 'calc' ? (
@@ -126,15 +124,15 @@ export function Finance() {
           <div className="grid g4">
             {(
               [
-                ['Cash now', <Counter value={f.cash} format={(n) => money(n, cur, true)} />, `Starting balance ${money(ws.cash, cur, true)}${ws.cash_on ? ` on ${date(ws.cash_on)}` : ''}`],
-                ['Monthly burn', <Counter value={f.burn} format={(n) => money(n, cur, true)} />, 'Average of the last 3 full months'],
-                ['Runway', f.runway === null ? '∞' : <><Counter value={f.runway} format={(n) => n.toFixed(1)} /> <span className="muted" style={{ fontSize: 15 }}>months</span></>, f.runway === null ? 'Not burning cash' : f.runway < 6 ? 'Start raising now' : 'Cash ÷ burn'],
-                ['Recurring', money(f.recurring, cur, true), 'Net repeating items, last 31 days'],
+                [tr('Cash now'), <Counter value={f.cash} format={(n) => money(n, cur, true)} />, tr('Starting balance {0}{1}', money(ws.cash, cur, true), ws.cash_on ? ` on ${date(ws.cash_on)}` : '')],
+                [tr('Monthly burn'), <Counter value={f.burn} format={(n) => money(n, cur, true)} />, tr('Average of the last 3 full months')],
+                [tr('Runway'), f.runway === null ? '∞' : <><Counter value={f.runway} format={(n) => n.toFixed(1)} /> <span className="muted" style={{ fontSize: 15 }}>{tr('months')}</span></>, f.runway === null ? tr('Not burning cash') : f.runway < 6 ? tr('Start raising now') : tr('Cash ÷ burn')],
+                [tr('Recurring'), money(f.recurring, cur, true), tr('Net repeating items, last 31 days')],
               ] as [string, React.ReactNode, string][]
             ).map(([k, v, foot], i) => (
               <motion.div key={k} className="card col" style={{ gap: 10 }} {...stagger(i)}>
                 <span className="small muted">{k}</span>
-                <span className={`stat ${k === 'Runway' && f.runway !== null && f.runway < 6 ? 'down' : ''}`}>{v}</span>
+                <span className={`stat ${k === tr('Runway') && f.runway !== null && f.runway < 6 ? 'down' : ''}`}>{v}</span>
                 <span className="tiny faint">{foot}</span>
               </motion.div>
             ))}
@@ -142,29 +140,25 @@ export function Finance() {
           <div className="grid g3">
             <motion.section className="card span-2" {...stagger(4)}>
               <div className="row between">
-                <h3 style={{ margin: 0 }}>Last 12 months</h3>
+                <h3 style={{ margin: 0 }}>{tr('Last 12 months')}</h3>
                 <span className="row small muted">
                   <span className="row gap-4">
-                    <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--accent)', display: 'inline-block' }} /> Income
-                  </span>
+                    <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--accent)', display: 'inline-block' }} />{' '}{tr('Income')}</span>
                   <span className="row gap-4">
-                    <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--text-3)', display: 'inline-block' }} /> Spending
-                  </span>
+                    <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--text-3)', display: 'inline-block' }} />{' '}{tr('Spending')}</span>
                 </span>
               </div>
               <div style={{ marginTop: 14 }}>
                 {f.months.length ? (
-                  <Bars data={f.months.map((m) => ({ label: new Date(`${m.month}-01`).toLocaleDateString('en-GB', { month: 'short' }), a: m.income, b: m.expense }))} format={(n) => money(n, cur, true)} />
+                  <Bars data={f.months.map((m) => ({ label: new Date(`${m.month}-01`).toLocaleDateString(locale, { month: 'short' }), a: m.income, b: m.expense }))} format={(n) => money(n, cur, true)} />
                 ) : (
-                  <p className="muted small">No transactions yet.</p>
+                  <p className="muted small">{tr('No transactions yet.')}</p>
                 )}
               </div>
             </motion.section>
             <motion.section className="card" {...stagger(5)}>
-              <h3>Where money goes</h3>
-              <p className="tiny faint" style={{ marginTop: -6, marginBottom: 12 }}>
-                Last 90 days
-              </p>
+              <h3>{tr('Where money goes')}</h3>
+              <p className="tiny faint" style={{ marginTop: -6, marginBottom: 12 }}>{tr('Last 90 days')}</p>
               <div className="col" style={{ gap: 10 }}>
                 {f.categories.map((c, i) => (
                   <div key={c.category}>
@@ -177,7 +171,7 @@ export function Finance() {
                     </div>
                   </div>
                 ))}
-                {!f.categories.length && <p className="muted small">No spending recorded.</p>}
+                {!f.categories.length && <p className="muted small">{tr('No spending recorded.')}</p>}
               </div>
             </motion.section>
           </div>
@@ -188,22 +182,22 @@ export function Finance() {
                 value={kind}
                 onChange={setKind}
                 options={[
-                  ['all', 'All'],
-                  ['income', 'Income'],
-                  ['expense', 'Spending'],
+                  ['all', tr('All')],
+                  ['income', tr('Income')],
+                  ['expense', tr('Spending')],
                 ]}
               />
-              <SearchBox value={q} onChange={setQ} placeholder="Search category or note" />
+              <SearchBox value={q} onChange={setQ} placeholder={tr('Search category or note')} />
             </div>
             {list.data?.items.length ? (
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <SortTh label="Date" k="-on_date" sort={sort} onSort={setSort} />
-                      <SortTh label="Category" k="category" sort={sort} onSort={setSort} />
-                      <th>Note</th>
-                      <SortTh label="Amount" k="-amount" sort={sort} onSort={setSort} right />
+                      <SortTh label={tr('Date')} k="-on_date" sort={sort} onSort={setSort} />
+                      <SortTh label={tr('Category')} k="category" sort={sort} onSort={setSort} />
+                      <th>{tr('Note')}</th>
+                      <SortTh label={tr('Amount')} k="-amount" sort={sort} onSort={setSort} right />
                     </tr>
                   </thead>
                   <tbody>
@@ -214,7 +208,7 @@ export function Finance() {
                           <span className="row">
                             {t.kind === 'income' ? <ArrowUpRight size={14} className="up" /> : <ArrowDownRight size={14} className="faint" />}
                             {t.category}
-                            {t.recurring ? <Repeat size={12} className="faint" aria-label="recurring" /> : null}
+                            {t.recurring ? <Repeat size={12} className="faint" aria-label={tr('recurring')} /> : null}
                           </span>
                         </td>
                         <td className="muted small truncate" style={{ maxWidth: 280 }}>
@@ -230,12 +224,12 @@ export function Finance() {
                 </table>
               </div>
             ) : (
-              <Empty icon={<Wallet size={26} />} title="No transactions" text="Add what came in and what went out. Import from your bank export as CSV." />
+              <Empty icon={<Wallet size={26} />} title={tr('No transactions')} text={tr('Add what came in and what went out. Import from your bank export as CSV.')} />
             )}
           </section>
         </div>
       )}
-      <EntitySheet module="transactions" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={['New transaction', 'Transaction']} also={['finance']} />
+      <EntitySheet module="transactions" open={sheet.open} onClose={sheet.close} row={sheet.row} fields={FIELDS} title={[tr('New transaction'), tr('Transaction')]} also={['finance']} />
     </Page>
   );
 }

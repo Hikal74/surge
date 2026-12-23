@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -45,13 +46,11 @@ export function Quick() {
       <motion.form onSubmit={submit} className="card col gap-12" style={{ width: '100%', maxWidth: 560, padding: 16 }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
         <div className="row between">
           <span className="row small" style={{ fontWeight: 650 }}>
-            <Lightning size={15} weight="fill" style={{ color: 'var(--accent-text)' }} /> Quick capture
-          </span>
+            <Lightning size={15} weight="fill" style={{ color: 'var(--accent-text)' }} />{' '}{tr('Quick capture')}</span>
           <AnimatePresence>
             {done > 0 && (
               <motion.span key={done} className="row tiny up" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-                <Check size={12} weight="bold" /> Saved
-              </motion.span>
+                <Check size={12} weight="bold" />{' '}{tr('Saved')}</motion.span>
             )}
           </AnimatePresence>
         </div>
@@ -62,8 +61,8 @@ export function Quick() {
           style={{ height: 44, fontSize: 16 }}
           value={text.split('\n')[0]}
           onChange={(e) => setText([e.target.value, ...text.split('\n').slice(1)].join('\n'))}
-          placeholder={kind === 'idea' ? 'An idea in one line' : kind === 'task' ? 'Something to do' : 'Page title'}
-          aria-label="Title"
+          placeholder={kind === 'idea' ? tr('An idea in one line') : kind === 'task' ? tr('Something to do') : tr('Page title')}
+          aria-label={tr('Title')}
           maxLength={300}
         />
         <div className="row between wrap">
@@ -71,14 +70,14 @@ export function Quick() {
             value={kind}
             onChange={setKind}
             options={[
-              ['task', 'Task'],
-              ['idea', 'Idea'],
-              ['doc', 'Note'],
+              ['task', tr('Task')],
+              ['idea', tr('Idea')],
+              ['doc', tr('Note')],
             ]}
           />
           <div className="row">
             {list.data && list.data.length > 1 && (
-              <select className="select" style={{ width: 160 }} value={target?.id} onChange={(e) => setWs(Number(e.target.value))} aria-label="Workspace">
+              <select className="select" style={{ width: 160 }} value={target?.id} onChange={(e) => setWs(Number(e.target.value))} aria-label={tr('Workspace')}>
                 {list.data.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name}
@@ -86,12 +85,11 @@ export function Quick() {
                 ))}
               </select>
             )}
-            <button className="btn btn-primary" disabled={!text.trim() || !target || save.isPending}>
-              Save <kbd>↵</kbd>
+            <button className="btn btn-primary" disabled={!text.trim() || !target || save.isPending}>{tr('Save')}{' '}<kbd>↵</kbd>
             </button>
           </div>
         </div>
-        {list.data?.length === 0 && <p className="small muted">Create a workspace first.</p>}
+        {list.data?.length === 0 && <p className="small muted">{tr('Create a workspace first.')}</p>}
         <ErrorLine error={save.error} />
       </motion.form>
     </div>

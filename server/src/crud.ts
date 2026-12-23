@@ -6,7 +6,7 @@ import { getId, like, listQuery, notFound, sortClause, Where } from './http';
 
 type Row = Record<string, any>;
 
-export type Spec = {
+type Spec = {
   table: string;
   alias: string;
   entity: string;
