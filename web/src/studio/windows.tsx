@@ -10,7 +10,7 @@ import { EMPTY, steps, toContext, type Bundle, type Series, type TableData, type
 
 export type Conn = { id: number; provider: string; kind: 'data' | 'ai' | 'image' | 'message'; name: string; demo: boolean; status: string; last_sync_at: string | null; last_error: string | null; app_id: number | null };
 export type Sources = { metrics: { id: number; name: string; unit: string }[]; kinds: { key: string; label: string }[]; connections: Conn[] };
-export type WinProps = { win: Win; input: Bundle; publish: (b: Bundle) => void; set: (p: Record<string, any>) => void; chain: { up: Win[]; down: Win[] }; space: string };
+export type WinProps = { win: Win; input: Bundle; publish: (b: Bundle) => void; set: (p: Record<string, any>) => void; chain: () => { up: Win[]; down: Win[] }; space: string };
 
 export const useSources = () => {
   const { ws, base } = useWs();
@@ -276,7 +276,7 @@ function Answer({ text }: { text: string }) {
   );
 }
 
-export function AiWin({ win, input, publish, set, chain, space }: WinProps) {
+export function AiWin({ win, input, publish, set, chain: chainOf, space }: WinProps) {
   const { ws, base, canEdit } = useWs();
   const toast = useToast();
   const qc = useQueryClient();
@@ -314,6 +314,7 @@ export function AiWin({ win, input, publish, set, chain, space }: WinProps) {
   });
   const schedule = useMutation({
     mutationFn: () => {
+      const chain = chainOf();
       const metricIds = [...new Set(input.series.map((s) => s.id).filter((x): x is number => typeof x === 'number'))].slice(0, 8);
       const syncs = chain.up.filter((w) => w.kind === 'connection' && w.props.connection_id).map((w) => ({ type: 'sync', connection_id: w.props.connection_id }));
       const tg = chain.down.find((w) => w.kind === 'telegram' && w.props.connection_id);

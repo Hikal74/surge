@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -36,7 +36,29 @@ export function Studio() {
   const [busy, setBusy] = useState(false);
   const dirty = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
-  const view = layout.view ?? { x: 0, y: 0, z: 1 };
+  const stateView = layout.view ?? { x: 0, y: 0, z: 1 };
+  const viewRef = useRef(stateView);
+  const liveView = useRef(false);
+  const wheelT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const worldEl = useRef<HTMLDivElement>(null);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  if (!liveView.current) viewRef.current = stateView;
+  const view = viewRef.current;
+  const paint = (v: { x: number; y: number; z: number }) => {
+    viewRef.current = v;
+    if (worldEl.current) worldEl.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
+    if (stage.current) {
+      stage.current.style.backgroundPosition = `${v.x}px ${v.y}px`;
+      stage.current.style.backgroundSize = `${24 * v.z}px ${24 * v.z}px`;
+    }
+  };
+  const commitView = () => {
+    liveView.current = false;
+    dirty.current = true;
+    const v = viewRef.current;
+    setLayout((l) => ({ ...l, view: v }));
+  };
   const src = useSources().data;
   const titleOf = (w: Win) => {
     if (w.title) return w.title;
@@ -76,41 +98,41 @@ export function Studio() {
   }, []);
   const setWin = useCallback((id: string, patch: Partial<Win>) => change((l) => ({ ...l, windows: l.windows.map((w) => (w.id === id ? { ...w, ...patch } : w)) })), [change]);
   const setProps = useCallback((id: string, p: Record<string, any>) => change((l) => ({ ...l, windows: l.windows.map((w) => (w.id === id ? { ...w, props: { ...w.props, ...p } } : w)) })), [change]);
-  const front = (id: string) => setLayout((l) => (l.windows.at(-1)?.id === id ? l : { ...l, windows: [...l.windows.filter((w) => w.id !== id), l.windows.find((w) => w.id === id)!] }));
+  const front = useCallback((id: string) => setLayout((l) => (l.windows.at(-1)?.id === id ? l : { ...l, windows: [...l.windows.filter((w) => w.id !== id), l.windows.find((w) => w.id === id)!] })), []);
   const publish = useCallback((id: string, b: Bundle) => setOutputs((o) => (o[id] && sig(o[id]) === sig(b) ? o : { ...o, [id]: b })), []);
 
+  const idsKey = layout.windows.map((w) => w.id).join(',');
   const inputs = useMemo(() => {
     const m: Record<string, Bundle> = {};
-    for (const w of layout.windows) {
-      const from = layout.wires.filter((x) => x.to === w.id).map((x) => outputs[x.from]).filter(Boolean);
-      m[w.id] = from.length ? merge(from) : EMPTY;
+    for (const id of idsKey ? idsKey.split(',') : []) {
+      const from = layout.wires.filter((x) => x.to === id).map((x) => outputs[x.from]).filter(Boolean);
+      m[id] = from.length ? merge(from) : EMPTY;
     }
     return m;
-  }, [layout.windows, layout.wires, outputs]);
+  }, [idsKey, layout.wires, outputs]);
 
-  const chain = useCallback(
-    (id: string) => {
-      const walk = (start: string, dir: 'up' | 'down') => {
-        const seen = new Set<string>();
-        const stack = [start];
-        while (stack.length) {
-          const n = stack.pop()!;
-          for (const w of layout.wires) {
-            const next = dir === 'up' ? (w.to === n ? w.from : null) : w.from === n ? w.to : null;
-            if (next && !seen.has(next)) seen.add(next), stack.push(next);
-          }
+  const chain = useCallback((id: string) => {
+    const l = layoutRef.current;
+    const walk = (start: string, dir: 'up' | 'down') => {
+      const seen = new Set<string>();
+      const stack = [start];
+      while (stack.length) {
+        const n = stack.pop()!;
+        for (const w of l.wires) {
+          const next = dir === 'up' ? (w.to === n ? w.from : null) : w.from === n ? w.to : null;
+          if (next && !seen.has(next)) seen.add(next), stack.push(next);
         }
-        return layout.windows.filter((w) => seen.has(w.id));
-      };
-      return { up: walk(id, 'up'), down: walk(id, 'down') };
-    },
-    [layout.wires, layout.windows],
-  );
+      }
+      return l.windows.filter((w) => seen.has(w.id));
+    };
+    return { up: walk(id, 'up'), down: walk(id, 'down') };
+  }, []);
 
-  const world = (cx: number, cy: number) => {
+  const world = useCallback((cx: number, cy: number) => {
     const r = stage.current!.getBoundingClientRect();
-    return { x: (cx - r.left - view.x) / view.z, y: (cy - r.top - view.y) / view.z };
-  };
+    const v = viewRef.current;
+    return { x: (cx - r.left - v.x) / v.z, y: (cy - r.top - v.y) / v.z };
+  }, []);
 
   const add = (kind: Kind, props: Record<string, any> = {}) => {
     const r = stage.current!.getBoundingClientRect();
@@ -121,7 +143,7 @@ export function Studio() {
     change((l) => ({ ...l, windows: [...l.windows, w] }));
     setAdding(false);
   };
-  const close = (id: string) => change((l) => ({ ...l, windows: l.windows.filter((w) => w.id !== id), wires: l.wires.filter((x) => x.from !== id && x.to !== id) }));
+  const close = useCallback((id: string) => change((l) => ({ ...l, windows: l.windows.filter((w) => w.id !== id), wires: l.wires.filter((x) => x.from !== id && x.to !== id) })), [change]);
   const connect = (from: string, to: string) => {
     const t = layout.windows.find((w) => w.id === to);
     if (!t || from === to || !KINDS[t.kind].input) return;
@@ -134,12 +156,15 @@ export function Studio() {
     const r = stage.current!.getBoundingClientRect();
     const px = (cx ?? r.left + r.width / 2) - r.left;
     const py = (cy ?? r.top + r.height / 2) - r.top;
-    setLayout((l) => {
-      const v = l.view ?? { x: 0, y: 0, z: 1 };
-      const z = Math.min(2, Math.max(0.3, v.z * f));
-      return { ...l, view: { z, x: px - ((px - v.x) * z) / v.z, y: py - ((py - v.y) * z) / v.z } };
-    });
-    dirty.current = true;
+    const v = viewRef.current;
+    const z = Math.min(2, Math.max(0.3, v.z * f));
+    liveView.current = true;
+    paint({ z, x: px - ((px - v.x) * z) / v.z, y: py - ((py - v.y) * z) / v.z });
+    if (wheelT.current) clearTimeout(wheelT.current);
+    wheelT.current = setTimeout(() => {
+      wheelT.current = null;
+      commitView();
+    }, 250);
   };
   const fit = () => {
     if (!layout.windows.length) return;
@@ -164,13 +189,19 @@ export function Studio() {
     return () => window.removeEventListener('keydown', key);
   }, [selected]);
 
-  const down = (e: RPE, d: Drag) => {
+  const down = useCallback((e: RPE, d: Drag) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     drag.current = d;
+    if (d?.kind === 'pan') liveView.current = true;
     setBusy(true);
-  };
+  }, []);
+  const startWire = useCallback((id: string, e: RPE) => {
+    e.stopPropagation();
+    const p = world(e.clientX, e.clientY);
+    setPending({ from: id, x: p.x, y: p.y });
+  }, [world]);
   const move = (e: RPE) => {
     if (pending) {
       const p = world(e.clientX, e.clientY);
@@ -181,7 +212,7 @@ export function Studio() {
     if (!d) return;
     const dx = e.clientX - d.sx;
     const dy = e.clientY - d.sy;
-    if (d.kind === 'pan') setLayout((l) => ({ ...l, view: { ...(l.view ?? { z: 1, x: 0, y: 0 }), x: d.ox + dx, y: d.oy + dy } }));
+    if (d.kind === 'pan') paint({ ...viewRef.current, x: d.ox + dx, y: d.oy + dy });
     else if (d.kind === 'move') setLayout((l) => ({ ...l, windows: l.windows.map((w) => (w.id === d.id ? { ...w, x: snap(d.ox + dx / view.z), y: snap(d.oy + dy / view.z) } : w)) }));
     else setLayout((l) => ({ ...l, windows: l.windows.map((w) => (w.id === d.id ? { ...w, w: Math.max(200, snap(d.ow! + dx / view.z)), h: Math.max(120, snap(d.oh! + dy / view.z)) } : w)) }));
   };
@@ -192,10 +223,12 @@ export function Studio() {
       setPending(null);
     }
     if (drag.current) {
-      if (drag.current.kind !== 'pan' || drag.current.sx !== e.clientX) dirty.current = true;
+      const wasPan = drag.current.kind === 'pan';
+      if (!wasPan) dirty.current = true;
       drag.current = null;
       setBusy(false);
-      setLayout((l) => ({ ...l }));
+      if (wasPan) commitView();
+      else setLayout((l) => ({ ...l }));
     }
   };
 
@@ -346,7 +379,15 @@ export function Studio() {
         onWheel={(e) => {
           if ((e.target as HTMLElement).closest('.s-body')) return;
           if (e.ctrlKey || e.metaKey) zoom(e.deltaY < 0 ? 1.08 : 1 / 1.08, e.clientX, e.clientY);
-          else setLayout((l) => ({ ...l, view: { ...(l.view ?? { x: 0, y: 0, z: 1 }), x: (l.view?.x ?? 0) - e.deltaX, y: (l.view?.y ?? 0) - e.deltaY } }));
+          else {
+            liveView.current = true;
+            paint({ ...viewRef.current, x: viewRef.current.x - e.deltaX, y: viewRef.current.y - e.deltaY });
+            if (wheelT.current) clearTimeout(wheelT.current);
+            wheelT.current = setTimeout(() => {
+              wheelT.current = null;
+              commitView();
+            }, 250);
+          }
         }}
       >
         {!layout.windows.length && (
@@ -355,7 +396,7 @@ export function Studio() {
             <p>Add a window, then drag from its right edge to another window to wire them together.</p>
           </div>
         )}
-        <div className="studio-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+        <div ref={worldEl} className="studio-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <svg className="studio-wires">
             {layout.wires.map((x) => {
               const a = byId.get(x.from);
@@ -372,61 +413,98 @@ export function Studio() {
                 return <path className="wire pending" d={`M${x1},${y1} C${x1 + dx},${y1} ${pending.x - dx},${pending.y} ${pending.x},${pending.y}`} />;
               })()}
           </svg>
-          {layout.windows.map((w) => {
-            const K = KINDS[w.kind];
-            const Body = BODY[w.kind];
-            const inp = inputs[w.id];
-            const wired = layout.wires.some((x) => x.to === w.id);
-            return (
-              <div
-                key={w.id}
-                data-win={w.id}
-                className={`s-win k-${w.kind}${w.min ? ' min' : ''}${pending && K.input && pending.from !== w.id ? ' target' : ''}`}
-                style={{ left: w.x, top: w.y, width: w.w, height: w.min ? 40 : w.h }}
-                onPointerDown={(e) => (e.stopPropagation(), front(w.id))}
-              >
-                <div className="s-head" onPointerDown={(e) => canEdit && down(e, { kind: 'move', id: w.id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y })}>
-                  <span className="s-icon">
-                    <K.icon size={13} weight="bold" />
-                  </span>
-                  <span className="s-title truncate">{titleOf(w)}</span>
-                  {wired && K.input && <span className="s-in tiny faint truncate">{describe(inp) || 'waiting for data'}</span>}
-                  <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setWin(w.id, { min: !w.min })} aria-label={w.min ? 'Open' : 'Fold'}>
-                    {w.min ? <CaretDown size={11} /> : <CaretUp size={11} />}
-                  </button>
-                  {canEdit && (
-                    <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => close(w.id)} aria-label="Close window">
-                      <X size={11} />
-                    </button>
-                  )}
-                </div>
-                {!w.min && (
-                  <div className="s-body" onWheel={(e) => e.stopPropagation()}>
-                    <Body win={w} input={inp} publish={(b) => publish(w.id, b)} set={(p) => (canEdit ? setProps(w.id, p) : undefined)} chain={chain(w.id)} space={active?.name ?? 'Studio'} />
-                  </div>
-                )}
-                {K.input && <span className="s-port in" style={{ top: portY(w) - w.y }} />}
-                {K.output && canEdit && (
-                  <span
-                    className={`s-port out f-${flavour(outputs[w.id])}`}
-                    style={{ top: portY(w) - w.y }}
-                    title="Drag to another window"
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      const p = world(e.clientX, e.clientY);
-                      setPending({ from: w.id, x: p.x, y: p.y });
-                    }}
-                  />
-                )}
-                {canEdit && !w.min && <span className="s-size" onPointerDown={(e) => down(e, { kind: 'size', id: w.id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y, ow: w.w, oh: w.h })} />}
-              </div>
-            );
-          })}
+          {layout.windows.map((w) => (
+            <WinBox
+              key={w.id}
+              w={w}
+              title={titleOf(w)}
+              input={inputs[w.id] ?? EMPTY}
+              wired={layout.wires.some((x) => x.to === w.id)}
+              out={flavour(outputs[w.id])}
+              target={!!pending && !!KINDS[w.kind].input && pending.from !== w.id}
+              canEdit={canEdit}
+              space={active?.name ?? 'Studio'}
+              front={front}
+              down={down}
+              startWire={startWire}
+              setWin={setWin}
+              setProps={setProps}
+              close={close}
+              publish={publish}
+              chain={chain}
+            />
+          ))}
         </div>
       </div>
     </div>
   );
 }
+
+type BoxProps = {
+  w: Win;
+  title: string;
+  input: Bundle;
+  wired: boolean;
+  out: string;
+  target: boolean;
+  canEdit: boolean;
+  space: string;
+  front: (id: string) => void;
+  down: (e: RPE, d: Drag) => void;
+  startWire: (id: string, e: RPE) => void;
+  setWin: (id: string, p: Partial<Win>) => void;
+  setProps: (id: string, p: Record<string, any>) => void;
+  close: (id: string) => void;
+  publish: (id: string, b: Bundle) => void;
+  chain: (id: string) => { up: Win[]; down: Win[] };
+};
+
+const WinBox = memo(function WinBox({ w, title, input, wired, out, target, canEdit, space, front, down, startWire, setWin, setProps, close, publish, chain }: BoxProps) {
+  const K = KINDS[w.kind];
+  const Body = BODY[w.kind];
+  const pub = useCallback((b: Bundle) => publish(w.id, b), [publish, w.id]);
+  const set = useCallback((p: Record<string, any>) => (canEdit ? setProps(w.id, p) : undefined), [canEdit, setProps, w.id]);
+  const getChain = useCallback(() => chain(w.id), [chain, w.id]);
+  return (
+    <div
+      data-win={w.id}
+      className={`s-win k-${w.kind}${w.min ? ' min' : ''}${target ? ' target' : ''}`}
+      style={{ left: w.x, top: w.y, width: w.w, height: w.min ? 40 : w.h }}
+      onPointerDown={(e) => (e.stopPropagation(), front(w.id))}
+    >
+      <div className="s-head" onPointerDown={(e) => canEdit && down(e, { kind: 'move', id: w.id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y })}>
+        <span className="s-icon">
+          <K.icon size={13} weight="bold" />
+        </span>
+        <span className="s-title truncate">{title}</span>
+        {wired && K.input && <span className="s-in tiny faint truncate">{describe(input) || 'waiting for data'}</span>}
+        <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setWin(w.id, { min: !w.min })} aria-label={w.min ? 'Open' : 'Fold'}>
+          {w.min ? <CaretDown size={11} /> : <CaretUp size={11} />}
+        </button>
+        {canEdit && (
+          <button className="s-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => close(w.id)} aria-label="Close window">
+            <X size={11} />
+          </button>
+        )}
+      </div>
+      {!w.min && <MemoBody Body={Body} win={w} input={input} publish={pub} set={set} chain={getChain} space={space} />}
+      {K.input && <span className="s-port in" style={{ top: portY(w) - w.y }} />}
+      {K.output && canEdit && <span className={`s-port out f-${out}`} style={{ top: portY(w) - w.y }} title="Drag to another window" onPointerDown={(e) => startWire(w.id, e)} />}
+      {canEdit && !w.min && <span className="s-size" onPointerDown={(e) => down(e, { kind: 'size', id: w.id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y, ow: w.w, oh: w.h })} />}
+    </div>
+  );
+});
+
+const MemoBody = memo(
+  function MemoBody({ Body, ...p }: { Body: (typeof BODY)[keyof typeof BODY] } & Parameters<(typeof BODY)['note']>[0]) {
+    return (
+      <div className="s-body" onWheel={(e) => e.stopPropagation()}>
+        <Body {...p} />
+      </div>
+    );
+  },
+  (a, b) => a.Body === b.Body && a.input === b.input && a.publish === b.publish && a.set === b.set && a.chain === b.chain && a.space === b.space && a.win.props === b.win.props && a.win.kind === b.win.kind && a.win.id === b.win.id,
+);
 
 function WirePath({ wire, a, b, data, on, pick, cut }: { wire: Wire; a: Win; b: Win; data?: Bundle; on: boolean; pick: () => void; cut: () => void }) {
   const x1 = a.x + a.w;

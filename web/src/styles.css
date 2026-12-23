@@ -104,8 +104,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--wall);
-  background-attachment: fixed;
+  background: transparent;
   color: var(--text);
   font: 400 14px/1.5 var(--font-ui);
   letter-spacing: -0.008em;
@@ -1879,3 +1878,16 @@ section > .eyebrow, h3.eyebrow { margin-bottom: 12px; }
 .float-pin:hover { background: var(--active); color: var(--text); }
 .float-pin.on { background: var(--accent); color: #fff; }
 [data-float] .page { padding-top: 24px; }
+
+
+html { background: var(--wall); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--wall); pointer-events: none; transform: translateZ(0); }
+html[data-float], html[data-float] body::before { background: transparent; }
+.card, .card-flat, .btn, .lane, .tile, .toast, .win, .s-win { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-theme='light'] { --surface: rgba(255, 255, 255, 0.74); --surface-2: rgba(255, 255, 255, 0.55); }
+[data-theme='dark'] { --surface: rgba(44, 44, 50, 0.78); --surface-2: rgba(58, 58, 64, 0.62); }
+.s-win { contain: layout paint; }
+.studio-world { will-change: transform; }
+.studio.busy .wire.live { animation: none; }
+.studio.busy .s-body { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .wire.live { animation: none; } }
