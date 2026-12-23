@@ -68,12 +68,75 @@ export function checkUrl(raw: string) {
 export type Sent = { status: number; body: string };
 export type Sender = (url: string, body: string) => Promise<Sent>;
 
-export const send: Sender = async (raw, body) => {
-  const u = checkUrl(raw);
+async function pinned(u: URL) {
   const host = u.hostname.replace(/^\[|\]$/g, '');
   const addrs = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true, verbatim: true });
   if (!addrs.length || addrs.some((a) => !isPublic(a.address))) throw new Error('That address points to a private network');
-  const pin = addrs[0];
+  return { host, pin: addrs[0] };
+}
+
+export type Fetched = { status: number; headers: Record<string, string>; body: Buffer };
+export type FetchOptions = { method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; max?: number; timeout?: number; redirects?: number };
+export type Fetcher = (url: string, o?: FetchOptions) => Promise<Fetched>;
+
+const once = async (u: URL, o: FetchOptions): Promise<Fetched> => {
+  const { host, pin } = await pinned(u);
+  const max = o.max ?? 1_000_000;
+  const timeout = o.timeout ?? 15_000;
+  return new Promise<Fetched>((resolve, reject) => {
+    const req = request(
+      {
+        protocol: 'https:',
+        hostname: host,
+        servername: isIP(host) ? undefined : host,
+        port: 443,
+        path: `${u.pathname}${u.search}`,
+        method: o.method ?? 'GET',
+        headers: { 'user-agent': 'Surge', ...(o.body !== undefined ? { 'content-length': String(Buffer.byteLength(o.body)) } : {}), ...o.headers },
+        lookup: (_h, _o, cb) => (cb as any)(null, pin.address, pin.family),
+        timeout,
+        agent: false,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on('data', (c: Buffer) => {
+          size += c.length;
+          if (size > max) {
+            res.destroy();
+            reject(new Error('The answer was too large'));
+          } else chunks.push(c);
+        });
+        res.on('end', () => {
+          const headers: Record<string, string> = {};
+          for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k] = Array.isArray(v) ? v.join(', ') : v;
+          resolve({ status: res.statusCode ?? 0, headers, body: Buffer.concat(chunks) });
+        });
+        res.on('error', reject);
+      },
+    );
+    req.on('timeout', () => req.destroy(new Error(`No answer within ${Math.round(timeout / 1000)} seconds`)));
+    req.on('error', reject);
+    req.end(o.body);
+  });
+};
+
+export const fetchSafe: Fetcher = async (raw, o = {}) => {
+  let u = checkUrl(raw);
+  let opts = o;
+  for (let hop = 0; ; hop++) {
+    const r = await once(u, opts);
+    if (![301, 302, 303, 307, 308].includes(r.status) || !r.headers.location || (o.method ?? 'GET') !== 'GET') return r;
+    if (hop >= (o.redirects ?? 0)) throw new Error('Too many redirects');
+    const next = checkUrl(new URL(r.headers.location, u).toString());
+    if (next.host !== u.host) opts = { ...opts, headers: {} };
+    u = next;
+  }
+};
+
+export const send: Sender = async (raw, body) => {
+  const u = checkUrl(raw);
+  const { host, pin } = await pinned(u);
   return new Promise<Sent>((resolve, reject) => {
     const req = request(
       {

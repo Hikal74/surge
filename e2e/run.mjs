@@ -195,6 +195,25 @@ try {
     assert.ok((await page.$$('.g-node')).length >= 2);
   });
 
+  await check('studio', async () => {
+    await go('studio');
+    const [btn] = await page.$$('xpath/.//button[contains(., "Build a demo")]');
+    await btn.click();
+    await page.waitForSelector('.s-win', { timeout: 15000 });
+    await pause(2500);
+    assert.ok((await page.$$('.s-win')).length >= 9);
+    assert.ok((await page.$$('.wire.live')).length >= 5);
+    assert.match(await text(), /rises and falls with/);
+    const [ask] = await page.$$('.k-ai input[aria-label="Question"]');
+    await ask.type('What should we do this week?');
+    await page.keyboard.press('Enter');
+    await pause(1500);
+    assert.match(await text(), /Next steps/);
+    await go('connect');
+    assert.match(await text(), /Stripe \(sample\)/);
+    assert.match(await text(), /Model Context Protocol/);
+  });
+
   await check('isolation', async () => {
     const res = await page.evaluate(async () => (await fetch('/api/workspaces/999999')).status);
     assert.equal(res, 404);

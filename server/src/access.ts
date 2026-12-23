@@ -27,7 +27,7 @@ export const ownerOnly = (req: Request, _res: Response, next: NextFunction) => {
   next();
 };
 
-export type Actor = { ws: number; user: number | null; source: 'user' | 'key' | 'automation'; depth?: number; automation?: number };
+export type Actor = { ws: number; user: number | null; source: 'user' | 'key' | 'automation' | 'connector'; depth?: number; automation?: number };
 
 export function log(db: DB, req: Request, entity: string, entityId: number | null, action: string, summary: string, data?: unknown) {
   record(db, { ws: req.ws!.id, user: req.user?.id ?? null, source: req.key ? 'key' : 'user' }, entity, entityId, action, summary, data);

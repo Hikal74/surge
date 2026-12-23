@@ -9,3 +9,4 @@ e2e/shots
 desktop/build
 desktop/out
 .vercel
+*.key

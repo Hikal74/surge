@@ -14,12 +14,16 @@ import { teamRouter } from './routes/team';
 import { linksRouter } from './routes/links';
 import { automationsRouter, hooksRouter } from './routes/automations';
 import { engine } from './automations';
-import type { Sender } from './outbound';
+import { fetchSafe, type Fetcher, type Sender } from './outbound';
+import { hub } from './connectors';
+import { box, secretKey } from './secrets';
+import { connectRouter } from './routes/connect';
+import { mcpRouter } from './routes/mcp';
 import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
 import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender; fetch?: Fetcher; secretKey?: Buffer; wait?: (ms: number) => Promise<void> };
 
 const CSP = [
   "default-src 'self'",
@@ -67,7 +71,9 @@ export function createApp(db: DB, opts: Options = {}) {
     });
   }
 
-  const eng = engine(db, { send: opts.send });
+  const h = hub(db, { fetch: opts.fetch ?? fetchSafe, box: box(opts.secretKey ?? secretKey({})), wait: opts.wait });
+  app.locals.hub = h;
+  const eng = engine(db, { send: opts.send, hub: h });
   app.locals.automations = eng;
   app.use('/api/hooks', express.json({ limit: '16kb' }), hooksRouter(db, eng));
   app.use(express.json({ limit: '1mb' }));
@@ -85,6 +91,7 @@ export function createApp(db: DB, opts: Options = {}) {
   app.use('/api/auth', authRouter(db, !!opts.secureCookies));
   app.use('/api/public', publicRouter(db));
   app.use('/api/push', pushRouter(db));
+  app.use('/api/mcp', mcpRouter(db));
   app.use('/api/workspaces', bearer(db), keyGuard);
 
   app.use('/api', requireAuth);
@@ -98,6 +105,7 @@ export function createApp(db: DB, opts: Options = {}) {
   scoped.use(appsRouter(db));
   scoped.use(teamRouter(db));
   scoped.use(linksRouter(db));
+  scoped.use(connectRouter(db, h));
   scoped.use(automationsRouter(db, eng));
   scoped.use('/keys', ownerOnly, keysRouter(db, opts.devices));
 

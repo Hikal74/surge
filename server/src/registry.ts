@@ -67,7 +67,7 @@ export function kinds(db: DB, ws: number) {
     .prepare('SELECT t.id, t.name, a.name AS app, a.icon FROM app_types t JOIN apps a ON a.id = t.app_id WHERE t.workspace_id = ? ORDER BY a.position, a.id, t.position, t.id')
     .all(ws) as { id: number; name: string; app: string; icon: string }[];
   return [
-    ...BUILTIN.map((b) => ({ key: b.key, label: b.label, plural: b.plural, icon: b.icon, builtin: true })),
+    ...BUILTIN.map((b) => ({ key: b.key, label: b.label, plural: b.plural, icon: b.icon, app: undefined as string | undefined, builtin: true })),
     ...custom.map((t) => ({ key: `record:${t.id}`, label: t.name, plural: t.name, icon: t.icon, app: t.app, builtin: false })),
   ];
 }

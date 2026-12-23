@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import os from 'node:os';
 import { openDb, type Vault } from './db';
 import { createApp, deviceApp } from './app';
+import { secretKey } from './secrets';
 
 export type ServeOptions = { port: number; fallbackPort?: boolean; host?: string; dbPath: string; staticDir: string; secure?: boolean; log?: boolean; migrations?: string; lockHost?: boolean; vault?: Vault; devicePort?: number };
 
@@ -17,7 +18,7 @@ export function start(o: ServeOptions) {
     const ip = devicesOn && lanIp();
     return ip ? `http://${ip}:${o.devicePort}/api/push` : null;
   };
-  const app = createApp(db, { secureCookies: o.secure, staticDir: o.staticDir, log: o.log, hosts: o.lockHost ? () => allowed : undefined, devices: o.devicePort ? deviceUrl : undefined });
+  const app = createApp(db, { secureCookies: o.secure, staticDir: o.staticDir, log: o.log, hosts: o.lockHost ? () => allowed : undefined, devices: o.devicePort ? deviceUrl : undefined, secretKey: secretKey({ vaultKey: o.vault?.key, env: process.env.SECRET_KEY, file: o.dbPath === ':memory:' ? undefined : `${o.dbPath.replace(/\.db$/, '')}.key` }) });
   if (o.devicePort) {
     devices = deviceApp(db).listen(o.devicePort, '0.0.0.0');
     devices.once('listening', () => (devicesOn = true));
@@ -43,6 +44,7 @@ export function start(o: ServeOptions) {
             if (stopped) return;
             stopped = true;
             app.locals.automations?.stop();
+      app.locals.hub?.stop();
             server.close();
             server.closeAllConnections();
             devices?.close();

@@ -26,6 +26,10 @@ import {
   Users,
   Wrench,
   X,
+  CreditCard,
+  PaperPlaneTilt,
+  Table as TableIcon,
+  Plugs,
 } from '@phosphor-icons/react';
 import { api, qs } from './api';
 import { useWs } from './session';
@@ -65,6 +69,10 @@ export const ICONS = {
   users: Users,
   wrench: Wrench,
   lightning: Lightning,
+  'credit-card': CreditCard,
+  'paper-plane': PaperPlaneTilt,
+  table: TableIcon,
+  plug: Plugs,
 } as const;
 
 export const COLORS: Color[] = ['sky', 'orchid', 'blush', 'navy', 'green', 'amber', 'red', 'grey'];

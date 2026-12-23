@@ -22,6 +22,8 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 - Link anything to anything: a task to the people you need to call, an idea to a supplier in one of your apps. Every record shows what it is connected to, the Graph shows the whole workspace at once, and search covers your own apps too
 - See what actually happened in Insights: twelve weeks of activity, where the work went, who did it and how your automations are doing
 - Set up automations: when something happens (a task is finished, an investor says yes, a metric crosses a line, another tool calls Surge) or on a schedule, Surge creates tasks, adds or updates records, notifies people, posts in a channel, records a metric or sends the data on to another service. Every run is kept in a history you can check
+- Connect the tools you already use: Stripe, GitHub, Google Sheets, a Telegram bot or any web API that returns JSON. Their data turns into apps and metrics inside Surge and stays up to date on its own. Claude, ChatGPT and Higgsfield plug in the same way
+- Put everything on one board in Studio. Every tool, number, assistant and page opens as a window, and you wire windows together so the data flows between them: Stripe and Telegram into a chart and an analysis, the analysis into Claude, Claude's answer into your roadmap and back out through Telegram. Surge looks for trends, odd days and which number moves first, and once a chain works you can make it run every Monday
 - Connect your own scripts, spreadsheets and devices with API keys, so a door counter or a sales script can feed your metrics directly
 
 Every part of the app lets you create, view, edit, delete and list what's in it. You can export a whole workspace as a backup file or individual tables as CSV, and import the backup into any other copy of Surge.
@@ -71,6 +73,16 @@ curl -X POST https://your-surge/api/push \
 ```
 
 `"mode": "add"` adds to today's number and `"set"` replaces it. You can also send several at once with `{"values": {"Visitors": 12, "Sales": 3}}`, and pick a date with `"on": "2027-01-15"`. To read data, send the same header to the normal API, for example `GET /api/workspaces/1/metrics`.
+
+Assistants like Claude Code, Claude Desktop or Cursor can work in Surge over MCP. Point them at `/api/mcp` with a key:
+
+```sh
+claude mcp add --transport http surge https://your-surge/api/mcp --header "Authorization: Bearer srg_..."
+```
+
+A read key lets them search, open records with their links and check metrics. A write key also lets them add tasks, ideas and app records and link things. Everything they change shows up in the activity log, marked as coming from a key.
+
+Keys for Stripe, GitHub, Telegram and the AI tools go under Connect, not here. They're encrypted with AES-256-GCM before they're saved, used only by the server and never sent back to a browser. Outgoing requests only go to public https addresses.
 
 In the desktop app, devices on your Wi-Fi can't reach Surge until you turn it on under File → Data and devices. That opens port 47220 for sending numbers only, and only keys made for sending numbers work there.
 

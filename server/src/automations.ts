@@ -7,6 +7,7 @@ import { BUILTIN, kinds } from './registry';
 import { checkUrl, send as realSend, type Sender } from './outbound';
 import { HttpError } from './http';
 import { taskFields } from './routes/modules';
+import type { Hub } from './connectors';
 
 const kindKey = z.string().max(30).regex(/^(record:\d{1,12}|[a-z]{2,20})$/);
 const fieldKey = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
@@ -49,6 +50,10 @@ export const stepSpec = z.discriminatedUnion('type', [
   z.object({ type: z.literal('post_message'), channel_id: id, message: tmpl(2000).min(1, 'Required') }),
   z.object({ type: z.literal('add_metric'), metric_id: id, mode: z.enum(['add', 'set']).default('add'), value: tmpl(60).min(1) }),
   z.object({ type: z.literal('webhook'), url: z.string().max(2000), body: tmpl(8000).optional() }),
+  z.object({ type: z.literal('sync'), connection_id: id }),
+  z.object({ type: z.literal('ask'), connection_id: id.nullable().default(null), question: tmpl(2000).min(1, 'Required'), metric_ids: z.array(id).max(8).default([]), days: z.number().int().min(7).max(120).default(30) }),
+  z.object({ type: z.literal('tasks_from_answer'), max: z.number().int().min(1).max(10).default(5) }),
+  z.object({ type: z.literal('send_telegram'), connection_id: id, text: tmpl(4000).min(1, 'Required') }),
 ]);
 
 export const automationBody = z.object({
@@ -172,6 +177,18 @@ export function check(db: DB, ws: number, a: Automation, role: string) {
     }
     if (s.type === 'create_task' && typeof s.assignee === 'number') isMember(db, s.assignee, ws);
     if (s.type === 'notify') for (const u of s.to) if (typeof u === 'number') isMember(db, u, ws);
+    const conn = (cid: number, ok: string[]) => {
+      const c = db.prepare('SELECT provider FROM connections WHERE id = ? AND workspace_id = ?').get(cid, ws) as { provider: string } | undefined;
+      if (!c || !ok.includes(c.provider)) bad('That connection does not exist here');
+    };
+    if (s.type === 'sync') conn(s.connection_id, ['stripe', 'github', 'sheets', 'telegram', 'api']);
+    if (s.type === 'ask') {
+      if (s.connection_id != null) conn(s.connection_id, ['claude', 'chatgpt']);
+      for (const m of s.metric_ids) if (!db.prepare('SELECT 1 FROM metrics WHERE id = ? AND workspace_id = ?').get(m, ws)) bad('That metric does not exist');
+    }
+    if (s.type === 'send_telegram') conn(s.connection_id, ['telegram']);
+    if (s.type === 'tasks_from_answer' && !a.steps.some((x) => x.type === 'ask')) bad('Add an “Ask” step before turning the answer into tasks');
+    if ((s.type === 'send_telegram' || (s.type === 'ask' && s.connection_id != null)) && role !== 'owner') throw new HttpError(403, 'Only the owner can use connected AI or messages in automations');
     if (s.type === 'post_message' && !db.prepare('SELECT 1 FROM channels WHERE id = ? AND workspace_id = ?').get(s.channel_id, ws)) bad('That channel does not exist');
     if (s.type === 'add_metric' && !db.prepare('SELECT 1 FROM metrics WHERE id = ? AND workspace_id = ?').get(s.metric_id, ws)) bad('That metric does not exist');
     if (s.type === 'webhook') {
@@ -186,7 +203,7 @@ export function check(db: DB, ws: number, a: Automation, role: string) {
 }
 
 type Job = { a: Row; cause: string; ctx: Ctx; depth: number };
-type Ctx = { actor?: string; actorId?: number | null; record?: any; changes?: any; payload?: any; ref?: string | null; kind?: string };
+type Ctx = { answer?: string; actor?: string; actorId?: number | null; record?: any; changes?: any; payload?: any; ref?: string | null; kind?: string };
 
 const coerce = (f: Field, v: string) => {
   if (v === '') return null;
@@ -207,7 +224,7 @@ const coerce = (f: Field, v: string) => {
   }
 };
 
-export function engine(db: DB, opts: { send?: Sender } = {}) {
+export function engine(db: DB, opts: { send?: Sender; hub?: Hub } = {}) {
   const sender = opts.send ?? realSend;
   const queue: Job[] = [];
   const recent = new Map<number, number[]>();
@@ -433,6 +450,38 @@ export function engine(db: DB, opts: { send?: Sender } = {}) {
         const res = await sender(s.url, body);
         if (res.status >= 400 || res.status === 0) throw new Error(`The other service answered ${res.status}`);
         return `Sent, answer ${res.status}`;
+      }
+      case 'sync': {
+        if (!opts.hub) throw new Error('Connections are not available');
+        const out = await opts.hub.sync(s.connection_id, actor);
+        return `Synced: ${out.note}`;
+      }
+      case 'ask': {
+        if (!opts.hub) throw new Error('Connections are not available');
+        if (s.connection_id != null && role !== 'owner') throw new Error('Only the owner can use connected AI in automations');
+        const pts = db.prepare("SELECT on_date AS \"on\", value FROM metric_points WHERE metric_id = ? AND on_date >= date('now', ?) ORDER BY on_date");
+        const series = s.metric_ids.flatMap((m) => {
+          const row = db.prepare('SELECT name, unit FROM metrics WHERE id = ? AND workspace_id = ?').get(m, ws) as { name: string; unit: string } | undefined;
+          return row ? [{ name: row.name, unit: row.unit, points: pts.all(m, `-${s.days} days`) as { on: string; value: number }[] }] : [];
+        });
+        const text = ctx.record ? JSON.stringify(ctx.record).slice(0, 8000) : null;
+        const out = await opts.hub.ask(ws, s.connection_id, r(s.question), { series, table: null, text });
+        ctx.answer = out.text;
+        return `${out.by} answered (${out.text.length} characters)`;
+      }
+      case 'tasks_from_answer': {
+        const lines = (ctx.answer ?? '').split('\n').map((l) => /^\s*[-*]\s+(.{3,200})/.exec(l)?.[1]?.trim()).filter((l): l is string => !!l).slice(0, s.max);
+        if (!lines.length) return 'The answer had no next steps';
+        for (const title of lines) {
+          const id = Number(db.prepare('INSERT INTO tasks (workspace_id, title, notes) VALUES (?, ?, ?)').run(ws, title, `From “${a.name}”`).lastInsertRowid);
+          record(db, actor, 'task', id, 'create', `Added task “${title}”`);
+        }
+        return `Created ${lines.length} task${lines.length === 1 ? '' : 's'}`;
+      }
+      case 'send_telegram': {
+        if (!opts.hub) throw new Error('Connections are not available');
+        if (role !== 'owner') throw new Error('Only the owner can send messages from automations');
+        return await opts.hub.message(ws, s.connection_id, r(s.text));
       }
     }
   };
