@@ -29,4 +29,30 @@ export function tellParent(msg: Record<string, unknown>) {
   if (framed) window.parent.postMessage({ surge: true, ...msg }, location.origin);
 }
 
-export const desktop = (window as unknown as { surgeDesktop?: { platform: string; popout: (path: string) => void; capture: () => void } }).surgeDesktop ?? null;
+type FloatItem = { route: string; x: number; y: number; w: number; h: number; onTop?: boolean };
+export const desktop =
+  (
+    window as unknown as {
+      surgeDesktop?: {
+        platform: string;
+        popout: (path: string) => void;
+        capture: () => void;
+        float?: (items: FloatItem[]) => Promise<number>;
+        gather?: (ws: number) => Promise<{ route: string; w: number; h: number }[]>;
+        floating?: (ws: number) => Promise<number>;
+        pin?: (on: boolean) => Promise<boolean | null>;
+        pinned?: () => Promise<boolean | null>;
+      };
+    }
+  ).surgeDesktop ?? null;
+export const floatWindow = (() => {
+  try {
+    if (!desktop) return false;
+    if (new URLSearchParams(location.search).has('float')) sessionStorage.setItem('float', '1');
+    const on = sessionStorage.getItem('float') === '1';
+    if (on) document.documentElement.dataset.float = '1';
+    return on;
+  } catch {
+    return false;
+  }
+})();

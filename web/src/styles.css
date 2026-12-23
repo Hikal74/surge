@@ -1870,3 +1870,12 @@ section > .eyebrow, h3.eyebrow { margin-bottom: 12px; }
 .board { gap: 20px; }
 .lane { border-radius: 18px; padding: 12px; background: var(--surface-2); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow); }
 .tile { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+
+[data-float] { --wall: transparent; }
+[data-float] body { background: transparent; }
+[data-float] .main.embedded { background: transparent; }
+.float-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; height: 38px; padding: 0 10px 0 80px; -webkit-app-region: drag; background: var(--bg); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-bottom: 0.5px solid var(--line); }
+.float-pin { -webkit-app-region: no-drag; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--hover); color: var(--text-2); font: 500 12px var(--font-ui); cursor: pointer; }
+.float-pin:hover { background: var(--active); color: var(--text); }
+.float-pin.on { background: var(--accent); color: #fff; }
+[data-float] .page { padding-top: 24px; }

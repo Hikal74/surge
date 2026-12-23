@@ -35,11 +35,12 @@ import {
   Tray,
   UsersThree,
   Wallet,
+  PushPin,
 } from '@phosphor-icons/react';
 import { api, wipeOffline } from './lib/api';
 import { useMe, WsProvider, type Workspace } from './lib/session';
 import { Avatar, Dialog, Skeleton, spring } from './ui';
-import { embedded, tellParent } from './lib/sync';
+import { desktop, embedded, floatWindow, tellParent } from './lib/sync';
 import { useReminders } from './lib/reminders';
 import { AppIcon, useApps } from './lib/apps';
 import { useInbox, useLive, usePresence } from './lib/live';
@@ -402,8 +403,24 @@ function Embedded() {
   }, []);
   return (
     <main className="main embedded">
+      {floatWindow && <FloatBar />}
       <Outlet />
     </main>
+  );
+}
+
+function FloatBar() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    desktop?.pinned?.().then((v) => setOn(v === true));
+  }, []);
+  return (
+    <div className="float-bar">
+      <span className="grow" />
+      <button className={`float-pin${on ? ' on' : ''}`} onClick={() => desktop?.pin?.(!on).then((v) => setOn(v === true))} title={on ? 'Stop keeping on top' : 'Keep on top of other apps'} aria-pressed={on}>
+        <PushPin size={13} weight={on ? 'fill' : 'regular'} /> {on ? 'On top' : 'Keep on top'}
+      </button>
+    </div>
   );
 }
 

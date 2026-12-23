@@ -142,21 +142,67 @@ function createMain() {
   pendingRoute = null;
 }
 
-function popout(route) {
-  const sep = route.includes('?') ? '&' : '?';
+const floating = new Map();
+let quitting = false;
+let floatSave = null;
+
+const clampBounds = (b) => {
+  const n = (v, d) => (Number.isFinite(v) ? Math.round(v) : d);
+  const want = { x: n(b?.x, 120), y: n(b?.y, 120), width: Math.min(2400, Math.max(320, n(b?.w, 760))), height: Math.min(1600, Math.max(240, n(b?.h, 560))) };
+  const area = screen.getDisplayMatching(want).workArea;
+  const width = Math.min(want.width, area.width);
+  const height = Math.min(want.height, area.height);
+  return { width, height, x: Math.min(Math.max(want.x, area.x), area.x + area.width - width), y: Math.min(Math.max(want.y, area.y), area.y + area.height - height) };
+};
+
+const saveFloating = () => {
+  clearTimeout(floatSave);
+  floatSave = setTimeout(() => {
+    if (quitting) return;
+    const list = [...floating.values()].filter((f) => !f.win.isDestroyed()).map((f) => ({ route: f.route, ...f.win.getBounds(), onTop: f.win.isAlwaysOnTop() }));
+    writeSettings({ ...readSettings(), floating: list.slice(0, 24) });
+  }, 400);
+};
+
+function float(route, bounds, onTop = false) {
+  if (floating.size >= 24) return null;
+  const b = clampBounds(bounds);
   const win = harden(
     new BrowserWindow({
-      width: 960,
-      height: 680,
-      minWidth: 360,
-      minHeight: 260,
-      backgroundColor: '#eef0f6',
+      ...b,
+      minWidth: 320,
+      minHeight: 240,
+      show: false,
       title: 'Surge',
+      backgroundColor: mac ? '#00000000' : '#eef0f6',
+      ...(mac ? { vibrancy: 'under-window', visualEffectState: 'active', titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 12 } } : {}),
+      alwaysOnTop: !!onTop,
       webPreferences: webPreferences(),
     }),
   );
-  win.loadURL(`${origin}${route}${sep}solo=1`);
+  if (onTop) win.setAlwaysOnTop(true, 'floating');
+  const id = win.id;
+  floating.set(id, { win, route });
+  win.once('ready-to-show', () => win.showInactive());
+  win.on('moved', saveFloating);
+  win.on('resized', saveFloating);
+  win.on('closed', () => {
+    floating.delete(id);
+    if (!quitting) saveFloating();
+  });
+  const sep = route.includes('?') ? '&' : '?';
+  win.loadURL(`${origin}${route}${sep}solo=1&float=1`);
+  saveFloating();
+  return win;
 }
+
+function popout(route) {
+  const c = screen.getCursorScreenPoint();
+  float(route, { x: c.x - 380, y: c.y - 60, w: 760, h: 560 }, false)?.focus();
+}
+
+const floatOf = (e) => [...floating.values()].find((f) => !f.win.isDestroyed() && f.win.webContents === e.sender);
+const fromMain = (e) => !!main && e.sender === main.webContents && ours(e.senderFrame?.url ?? '');
 
 function toggleQuick() {
   if (quick && quick.isVisible()) return quick.hide();
@@ -250,6 +296,41 @@ ipcMain.on('surge:popout', (e, route) => {
   const r = routeFrom(`${origin}${route}`);
   if (r && r.startsWith('/w/')) popout(r);
 });
+ipcMain.handle('surge:float', (e, items) => {
+  if (!fromMain(e) || !Array.isArray(items)) return 0;
+  let n = 0;
+  for (const it of items.slice(0, 24)) {
+    const r = routeFrom(`${origin}${String(it?.route ?? '')}`);
+    if (!r || !r.startsWith('/w/')) continue;
+    if (float(r, { x: Number(it.x), y: Number(it.y), w: Number(it.w), h: Number(it.h) }, it.onTop === true)) n++;
+  }
+  return n;
+});
+ipcMain.handle('surge:gather', (e, ws) => {
+  if (!fromMain(e) || !Number.isInteger(ws)) return [];
+  const mine = (r) => r === `/w/${ws}` || r.startsWith(`/w/${ws}/`) || r.startsWith(`/w/${ws}?`);
+  const picked = [...floating.values()].filter((f) => !f.win.isDestroyed() && mine(f.route));
+  const out = picked.map((f) => {
+    const b = f.win.getBounds();
+    return { route: f.route, w: b.width, h: b.height };
+  });
+  for (const f of picked) f.win.destroy();
+  saveFloating();
+  main.focus();
+  return out;
+});
+ipcMain.handle('surge:floating', (e, ws) => (fromMain(e) && Number.isInteger(ws) ? [...floating.values()].filter((f) => f.route === `/w/${ws}` || f.route.startsWith(`/w/${ws}/`)).length : 0));
+ipcMain.handle('surge:pin', (e, on) => {
+  const f = floatOf(e);
+  if (!f) return null;
+  f.win.setAlwaysOnTop(on === true, 'floating');
+  saveFloating();
+  return f.win.isAlwaysOnTop();
+});
+ipcMain.handle('surge:pinned', (e) => {
+  const f = floatOf(e);
+  return f ? f.win.isAlwaysOnTop() : null;
+});
 ipcMain.on('surge:capture', (e) => ours(e.senderFrame?.url ?? '') && toggleQuick());
 ipcMain.handle('surge:server-get', (e) => (e.sender === prefs?.webContents ? { server: readSettings().server ?? null, devices: readSettings().devices === true } : null));
 ipcMain.handle('surge:server', (e, raw, devices) => {
@@ -276,7 +357,10 @@ app.on('web-contents-created', (_e, wc) => wc.on('will-attach-webview', (ev) => 
 app.on('window-all-closed', () => !mac && app.quit());
 app.on('activate', () => !main && origin && createMain());
 app.on('will-quit', () => globalShortcut.unregisterAll());
-app.on('before-quit', () => local?.flush());
+app.on('before-quit', () => {
+  quitting = true;
+  local?.flush();
+});
 app.on('quit', () => local?.stop());
 
 app.whenReady().then(async () => {
@@ -297,4 +381,10 @@ app.whenReady().then(async () => {
   const arg = process.argv.find((a) => a.startsWith('surge://'));
   if (arg) pendingRoute = routeFrom(arg);
   createMain();
+  const saved = readSettings().floating;
+  if (Array.isArray(saved))
+    for (const f of saved.slice(0, 24)) {
+      const r = routeFrom(`${origin}${String(f?.route ?? '')}`);
+      if (r && r.startsWith('/w/')) float(r, { x: f.x, y: f.y, w: f.width, h: f.height }, f.onTop === true);
+    }
 });

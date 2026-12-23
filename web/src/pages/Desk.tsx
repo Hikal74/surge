@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowSquareIn,
   ArrowSquareOut,
   CalendarBlank,
   ChartLineUp,
@@ -417,6 +418,48 @@ export function Desk() {
       });
     });
 
+  const [out, setOut] = useState(0);
+  useEffect(() => {
+    if (!desktop?.floating) return;
+    const check = () => desktop?.floating?.(ws.id).then(setOut);
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, [ws.id]);
+  const routeOf = (w: Win) => {
+    const p = w.path ?? w.app;
+    return p === 'home' ? `/w/${ws.id}` : `/w/${ws.id}/${p}`;
+  };
+  const toDesktop = async () => {
+    if (!desktop?.float || !space || !area.current) return;
+    const r = area.current.getBoundingClientRect();
+    const top = window.screenY + (window.outerHeight - window.innerHeight) + r.top;
+    const left = window.screenX + r.left;
+    const go = space.windows.filter((w) => w.app !== 'note' && w.app !== 'timer' && !w.min);
+    if (!go.length) return;
+    const n = await desktop.float(go.map((w) => ({ route: routeOf(w), x: left + (w.max ? 0 : w.x), y: top + (w.max ? 0 : w.y), w: w.max ? size.w : w.w, h: w.max ? size.h - 78 : w.h })));
+    const ids = new Set(go.slice(0, n).map((w) => w.id));
+    setWins((ws) => ws.filter((w) => !ids.has(w.id)));
+    setOut((o) => o + n);
+  };
+  const fromDesktop = async () => {
+    if (!desktop?.gather) return;
+    const back = await desktop.gather(ws.id);
+    setWins((cur) => {
+      let z = topZ(cur);
+      return [
+        ...cur,
+        ...back.map((b, i) => {
+          const rest = b.route.replace(new RegExp(`^/w/${ws.id}/?`), '') || 'home';
+          const seg = rest.split(/[/?]/)[0] as App;
+          const app: App = seg in APPS && seg !== 'note' && seg !== 'timer' ? seg : 'home';
+          return { id: uid(), app, path: PATH.test(rest) ? rest : app, x: 30 + (i % 6) * 34, y: 24 + (i % 6) * 30, w: Math.min(b.w, size.w - 40), h: Math.min(b.h, size.h - 110), z: ++z, min: false, max: false, note: null, color: null };
+        }),
+      ];
+    });
+    setOut(0);
+  };
+
   const liveSnap = (id: string, s: Snap) => setSnap((cur) => (s ? (cur?.id === id && cur.s === s ? cur : { id, s }) : cur ? null : cur));
   const applySnap = (id: string) => {
     const cur = snap?.id === id ? snap.s : null;
@@ -529,6 +572,18 @@ export function Desk() {
         <button className="btn btn-sm" onClick={tile} disabled={!space.windows.length}>
           <GridFour size={13} /> Tile
         </button>
+        {desktop?.float && (
+          <>
+            <button className="btn btn-sm" onClick={toDesktop} disabled={!space.windows.some((w) => w.app !== 'note' && w.app !== 'timer' && !w.min)} title="Open these windows as real windows on your computer, right where they are now">
+              <ArrowSquareOut size={13} /> Put on desktop
+            </button>
+            {out > 0 && (
+              <button className="btn btn-sm" onClick={fromDesktop} title="Close the desktop windows and bring them back onto the Desk">
+                <ArrowSquareIn size={13} /> Bring back {out}
+              </button>
+            )}
+          </>
+        )}
         {layout.spaces.length > 1 && (
           <button
             className="btn btn-sm btn-ghost"
