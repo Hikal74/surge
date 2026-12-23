@@ -113,7 +113,9 @@ function Chat({ c }: { c: Channel }) {
   const post = useMutation({ mutationFn: (v: { body: string; mentions: number[] }) => api.post(`${base}/comments`, { ref: `channel:${c.id}`, ...v }), onSuccess: () => (msgs.refresh(), qc.invalidateQueries({ queryKey: [ws.id, 'channels'] })) });
   const del = useMutation({ mutationFn: () => api.del(`${base}/channels/${c.id}`), onSuccess: () => (qc.invalidateQueries({ queryKey: [ws.id, 'channels'] }), toast(`#${c.name} closed`)) });
   const last = msgs.items.at(-1)?.id;
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [last, c.id]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [last, c.id]);
   return (
     <>
       <div className="row between chat-head">

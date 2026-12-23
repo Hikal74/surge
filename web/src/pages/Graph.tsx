@@ -113,7 +113,9 @@ export function Graph() {
   }, [hover, edges]);
   const match = q.trim().toLowerCase();
 
-  useEffect(() => setView({ x: 0, y: 0, s: 1 }), [data.data]);
+  useEffect(() => {
+    setView({ x: 0, y: 0, s: 1 });
+  }, [data.data]);
 
   const toSvg = (cx: number, cy: number) => {
     const r = svg.current!.getBoundingClientRect();

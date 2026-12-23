@@ -46,7 +46,9 @@ function General() {
   const qc = useQueryClient();
   const toast = useToast();
   const [v, setV] = useState<Record<string, unknown>>({});
-  useEffect(() => setV({ name: ws.name, tagline: ws.tagline ?? '', stage: ws.stage, currency: ws.currency, cash: ws.cash, cash_on: ws.cash_on ?? '' }), [ws]);
+  useEffect(() => {
+    setV({ name: ws.name, tagline: ws.tagline ?? '', stage: ws.stage, currency: ws.currency, cash: ws.cash, cash_on: ws.cash_on ?? '' });
+  }, [ws]);
   const m = useMutation({
     mutationFn: () => api.patch<Workspace>(base, { ...v, cash: Number(v.cash) || 0, cash_on: v.cash_on || null, tagline: v.tagline || null }),
     onSuccess: () => {
@@ -79,7 +81,9 @@ function Profile() {
   const toast = useToast();
   const [name, setName] = useState('');
   const [pw, setPw] = useState({ current: '', password: '' });
-  useEffect(() => setName(me.data?.name ?? ''), [me.data?.name]);
+  useEffect(() => {
+    setName(me.data?.name ?? '');
+  }, [me.data?.name]);
   const save = useMutation({
     mutationFn: (body: object) => api.patch<User>('/auth/me', body),
     onSuccess: (u, body) => {

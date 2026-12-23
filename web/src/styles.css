@@ -1806,3 +1806,4 @@ button.card { font: inherit; color: inherit; border: 0; width: 100%; }
 .mcp-line code, .mcp-json { font-size: 12px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg-2); overflow-x: auto; white-space: nowrap; }
 .mcp-json { white-space: pre; margin: 8px 0 0; }
 @media (max-width: 760px) { .add-menu { width: 300px; grid-template-columns: 1fr; } .studio-bar { flex-wrap: wrap; } }
+.crash-msg { text-align: left; white-space: pre-wrap; word-break: break-word; font-size: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-2); color: var(--text-2); margin: 14px 0; }

@@ -246,7 +246,9 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
 
 export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
+  useEffect(() => {
+    setV(value);
+  }, [value]);
   useEffect(() => {
     const t = setTimeout(() => v !== value && onChange(v), 220);
     return () => clearTimeout(t);

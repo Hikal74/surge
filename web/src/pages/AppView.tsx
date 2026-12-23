@@ -68,7 +68,9 @@ export function AppView() {
   const { base } = useWs();
   const invalidate = useInvalidate();
 
-  useEffect(() => setViewIdx(0), [type?.id]);
+  useEffect(() => {
+    setViewIdx(0);
+  }, [type?.id]);
   useEffect(() => {
     const open = params.get('open');
     if (open && items.length) {

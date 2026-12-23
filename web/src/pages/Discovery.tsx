@@ -112,7 +112,9 @@ function EvidencePicker({ interview }: { interview: Interview }) {
   const invalidate = useInvalidate();
   const toast = useToast();
   const [ev, setEv] = useState<Record<number, 'supports' | 'refutes'>>({});
-  useEffect(() => setEv(Object.fromEntries(interview.evidence.map((e) => [e.hypothesis_id, e.verdict]))), [interview]);
+  useEffect(() => {
+    setEv(Object.fromEntries(interview.evidence.map((e) => [e.hypothesis_id, e.verdict])));
+  }, [interview]);
   const save = useMutation({
     mutationFn: (next: typeof ev) => api.put(`${base}/interviews/${interview.id}/evidence`, Object.entries(next).map(([h, verdict]) => ({ hypothesis_id: Number(h), verdict }))),
     onSuccess: () => (invalidate('interviews', 'hypotheses'), toast('Evidence linked')),

@@ -17,7 +17,9 @@ export function useComments(ref: string) {
   const qc = useQueryClient();
   const [older, setOlder] = useState<Comment[]>([]);
   const q = useQuery({ queryKey: [ws.id, 'comments', ref], queryFn: () => api.get<{ items: Comment[]; more: boolean }>(`${base}/comments${qs({ ref })}`) });
-  useEffect(() => setOlder([]), [ref]);
+  useEffect(() => {
+    setOlder([]);
+  }, [ref]);
   const items = [...older.filter((o) => !q.data?.items.some((x) => x.id === o.id)), ...(q.data?.items ?? [])];
   const [more, setMore] = useState<boolean | null>(null);
   const loadMore = async () => {

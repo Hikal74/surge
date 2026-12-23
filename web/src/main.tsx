@@ -9,6 +9,7 @@ import { ApiError } from './lib/api';
 import { listen, desktop } from './lib/sync';
 import { ToastProvider } from './ui';
 import { WorkspaceLayout } from './Layout';
+import { Crash } from './pages/Crash';
 import { Join, Login, Register, RequireAuth, Workspaces } from './pages/Auth';
 import { Home } from './pages/Home';
 import { Ideas } from './pages/Ideas';
@@ -53,7 +54,7 @@ const qc = new QueryClient({
 
 listen(qc);
 
-const router = createBrowserRouter([
+const router = createBrowserRouter([{ errorElement: <Crash />, children: [
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },
   { path: '/privacy', element: <Privacy /> },
@@ -101,7 +102,7 @@ const router = createBrowserRouter([
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
-]);
+]}]);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -114,7 +114,9 @@ export function Pitch() {
   const [draft, setDraft] = useState('');
   const [presenting, setPresenting] = useState<number | null>(null);
   const current = slides.data?.find((s) => s.key === sel);
-  useEffect(() => setDraft(current?.body ?? ''), [current?.key, current?.body]);
+  useEffect(() => {
+    setDraft(current?.body ?? '');
+  }, [current?.key, current?.body]);
   const save = useMutation({ mutationFn: (v: { key: string; body: string }) => api.put(`${base}/slides/${v.key}`, { body: v.body }), onSuccess: () => invalidate('slides') });
   const { mutate } = save;
   const savedBody = current?.body;

@@ -129,7 +129,9 @@ function Focus() {
   const total = mode === 'focus' ? 25 * 60 : 5 * 60;
   const [left, setLeft] = useState(total);
   const [run, setRun] = useState(false);
-  useEffect(() => setLeft(total), [total]);
+  useEffect(() => {
+    setLeft(total);
+  }, [total]);
   useEffect(() => {
     if (!run) return;
     const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);

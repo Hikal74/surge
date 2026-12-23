@@ -221,7 +221,9 @@ function Shell({ ws, all, children }: { ws: Workspace; all: Workspace[]; childre
   const [menu, setMenu] = useState(false);
   const [switcher, setSwitcher] = useState(false);
 
-  useEffect(() => setMenu(false), [loc.pathname]);
+  useEffect(() => {
+    setMenu(false);
+  }, [loc.pathname]);
   useReminders(ws.id);
   useLive(me.data?.id);
   const unread = useInbox().data?.unread ?? 0;

@@ -78,5 +78,7 @@ export function useLive(me: number | undefined) {
   const report = (p: string) => {
     if (conn.current && /^[a-z0-9]?[\w\-/?=&%.]*$/.test(p)) api.post(`${base}/presence`, { conn: conn.current, path: p }).catch(() => {});
   };
-  useEffect(() => report(path), [path]);
+  useEffect(() => {
+    report(path);
+  }, [path]);
 }

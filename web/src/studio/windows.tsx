@@ -303,7 +303,9 @@ export function AiWin({ win, input, publish, set, chain, space }: WinProps) {
   });
   const answer = log.at(-1)?.a ?? null;
   useSend(publish, { ...EMPTY, text: answer });
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [log.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [log.length]);
   const make = useMutation({
     mutationFn: async () => {
       for (const title of steps(answer)) await api.post(`${base}/tasks`, { title, notes: `From the ${space} space` });
