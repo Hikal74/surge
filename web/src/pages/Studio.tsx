@@ -223,15 +223,15 @@ export function Studio() {
       const claude = src.connections.find((c) => c.provider === 'claude' && !c.demo)?.id ?? null;
       const L: Layout = {
         windows: [
-          { id: 'stripe01', kind: 'connection', x: 40, y: 40, w: 330, h: 270, props: { connection_id: stripe } },
-          { id: 'tgram002', kind: 'connection', x: 40, y: 340, w: 330, h: 220, props: { connection_id: telegram } },
-          { id: 'github03', kind: 'connection', x: 40, y: 590, w: 330, h: 240, props: { connection_id: github } },
-          { id: 'chart004', kind: 'chart', x: 440, y: 40, w: 480, h: 300, props: {} },
-          { id: 'analys05', kind: 'analysis', x: 440, y: 370, w: 480, h: 360, props: {} },
-          { id: 'assist06', kind: 'ai', x: 990, y: 40, w: 440, h: 520, props: { connection_id: claude } },
-          { id: 'tasks007', kind: 'tasks', x: 1500, y: 40, w: 340, h: 300, props: {} },
-          { id: 'tgsend08', kind: 'telegram', x: 1500, y: 370, w: 340, h: 260, props: { connection_id: telegram } },
-          { id: 'image009', kind: 'image', x: 990, y: 590, w: 440, h: 420, props: { prompt: 'Warm morning light on fresh bakery bags, Astana street, poster for a weekend sale' } },
+          { id: 'stripe01', kind: 'connection', x: 40, y: 40, w: 340, h: 280, props: { connection_id: stripe } },
+          { id: 'tgram002', kind: 'connection', x: 40, y: 380, w: 340, h: 230, props: { connection_id: telegram } },
+          { id: 'github03', kind: 'connection', x: 40, y: 670, w: 340, h: 250, props: { connection_id: github } },
+          { id: 'chart004', kind: 'chart', x: 490, y: 40, w: 500, h: 310, props: {} },
+          { id: 'analys05', kind: 'analysis', x: 490, y: 410, w: 500, h: 400, props: {} },
+          { id: 'assist06', kind: 'ai', x: 1100, y: 40, w: 460, h: 540, props: { connection_id: claude } },
+          { id: 'tasks007', kind: 'tasks', x: 1670, y: 40, w: 360, h: 320, props: {} },
+          { id: 'tgsend08', kind: 'telegram', x: 1670, y: 420, w: 360, h: 270, props: { connection_id: telegram } },
+          { id: 'image009', kind: 'image', x: 1100, y: 640, w: 460, h: 420, props: { prompt: 'Warm morning light on fresh bakery bags, Astana street, poster for a weekend sale' } },
         ],
         wires: [
           { id: 'w1aaaa', from: 'stripe01', to: 'chart004' },
@@ -244,7 +244,7 @@ export function Studio() {
           { id: 'w8aaaa', from: 'assist06', to: 'tgsend08' },
           { id: 'w9aaaa', from: 'assist06', to: 'image009' },
         ],
-        view: { x: 0, y: 0, z: 0.72 },
+        view: { x: 20, y: 20, z: 0.62 },
       };
       return api.post<{ id: number }>(`${base}/spaces`, { name: 'Revenue radar', layout: L });
     },
