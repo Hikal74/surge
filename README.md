@@ -6,6 +6,8 @@ If you've ever tried to start something, you know how scattered it gets. Intervi
 
 You can use it in the browser or install it on Mac and Windows. The desktop version works with no internet at all, and it keeps your data encrypted on your own computer. When you're back online, connected tools catch up by themselves, and if your team shares a Surge server you can point the desktop app at it from File → Data and devices.
 
+On the desktop, Surge opens as a small hub. Pick a part, like the focus timer, your tasks, team chat, a metric or any app you've connected, and it floats as its own little window above everything else, even a browser or a full-screen video. Option-Shift-G lets you look and click through them, and Option-Shift-H hides them all. The full workspace is still one click away.
+
 Surge speaks English, Kazakh and Russian. It picks the language of your system the first time, and you can switch at the bottom of the sidebar.
 
 ## What you can do with it

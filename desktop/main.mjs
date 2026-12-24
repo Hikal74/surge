@@ -86,6 +86,9 @@ const WORDS = {
     'Try again': 'Повторить',
     'Use this computer instead': 'Работать на этом компьютере',
     Quit: 'Выйти',
+    'Show floating windows': 'Показывать плавающие окна',
+    'Look through them': 'Смотреть сквозь них',
+    'Over full-screen apps': 'Поверх полноэкранных приложений',
   },
   kk: {
     File: 'Файл',
@@ -102,6 +105,9 @@ const WORDS = {
     'Try again': 'Қайталау',
     'Use this computer instead': 'Осы компьютерде жұмыс істеу',
     Quit: 'Шығу',
+    'Show floating windows': 'Қалқымалы терезелерді көрсету',
+    'Look through them': 'Олар арқылы көру',
+    'Over full-screen apps': 'Толық экранды қосымшалардың үстінде',
   },
 };
 const lang = () => {
@@ -293,6 +299,28 @@ const showWires = (on) => {
   for (const o of overlays.values()) if (!o.isDestroyed()) on ? o.showInactive() : o.hide();
 };
 
+const widget = { hidden: false, ghost: false, over: true };
+const widgetWins = () => [...floating.values()].filter((f) => f.group.startsWith('board:') && !f.win.isDestroyed());
+function applyWidget(win) {
+  win.setAlwaysOnTop(true, widget.over ? 'screen-saver' : 'floating');
+  if (mac) win.setVisibleOnAllWorkspaces(widget.over, { visibleOnFullScreen: widget.over, skipTransformProcessType: true });
+  win.setIgnoreMouseEvents(widget.ghost, { forward: true });
+  win.setOpacity(widget.ghost ? 0.45 : 1);
+}
+function setWidget(next) {
+  Object.assign(widget, next);
+  if (next.over !== undefined) writeSettings({ ...readSettings(), widgetOver: widget.over });
+  for (const f of widgetWins()) {
+    applyWidget(f.win);
+    if (widget.hidden) f.win.hide();
+    else if (!f.win.isVisible()) f.win.showInactive();
+  }
+  repaint();
+  if (tray) tray.destroy(), makeTray();
+  main?.webContents.send('surge:widget-changed');
+}
+const widgetState = (key) => ({ open: widgetWins().filter((f) => f.group === `board:${key}`).map((f) => f.wid), ...widget });
+
 function float(route, bounds, onTop = false, group = 'desk', wid = null) {
   if (floating.size >= 64 || (group === 'desk' && [...floating.values()].filter((f) => f.group === 'desk').length >= 24)) return null;
   const b = clampBounds(bounds);
@@ -310,9 +338,10 @@ function float(route, bounds, onTop = false, group = 'desk', wid = null) {
     }),
   );
   if (onTop) win.setAlwaysOnTop(true, 'floating');
+  if (group.startsWith('board:')) applyWidget(win);
   const id = win.id;
   floating.set(id, { win, route, group, wid });
-  win.once('ready-to-show', () => (win.showInactive(), repaint()));
+  win.once('ready-to-show', () => (group.startsWith('board:') && widget.hidden ? null : win.showInactive(), repaint()));
   win.on('moved', saveFloating);
   win.on('resized', saveFloating);
   for (const ev of ['move', 'resize', 'minimize', 'restore', 'show', 'hide']) win.on(ev, repaint);
@@ -415,6 +444,11 @@ function makeTray() {
       { label: T('Open Surge'), click: () => show() },
       { label: T('Quick capture'), accelerator: 'Alt+Space', click: toggleQuick },
       { type: 'separator' },
+      { type: 'separator' },
+      { label: T('Show floating windows'), type: 'checkbox', checked: !widget.hidden, accelerator: 'Alt+Shift+H', click: () => setWidget({ hidden: !widget.hidden }) },
+      { label: T('Look through them'), type: 'checkbox', checked: widget.ghost, accelerator: 'Alt+Shift+G', click: () => setWidget({ ghost: !widget.ghost }) },
+      { label: T('Over full-screen apps'), type: 'checkbox', checked: widget.over, click: () => setWidget({ over: !widget.over }) },
+      { type: 'separator' },
       { label: T('Data and devices…'), click: openPrefs },
       { type: 'separator' },
       { label: T('Quit Surge'), role: 'quit' },
@@ -478,6 +512,39 @@ ipcMain.handle('surge:gather-board', (e, key) => {
   repaint();
   main.focus();
   return n;
+});
+ipcMain.handle('surge:widget-open', (e, key, wid, size) => {
+  if (!fromMain(e) || !BOARD.test(String(key)) || !WID.test(String(wid))) return widgetState(key);
+  const have = widgetWins().find((f) => f.group === `board:${key}` && f.wid === wid);
+  if (have) {
+    have.win.showInactive();
+    return widgetState(key);
+  }
+  const [ws, space] = String(key).split(':');
+  const r = routeFrom(`${origin}/w/${ws}/studio?space=${space}&win=${wid}`);
+  if (!r) return widgetState(key);
+  if (!boards.has(String(key))) boards.set(String(key), []);
+  const w = Math.min(Math.max(Number(size?.w) || 360, 260), 900);
+  const h = Math.min(Math.max(Number(size?.h) || 320, 200), 900);
+  const wa = screen.getPrimaryDisplay().workArea;
+  const n = widgetWins().length;
+  if (widget.hidden) setWidget({ hidden: false });
+  float(r, { x: wa.x + wa.width - w - 24 - (n % 4) * 28, y: wa.y + 24 + (n % 8) * 34, w, h }, true, `board:${key}`, String(wid));
+  return widgetState(key);
+});
+ipcMain.handle('surge:widget-close', (e, key, wid) => {
+  if (!fromMain(e) || !BOARD.test(String(key))) return null;
+  for (const f of widgetWins()) if (f.group === `board:${key}` && (wid == null || f.wid === wid)) f.win.destroy();
+  saveFloating();
+  return widgetState(key);
+});
+ipcMain.handle('surge:widget-state', (e, key) => (fromMain(e) && BOARD.test(String(key)) ? widgetState(key) : null));
+ipcMain.handle('surge:widget-mode', (e, key, m) => {
+  if (!fromMain(e) || !BOARD.test(String(key))) return null;
+  const next = {};
+  for (const k of ['hidden', 'ghost', 'over']) if (typeof m?.[k] === 'boolean') next[k] = m[k];
+  setWidget(next);
+  return widgetState(key);
 });
 ipcMain.handle('surge:board-count', (e, key) => (fromMain(e) && BOARD.test(String(key)) ? [...floating.values()].filter((f) => f.group === `board:${key}`).length : 0));
 ipcMain.handle('surge:board-wires', (e, key, wires) => {
@@ -551,10 +618,13 @@ app.whenReady().then(async () => {
   menu();
   makeTray();
   if (!globalShortcut.register('Alt+Space', toggleQuick)) globalShortcut.register('CmdOrCtrl+Shift+Space', toggleQuick);
+  globalShortcut.register('Alt+Shift+G', () => setWidget({ ghost: !widget.ghost }));
+  globalShortcut.register('Alt+Shift+H', () => setWidget({ hidden: !widget.hidden }));
   const arg = process.argv.find((a) => a.startsWith('surge://'));
   if (arg) pendingRoute = routeFrom(arg);
   createMain();
   const st = readSettings();
+  widget.over = st.widgetOver !== false;
   if (st.boards && typeof st.boards === 'object') for (const [k, w] of Object.entries(st.boards).slice(0, 20)) if (BOARD.test(k)) boards.set(k, cleanWires(w));
   if (Array.isArray(st.floating))
     for (const f of st.floating.slice(0, 64)) {

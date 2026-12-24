@@ -1,3 +1,5 @@
+import { ProviderDot } from './dot';
+import { Focus } from '../focus';
 import { tr } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -652,7 +654,7 @@ function ToolWin({ win, input, publish, set }: WinProps) {
   );
 }
 
-const PAGES = ['home', 'ideas', 'roadmap', 'metrics', 'finance', 'investors', 'discovery', 'calendar', 'graph', 'insights', 'automations', 'team', 'apps', 'docs'];
+const PAGES = ['home', 'inbox', 'ideas', 'roadmap', 'metrics', 'finance', 'investors', 'discovery', 'calendar', 'graph', 'insights', 'automations', 'team', 'apps', 'docs'];
 
 function PageWin({ win, set }: WinProps) {
   const { ws } = useWs();
@@ -662,7 +664,7 @@ function PageWin({ win, set }: WinProps) {
       <select className="select select-sm" value={path} onChange={(e) => set({ path: e.target.value })} aria-label={tr('Page')}>
         {PAGES.map((p) => (
           <option key={p} value={p}>
-            {p[0].toUpperCase() + p.slice(1)}
+            {tr(p[0].toUpperCase() + p.slice(1))}
           </option>
         ))}
       </select>
@@ -671,7 +673,5 @@ function PageWin({ win, set }: WinProps) {
   );
 }
 
-const DOTS: Record<string, string> = { mcp: '#007aff', mcp_local: '#1d1d1f', shortcuts: '#af52de', stripe: '#635bff', github: '#24292f', sheets: '#1f8a4c', telegram: '#2aa3dd', api: '#9c4f86', claude: '#d97757', chatgpt: '#10a37f', higgsfield: '#c2352e' };
-export const ProviderDot = ({ p }: { p: string }) => <span className="p-dot" style={{ background: DOTS[p] ?? 'var(--hi)' }} />;
 
-export const BODY = { metrics: MetricsWin, connection: ConnectionWin, list: ListWin, chart: ChartWin, table: TableWin, analysis: AnalysisWin, ai: AiWin, image: ImageWin, tasks: TasksWin, telegram: TelegramWin, note: NoteWin, page: PageWin, tool: ToolWin };
+export const BODY = { metrics: MetricsWin, connection: ConnectionWin, list: ListWin, chart: ChartWin, table: TableWin, analysis: AnalysisWin, ai: AiWin, image: ImageWin, tasks: TasksWin, telegram: TelegramWin, note: NoteWin, page: PageWin, tool: ToolWin, timer: () => <Focus /> };

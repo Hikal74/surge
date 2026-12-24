@@ -20,6 +20,7 @@ import {
   GearSix,
   HandCoins,
   House,
+  Cards,
   Kanban,
   Lightbulb,
   Lightning,
@@ -51,6 +52,7 @@ const NAV: [string | null, Nav[]][] = [
   [
     null,
     [
+      ...(desktop?.widgetOpen ? [{ to: 'hub', label: tr('Hub'), icon: Cards, key: 'l' }] : []),
       { to: '', label: tr('Home'), icon: House, key: 'h' },
       { to: 'inbox', label: tr('Inbox'), icon: Tray, key: 'u' },
       { to: 'team', label: tr('Team'), icon: UsersThree, key: 't' },
@@ -412,7 +414,7 @@ function Embedded() {
   }, []);
   return (
     <main className="main embedded">
-      {floatWindow && <FloatBar />}
+      {floatWindow && !new URLSearchParams(loc.search).has('win') && <FloatBar />}
       <Outlet />
     </main>
   );
@@ -435,6 +437,7 @@ function FloatBar() {
 
 export function WorkspaceLayout() {
   const { wid } = useParams();
+  const loc = useLocation();
   const nav = useNavigate();
   const all = useQuery({ queryKey: ['workspaces'], queryFn: () => api.get<Workspace[]>('/workspaces') });
   const ws = useQuery({ queryKey: [Number(wid), 'workspace'], queryFn: () => api.get<Workspace>(`/workspaces/${wid}`), retry: false });
@@ -453,6 +456,14 @@ export function WorkspaceLayout() {
       <div className="page">
         <Skeleton rows={6} h={46} />
       </div>
+    );
+  if (loc.pathname.endsWith('/hub'))
+    return (
+      <WsProvider ws={ws.data!}>
+        <main className="hub-main">
+          <Outlet />
+        </main>
+      </WsProvider>
     );
   return (
     <WsProvider ws={ws.data!}>

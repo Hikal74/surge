@@ -17,7 +17,7 @@ const settings = z.record(z.string().regex(/^[a-z]{1,20}$/), z.string().trim().m
 
 const win = z.object({
   id: z.string().regex(/^[a-z0-9]{4,16}$/),
-  kind: z.enum(['metrics', 'connection', 'list', 'chart', 'table', 'analysis', 'ai', 'image', 'telegram', 'tasks', 'note', 'page', 'tool']),
+  kind: z.enum(['metrics', 'connection', 'list', 'chart', 'table', 'analysis', 'ai', 'image', 'telegram', 'tasks', 'note', 'page', 'tool', 'timer']),
   title: z.string().max(80).optional(),
   x: z.number().finite().min(-20_000).max(20_000),
   y: z.number().finite().min(-20_000).max(20_000),

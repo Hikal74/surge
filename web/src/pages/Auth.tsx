@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, Lightning, Plus, UploadSimple, UsersThree } from '@phosphor-icons/react';
 import { api, safeNext, wipeOffline } from '../lib/api';
 import { useMe, type User, type Workspace } from '../lib/session';
+import { landing } from '../lib/sync';
 import { STAGE } from '../lib/meta';
 import { Badge, Dialog, ErrorLine, Field, fieldErrors, Skeleton, soft, spring, stagger } from '../ui';
 
@@ -166,7 +167,7 @@ function NewWorkspace({ open, onClose }: { open: boolean; onClose: () => void })
     onSuccess: (w) => {
       qc.invalidateQueries({ queryKey: ['workspaces'] });
       onClose();
-      nav(`/w/${w.id}`);
+      nav(landing(w.id));
     },
   });
   const errs = fieldErrors(m.error);
@@ -221,7 +222,7 @@ export function Workspaces() {
   useEffect(() => {
     if (list.data?.length === 1 && !params.get('new') && !sessionStorage.getItem('picked')) {
       sessionStorage.setItem('picked', '1');
-      nav(`/w/${list.data[0].id}`, { replace: true });
+      nav(landing(list.data[0].id), { replace: true });
     }
   }, [list.data, nav, params]);
   return (
@@ -288,7 +289,7 @@ export function Join() {
     mutationFn: () => api.post<{ id: number }>('/workspaces/join', { token }),
     onSuccess: (w) => {
       qc.invalidateQueries({ queryKey: ['workspaces'] });
-      nav(`/w/${w.id}`, { replace: true });
+      nav(landing(w.id), { replace: true });
     },
   });
   const started = useRef(false);

@@ -12,6 +12,7 @@ import {
   Plugs,
   Table,
   AppWindow,
+  Timer,
   PuzzlePiece,
 } from '@phosphor-icons/react';
 
@@ -21,7 +22,7 @@ export type TableData = { name?: string; columns: string[]; rows: (string | numb
 export type Bundle = { series: Series[]; table: TableData | null; text: string | null; image: string | null };
 export const EMPTY: Bundle = { series: [], table: null, text: null, image: null };
 
-export type Kind = 'metrics' | 'connection' | 'list' | 'chart' | 'table' | 'analysis' | 'ai' | 'image' | 'telegram' | 'tasks' | 'note' | 'page' | 'tool';
+export type Kind = 'metrics' | 'connection' | 'list' | 'chart' | 'table' | 'analysis' | 'ai' | 'image' | 'telegram' | 'tasks' | 'note' | 'page' | 'tool' | 'timer';
 export type Win = { id: string; kind: Kind; title?: string; x: number; y: number; w: number; h: number; min?: boolean; props: Record<string, any> };
 export type Wire = { id: string; from: string; to: string };
 export type Layout = { windows: Win[]; wires: Wire[]; view?: { x: number; y: number; z: number } };
@@ -40,6 +41,7 @@ export const KINDS: Record<Kind, { label: string; group: Group; icon: typeof Plu
   ai: { label: tr('Assistant'), group: 'Think', icon: ChatCircleDots, w: 420, h: 420, input: true, output: true, hint: tr('Claude, ChatGPT or the built-in analyst') },
   image: { label: tr('Image'), group: 'Make', icon: Image, w: 340, h: 400, input: true, output: true, hint: tr('Higgsfield images from wired text') },
   tasks: { label: tr('Make tasks'), group: 'Act', icon: CheckSquare, w: 320, h: 280, input: true, output: false, hint: tr('Next steps become tasks') },
+  timer: { label: tr('Focus timer'), group: 'See', icon: Timer, w: 280, h: 320, input: false, output: false, hint: tr('25 minutes of focus, then a break') },
   tool: { label: tr('Any app'), group: 'Act', icon: PuzzlePiece, w: 400, h: 400, input: true, output: true, hint: tr('Run an action in any connected app') },
   telegram: { label: tr('Send to Telegram'), group: 'Act', icon: PaperPlaneTilt, w: 320, h: 260, input: true, output: false, hint: tr('Send wired text to your chat') },
 };
@@ -94,3 +96,5 @@ export const steps = (text: string | null) =>
     .map((l) => /^\s*[-*]\s+(.{3,200})/.exec(l)?.[1]?.trim())
     .filter((l): l is string => !!l)
     .slice(0, 10);
+
+export const DOTS: Record<string, string> = { mcp: '#007aff', mcp_local: '#1d1d1f', shortcuts: '#af52de', stripe: '#635bff', github: '#24292f', sheets: '#1f8a4c', telegram: '#2aa3dd', api: '#9c4f86', claude: '#d97757', chatgpt: '#10a37f', higgsfield: '#c2352e' };

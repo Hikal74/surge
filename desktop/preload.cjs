@@ -10,6 +10,14 @@ contextBridge.exposeInMainWorld('surgeDesktop', {
   pin: (on) => ipcRenderer.invoke('surge:pin', on === true),
   pinned: () => ipcRenderer.invoke('surge:pinned'),
   setLang: (l) => ipcRenderer.send('surge:lang', String(l)),
+  widgetOpen: (key, wid, size) => ipcRenderer.invoke('surge:widget-open', String(key), String(wid), { w: Number(size?.w), h: Number(size?.h) }),
+  widgetClose: (key, wid) => ipcRenderer.invoke('surge:widget-close', String(key), wid == null ? null : String(wid)),
+  widgetState: (key) => ipcRenderer.invoke('surge:widget-state', String(key)),
+  widgetMode: (key, m) => ipcRenderer.invoke('surge:widget-mode', String(key), { hidden: m?.hidden, ghost: m?.ghost, over: m?.over }),
+  onWidgetChange: (cb) => {
+    ipcRenderer.removeAllListeners('surge:widget-changed');
+    ipcRenderer.on('surge:widget-changed', () => cb());
+  },
   floatBoard: (key, wires, items) => ipcRenderer.invoke('surge:float-board', String(key), Array.isArray(wires) ? wires.slice(0, 80).map((w) => ({ from: String(w?.from ?? ''), to: String(w?.to ?? '') })) : [], Array.isArray(items) ? items.slice(0, 40).map((i) => ({ win: String(i?.win ?? ''), x: Number(i?.x), y: Number(i?.y), w: Number(i?.w), h: Number(i?.h) })) : []),
   gatherBoard: (key) => ipcRenderer.invoke('surge:gather-board', String(key)),
   boardCount: (key) => ipcRenderer.invoke('surge:board-count', String(key)),

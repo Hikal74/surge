@@ -8,7 +8,8 @@ import { api } from '../lib/api';
 import { useWs } from '../lib/session';
 import { ago } from '../lib/format';
 import { ConfirmButton, ErrorLine, Field, Page, Sheet, Skeleton, stagger, useToast } from '../ui';
-import { ProviderDot, type Conn } from '../studio/windows';
+import { type Conn } from '../studio/windows';
+import { ProviderDot } from '../studio/dot';
 
 type Setting = { key: string; label: string; placeholder: string | null; required: boolean; help: string | null; default: string | null; options: string[] | null };
 type Connector = { key: string; name: string; blurb: string; kind: 'data' | 'ai' | 'image' | 'message' | 'tool'; demo: boolean; secret: { label: string; placeholder: string; help: string; optional: boolean } | null; settings: Setting[] };

@@ -40,6 +40,7 @@ export function tellParent(msg: Record<string, unknown>) {
   if (framed) window.parent.postMessage({ surge: true, ...msg }, location.origin);
 }
 
+type WidgetState = { open: string[]; hidden: boolean; ghost: boolean; over: boolean };
 type FloatItem = { route: string; x: number; y: number; w: number; h: number; onTop?: boolean };
 export const desktop =
   (
@@ -57,6 +58,12 @@ export const desktop =
         gatherBoard?: (key: string) => Promise<number>;
         boardCount?: (key: string) => Promise<number>;
         boardWires?: (key: string, wires: { from: string; to: string }[]) => Promise<boolean>;
+        setLang?: (l: string) => void;
+        widgetOpen?: (key: string, win: string, size: { w: number; h: number }) => Promise<WidgetState>;
+        widgetClose?: (key: string, win?: string) => Promise<WidgetState>;
+        widgetState?: (key: string) => Promise<WidgetState | null>;
+        widgetMode?: (key: string, m: Partial<Omit<WidgetState, 'open'>>) => Promise<WidgetState>;
+        onWidgetChange?: (cb: () => void) => void;
       };
     }
   ).surgeDesktop ?? null;
@@ -71,3 +78,5 @@ export const floatWindow = (() => {
     return false;
   }
 })();
+
+export const landing = (id: number) => `/w/${id}${desktop?.widgetOpen ? '/hub' : ''}`;

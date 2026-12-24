@@ -45,6 +45,7 @@ const router = createBrowserRouter([{ errorElement: <Crash />, children: [
           { path: 'team', lazy: () => import('./pages/Team').then((m) => ({ Component: m.Team })) },
           { path: 'automations', lazy: () => import('./pages/Automations').then((m) => ({ Component: m.Automations })) },
           { path: 'graph', lazy: () => import('./pages/Graph').then((m) => ({ Component: m.Graph })) },
+          { path: 'hub', lazy: () => import('./pages/Hub').then((m) => ({ Component: m.Hub })) },
           { path: 'studio', lazy: () => import('./pages/Studio').then((m) => ({ Component: m.Studio })) },
           { path: 'connect', lazy: () => import('./pages/Connect').then((m) => ({ Component: m.Connect })) },
           { path: 'insights', lazy: () => import('./pages/Insights').then((m) => ({ Component: m.Insights })) },

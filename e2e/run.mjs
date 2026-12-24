@@ -220,6 +220,15 @@ try {
     assert.equal(res, 404);
   });
 
+  await check('hub', async () => {
+    await go('hub');
+    assert.match(await text(), /Focus timer/);
+    assert.equal(await page.$('.sidebar'), null);
+    const [w] = await Promise.all([new Promise((r) => page.once('popup', r)), page.click('.hub-open')]);
+    await w.waitForFunction(() => document.body.innerText.includes('25:00'), { timeout: 8000 });
+    await w.close();
+  });
+
   await check('languages', async () => {
     await go('');
     for (const [l, home, tasks] of [['kk', 'Басты бет', 'Ашық тапсырмалар'], ['ru', 'Главная', 'Открытые задачи'], ['en', 'Home', 'Open tasks']]) {
