@@ -24,7 +24,7 @@ import { bearer, keyGuard, keysRouter, pushRouter } from './keys';
 import { ownerOnly } from './access';
 import { canvases, contacts, docs, events, experiments, hypotheses, ideas, interviews, investors, metrics, milestones, tasks, transactions } from './routes/modules';
 
-type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender; fetch?: Fetcher; secretKey?: Buffer; wait?: (ms: number) => Promise<void>; local?: LocalTools };
+type Options = { secureCookies?: boolean; staticDir?: string; log?: boolean; hosts?: () => string[]; devices?: () => string | null; send?: Sender; fetch?: Fetcher; secretKey?: Buffer; wait?: (ms: number) => Promise<void>; local?: LocalTools; beta?: Set<string> };
 
 const CSP = [
   "default-src 'self'",
@@ -89,7 +89,7 @@ export function createApp(db: DB, opts: Options = {}) {
   });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api/auth', authRouter(db, !!opts.secureCookies));
+  app.use('/api/auth', authRouter(db, !!opts.secureCookies, opts.beta));
   app.use('/api/public', publicRouter(db));
   app.use('/api/push', pushRouter(db));
   app.use('/api/mcp', mcpRouter(db));

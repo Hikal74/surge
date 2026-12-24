@@ -138,6 +138,7 @@ async function boot() {
     secure: false,
     lockHost: true,
     localTools: true,
+    inviteOnly: true,
     devicePort: readSettings().devices === true ? 47220 : undefined,
   });
   origin = local.url;

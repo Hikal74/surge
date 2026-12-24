@@ -17,6 +17,7 @@ const { url, stop } = await start({
   staticDir: path.resolve(root, '../web/dist'),
   secure,
   log: true,
+  inviteOnly: process.env.OPEN_SIGNUP !== '1',
 });
 console.log(`Surge on ${url}`);
 

@@ -77,15 +77,19 @@ function Art() {
   );
 }
 
-function AuthForm({ mode }: { mode: 'login' | 'register' }) {
+function AuthForm({ mode, invite }: { mode: 'login' | 'register' | 'key'; invite: boolean }) {
   const nav = useNavigate();
   const loc = useLocation();
   const qc = useQueryClient();
-  const [v, setV] = useState({ name: '', email: '', password: '' });
+  const [v, setV] = useState({ name: '', email: '', password: '', key: '' });
   const [consent, setConsent] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const next = safeNext(new URLSearchParams(loc.search).get('next'));
+  const named = mode === 'register' || fresh;
   const m = useMutation({
-    mutationFn: () => api.post<User>(`/auth/${mode}`, mode === 'login' ? { email: v.email, password: v.password } : { ...v, consent }),
+    mutationFn: () =>
+      api.post<User>(`/auth/${mode}`, mode === 'login' ? { email: v.email, password: v.password } : mode === 'key' ? { key: v.key, ...(fresh ? { name: v.name, consent } : {}) } : { name: v.name, email: v.email, password: v.password, consent }),
+    onError: (e) => mode === 'key' && fieldErrors(e).name && setFresh(true),
     onSuccess: async (u) => {
       await wipeOffline();
       qc.clear();
@@ -93,6 +97,10 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       nav(next, { replace: true });
     },
   });
+  const { reset } = m;
+  useEffect(() => {
+    if (fresh) reset();
+  }, [fresh, reset]);
   const errs = fieldErrors(m.error);
   const submit = (e: FormEvent) => (e.preventDefault(), m.mutate());
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
@@ -102,23 +110,32 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <motion.form onSubmit={submit} className="col gap-16" noValidate initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: soft }}>
           <Logo />
           <div style={{ margin: '18px 0 6px' }}>
-            <h1 style={{ fontSize: 34 }}>{mode === 'login' ? tr('Welcome back') : tr('Start building')}</h1>
+            <h1 style={{ fontSize: 34 }}>{mode === 'login' ? tr('Welcome back') : mode === 'key' ? tr('Surge beta') : tr('Start building')}</h1>
             <p className="muted" style={{ marginTop: 8 }}>
-              {mode === 'login' ? tr('Pick up where your team left off.') : tr('Free, works offline, your data stays yours.')}
+              {mode === 'login' ? tr('Pick up where your team left off.') : mode === 'key' ? tr('Sign in with the beta key you were given. The first time, we also ask your name.') : tr('Free, works offline, your data stays yours.')}
             </p>
           </div>
-          {mode === 'register' && (
+          {mode === 'key' && (
+            <Field label={tr('Beta key')} htmlFor="key" error={errs.key}>
+              <input id="key" className="input mono" autoComplete="off" spellCheck={false} placeholder="SURGE-XXXXX-XXXXX-XXXXX-XXXXX" value={v.key} onChange={set('key')} autoFocus />
+            </Field>
+          )}
+          {named && (
             <Field label={tr('Name')} htmlFor="name" error={errs.name}>
               <input id="name" className="input" autoComplete="name" value={v.name} onChange={set('name')} autoFocus />
             </Field>
           )}
-          <Field label={tr('Email')} htmlFor="email" error={errs.email}>
-            <input id="email" className="input" type="email" autoComplete="email" value={v.email} onChange={set('email')} autoFocus={mode === 'login'} />
-          </Field>
-          <Field label={tr('Password')} htmlFor="password" error={errs.password} hint={mode === 'register' ? tr('At least 10 characters') : undefined}>
-            <input id="password" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={v.password} onChange={set('password')} />
-          </Field>
-          {mode === 'register' && (
+          {mode !== 'key' && (
+            <>
+              <Field label={tr('Email')} htmlFor="email" error={errs.email}>
+                <input id="email" className="input" type="email" autoComplete="email" value={v.email} onChange={set('email')} autoFocus={mode === 'login'} />
+              </Field>
+              <Field label={tr('Password')} htmlFor="password" error={errs.password} hint={mode === 'register' ? tr('At least 10 characters') : undefined}>
+                <input id="password" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={v.password} onChange={set('password')} />
+              </Field>
+            </>
+          )}
+          {named && (
             <div className="col gap-4">
               <label className="check small" style={{ alignItems: 'flex-start', lineHeight: 1.5 }}>
                 <input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3, flex: 'none' }} />
@@ -129,14 +146,17 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </div>
           )}
           {!Object.keys(errs).length && <ErrorLine error={m.error} />}
-          <motion.button whileTap={{ scale: 0.98 }} className="btn btn-primary btn-lg" disabled={m.isPending || (mode === 'register' && !consent)}>
-            {m.isPending ? tr('One moment…') : mode === 'login' ? tr('Sign in') : tr('Create account')}
+          <motion.button whileTap={{ scale: 0.98 }} className="btn btn-primary btn-lg" disabled={m.isPending || (named && !consent)}>
+            {m.isPending ? tr('One moment…') : mode === 'register' || fresh ? tr('Create account') : tr('Sign in')}
             <ArrowRight size={15} weight="bold" />
           </motion.button>
           <p className="small muted" style={{ textAlign: 'center' }}>
-            {mode === 'login' ? tr('New here? ') : tr('Have an account? ')}
-            <Link to={`/${mode === 'login' ? 'register' : 'login'}${loc.search}`} style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-              {mode === 'login' ? tr('Create an account') : tr('Sign in')}
+            {invite ? (mode === 'key' ? tr('Have an email account? ') : tr('Have a beta key? ')) : mode === 'login' ? tr('New here? ') : tr('Have an account? ')}
+            <Link
+              to={invite ? (mode === 'key' ? `/login?email=1${loc.search.replace('?', '&')}` : `/login${loc.search.replace(/[?&]email=1/, '').replace(/^&/, '?')}`) : `/${mode === 'login' ? 'register' : 'login'}${loc.search}`}
+              style={{ color: 'var(--accent-text)', fontWeight: 600 }}
+            >
+              {invite ? (mode === 'key' ? tr('Sign in with email') : tr('Use your key')) : mode === 'login' ? tr('Create an account') : tr('Sign in')}
             </Link>
           </p>
         </motion.form>
@@ -146,8 +166,20 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   );
 }
 
-export const Login = () => <AuthForm mode="login" />;
-export const Register = () => <AuthForm mode="register" />;
+const useInvite = () => useQuery({ queryKey: ['auth-mode'], queryFn: () => api.get<{ inviteOnly: boolean }>('/auth/mode'), staleTime: Infinity }).data?.inviteOnly;
+
+export function Login() {
+  const invite = useInvite();
+  const [params] = useSearchParams();
+  const mode = invite && !params.has('email') ? 'key' : 'login';
+  return <AuthForm key={mode} mode={mode} invite={!!invite} />;
+}
+
+export function Register() {
+  const invite = useInvite();
+  if (invite === undefined) return null;
+  return <AuthForm key={String(invite)} mode={invite ? 'key' : 'register'} invite={invite} />;
+}
 
 export function RequireAuth() {
   const me = useMe();

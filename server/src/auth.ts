@@ -27,6 +27,13 @@ export function hashPassword(password: string) {
   return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`;
 }
 
+export const betaHash = (key: string) => sha256(key.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^SURGE/, ''));
+
+function verifySecret(secret: string, row: { password_hash: string; beta_key: string | null }) {
+  const pw = verifyPassword(secret, row.password_hash);
+  return row.beta_key ? crypto.timingSafeEqual(Buffer.from(betaHash(secret)), Buffer.from(row.beta_key)) || pw : pw;
+}
+
 function verifyPassword(password: string, stored: string) {
   const [algo, salt, key] = stored.split('$');
   if (algo !== 'scrypt' || !salt || !key) return false;
@@ -56,12 +63,13 @@ export const requireAuth = (req: Request, _res: Response, next: NextFunction) =>
 export const password = z.string().min(10, 'At least 10 characters').max(200);
 const email = z.email('Enter a valid email').max(200).transform((v) => v.toLowerCase());
 
-export function authRouter(db: DB, secure: boolean) {
+export function authRouter(db: DB, secure: boolean, beta?: Set<string>) {
   const r = Router();
   const failures = limiter(db, 'login', 5, 5 * 60_000, 'Too many attempts. Try again in a few minutes.');
   const perIp = limiter(db, 'login-ip', 30, 15 * 60_000, 'Too many attempts. Try again in a few minutes.');
   const perAccount = limiter(db, 'login-account', 20, 60 * 60_000, 'This account is temporarily locked. Try again later.');
   const signups = limiter(db, 'signup', 10, 60 * 60_000, 'Too many sign-ups from this device. Try later.');
+  const keyTries = limiter(db, 'beta-key', 10, 15 * 60_000, 'Too many attempts. Try again in a few minutes.');
   const recheck = limiter(db, 'password', 5, 15 * 60_000, 'Too many wrong passwords. Try again later.');
   const dummy = hashPassword(token());
   const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
@@ -73,7 +81,31 @@ export function authRouter(db: DB, secure: boolean) {
     res.cookie(COOKIE, t, { httpOnly: true, sameSite: 'strict', secure, maxAge: SESSION_DAYS * 86_400_000, path: '/' });
   };
 
+  r.get('/mode', (_req, res) => res.json({ inviteOnly: !!beta }));
+
+  r.post('/key', (req, res) => {
+    const ip = req.ip ?? '?';
+    keyTries.check(ip);
+    const b = z.object({ key: z.string().max(80), name: z.string().trim().max(80).optional(), consent: z.boolean().optional() }).parse(req.body);
+    const h = betaHash(b.key);
+    if (!beta?.has(h)) {
+      keyTries.hit(ip);
+      throw new HttpError(401, 'That key does not work');
+    }
+    const user = db.prepare('SELECT id, email, name FROM users WHERE beta_key = ?').get(h) as User | undefined;
+    if (user) {
+      startSession(res, user.id);
+      return res.json(user);
+    }
+    const first = z.object({ name: z.string({ error: 'Tell us your name' }).trim().min(1, 'Tell us your name'), consent: z.literal(true, { error: 'Please agree to continue' }) }).parse(b);
+    const email = `beta-${h.slice(0, 12)}@beta.surge.local`;
+    const id = Number(db.prepare("INSERT INTO users (email, name, password_hash, consented_at, beta_key) VALUES (?, ?, ?, datetime('now'), ?)").run(email, first.name, hashPassword(token()), h).lastInsertRowid);
+    startSession(res, id);
+    res.status(201).json({ id, email, name: first.name });
+  });
+
   r.post('/register', (req, res) => {
+    if (beta) throw new HttpError(403, 'New accounts need a beta key');
     const ip = req.ip ?? '?';
     signups.check(ip);
     const b = z.object({ name: z.string().trim().min(1, 'Required').max(80), email, password, consent: z.literal(true, { error: 'Please agree to continue' }) }).parse(req.body);
@@ -120,9 +152,9 @@ export function authRouter(db: DB, secure: boolean) {
     const me = req.user!;
     if (b.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(b.name, me.id);
     if (b.password) {
-      const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(me.id) as any;
+      const row = db.prepare('SELECT password_hash, beta_key FROM users WHERE id = ?').get(me.id) as any;
       recheck.check(String(me.id));
-      if (!b.current || !verifyPassword(b.current, row.password_hash)) {
+      if (!b.current || !verifySecret(b.current, row)) {
         recheck.hit(String(me.id));
         throw new HttpError(400, 'Current password is wrong');
       }
@@ -137,9 +169,9 @@ export function authRouter(db: DB, secure: boolean) {
   r.delete('/me', requireAuth, (req, res) => {
     const b = z.object({ password: z.string().min(1, 'Required').max(200) }).parse(req.body);
     const me = req.user!;
-    const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(me.id) as any;
+    const row = db.prepare('SELECT password_hash, beta_key FROM users WHERE id = ?').get(me.id) as any;
     recheck.check(String(me.id));
-    if (!verifyPassword(b.password, row.password_hash)) {
+    if (!verifySecret(b.password, row)) {
       recheck.hit(String(me.id));
       throw new HttpError(400, 'Password is wrong');
     }

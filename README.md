@@ -8,6 +8,8 @@ You can use it in the browser or install it on Mac and Windows. The desktop vers
 
 On the desktop, Surge opens as a small hub. Pick a part, like the focus timer, your tasks, team chat, a metric or any app you've connected, and it floats as its own little window above everything else, even a browser or a full-screen video. Option-Shift-G lets you look and click through them, and Option-Shift-H hides them all. The full workspace is still one click away.
 
+Right now Surge is in a closed beta. New accounts need a beta key: you type it in once with your name, and after that the key is all you need to sign in. Accounts that already exist keep signing in with email and password.
+
 Surge speaks English, Kazakh and Russian. It picks the language of your system the first time, and you can switch at the bottom of the sidebar.
 
 ## What you can do with it

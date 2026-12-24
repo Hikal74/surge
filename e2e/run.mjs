@@ -17,7 +17,7 @@ const chrome =
   { darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }[process.platform] ??
   '/usr/bin/google-chrome';
 
-const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, 'e2e.db') }, stdio: 'ignore' });
+const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: path.join(root, 'server'), env: { ...process.env, OPEN_SIGNUP: '1', PORT: String(port), DB_PATH: path.join(dir, 'e2e.db') }, stdio: 'ignore' });
 const stop = () => {
   server.kill();
   rmSync(dir, { recursive: true, force: true });
