@@ -604,6 +604,7 @@ app.on('before-quit', () => {
 app.on('quit', () => local?.stop());
 
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock.setIcon(path.join(here, 'icon.png'));
   app.setAsDefaultProtocolClient('surge');
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(ours(wc.getURL()) && ['notifications', 'fullscreen', 'clipboard-sanitized-write'].includes(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => !!wc && ours(wc.getURL()) && ['notifications', 'fullscreen', 'clipboard-sanitized-write'].includes(perm));
